@@ -48,6 +48,7 @@ Terkhusus untuk pengarang dan super admin akan memiliki persyaratan khusus dalam
 
 ## Low Fidelity (Minimal 5 Screen Utama)
 ![lowfid](low%20fidelity%20scripto.png)
+<br>
 Link Gambar: https://drive.google.com/file/d/1Q3wD2IabtEBvXcpuycf0GRKn7I0uN1UQ/view?usp=sharing
 
 Dalam gambar tertera 11 low fidelity aplikasi Scripto, teruntuk 3 user yang ada, yaitu pembaca, pengarang dan super admin.
