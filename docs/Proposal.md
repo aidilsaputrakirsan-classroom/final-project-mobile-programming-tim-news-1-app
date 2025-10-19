@@ -1,3 +1,5 @@
+##### Debora Intania Subekti (10231029)
+
 # Nama Aplikasi
 Nama aplikasi saya untuk tema news/e-reader ini adalah "Scripto", nama ini terinspirasi dari kosakata "script" yang bermakna "naskah" dalam Bahasa Indonesia. Nama ini dipilih karena pada aplikasi Scripto tersedia banyak naskah pendukung kreasi literasi karya sastra, seperti novel, cerita pendek, puisi dan karya sastra lainnya. Namun, tidak hanya sebagai pendukung kreasi literasi, tetapi juga berperan sebagai blog penyedia referensi berita yang aktual dan wadah pengarang untuk mempromosikan karyanya.
 
@@ -45,7 +47,16 @@ Dalam gambar tersebut terlihat adanya 4 fitur bagi user pembaca, 4 fitur bagi us
 Terkhusus untuk pengarang dan super admin akan memiliki persyaratan khusus dalam passwordnya, dimana menjadi poin pembeda yang telah diatur oleh sistem.
 
 ## Low Fidelity (Minimal 5 Screen Utama)
+![lowfid](low%20fidelity%20scripto.png)
+Link Gambar: https://drive.google.com/file/d/1Q3wD2IabtEBvXcpuycf0GRKn7I0uN1UQ/view?usp=sharing
 
+Dalam gambar tertera 11 low fidelity aplikasi Scripto, teruntuk 3 user yang ada, yaitu pembaca, pengarang dan super admin.
+
+- Untuk landing page dan setting pada ketiga user akan sama.
+- Untuk profile ui dan ux nya sama, hanya hak akses databasenya yang berbeda sesuai info login ataupun skip.
+- Homepage untuk pembaca dan pengarang pun terlihat berbeda, dimana pengarang memiliki akses untuk menambah promosi.
+- Pada Homepage terdapat fitur berita dari API yang sama pada pembaca dan pengarang.
+- Pembeda yang terlihat jelas pada navbar kedua dari kiri untuk user pembaca dan pengarang, dimana jika pembaca akan menunjukkan library yang berisi semua bahan bacaan, sedangkan untuk pengarang adalah writing yang berisi wadah untuk menulis dan memperlihatkan karya apa saja yang sudah di publikasikan, yang masi draft dan kesempatan untuk menulis yang baru.
 
 ## Database Schema Design
 ![erd](./erd%20scripto.png)
