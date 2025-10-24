@@ -1,0 +1,29 @@
+{
+  "name": "final-project-mobile-programming-tim-news-1-app",
+  "version": "1.0.0",
+  "description": "Penjelasan singkat tentang aplikasi",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aidilsaputrakirsan-classroom/final-project-mobile-programming-tim-news-1-app.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/aidilsaputrakirsan-classroom/final-project-mobile-programming-tim-news-1-app/issues"
+  },
+  "homepage": "https://github.com/aidilsaputrakirsan-classroom/final-project-mobile-programming-tim-news-1-app#readme",
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "^2.2.0",
+    "@supabase/supabase-js": "^2.76.1",
+    "expo": "^54.0.20"
+  }
+}
