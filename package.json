@@ -2,11 +2,15 @@
   "name": "final-project-mobile-programming-tim-news-1-app",
   "version": "1.0.0",
   "description": "Penjelasan singkat tentang aplikasi",
-  "main": "index.js",
+  "main": "node_modules/expo/AppEntry.js",
   "directories": {
     "doc": "docs"
   },
   "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
@@ -16,18 +20,17 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
-  "bugs": {
-    "url": "https://github.com/aidilsaputrakirsan-classroom/final-project-mobile-programming-tim-news-1-app/issues"
-  },
-  "homepage": "https://github.com/aidilsaputrakirsan-classroom/final-project-mobile-programming-tim-news-1-app#readme",
   "dependencies": {
+    "@expo/vector-icons": "^15.0.3",
     "@react-native-async-storage/async-storage": "^2.2.0",
     "@react-navigation/native": "^7.1.18",
     "@react-navigation/stack": "^7.5.0",
     "@supabase/supabase-js": "^2.76.1",
     "expo": "^54.0.20",
-    "react-native-safe-area-context": "^5.6.1",
-    "react-native-screens": "^4.18.0"
+    "react-dom": "^19.2.0",
+    "react-native-safe-area-context": "~5.6.0",
+    "react-native-screens": "~4.16.0",
+    "react-native-url-polyfill": "^3.0.0",
+    "react-native-web": "^0.21.0"
   }
 }
