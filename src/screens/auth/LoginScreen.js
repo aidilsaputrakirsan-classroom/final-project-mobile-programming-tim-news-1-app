@@ -31,13 +31,11 @@ const LoginScreen = ({ navigation }) => {
     const navigateByRole = (role) => {
         // PRIORITAS 1: SUPER ADMIN (Menggunakan string 'super admin' sesuai AuthService)
         if (role === 'super admin') { 
-            // PERBAIKAN: Menggunakan nama route yang benar 'SuperAdminScreen'
             navigation.replace('SuperAdminScreen'); 
         
         // PRIORITAS 2: AUTHOR
         } else if (role === 'author') { 
-            // Menggunakan route 'AuthorScreen' sesuai konfirmasi
-            navigation.replace('AuthorScreen'); 
+            navigation.replace('AuthorStack'); 
         
         // PRIORITAS 3: READER/DEFAULT
         } else {

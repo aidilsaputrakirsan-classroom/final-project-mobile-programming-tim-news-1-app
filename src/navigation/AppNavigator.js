@@ -2,13 +2,13 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 
-// --- PERBAIKAN IMPOR: Pastikan casing sesuai dengan folder di disk Anda (misal: huruf kecil) ---
+// --- Import Screens ---
 import LoginScreen from '../screens/auth/LoginScreen'; 
 import HomeScreen from '../screens/reader/HomeScreen';
 
-// Import screens baru untuk navigasi berbasis peran (Anda harus membuat file-file ini)
+// Import Screens Admin & Author
 import SuperAdminScreen from '../screens/super_admin/SuperAdminScreen'; 
-import AuthorScreen from '../screens/author/AuthorScreen';         
+import AuthorTabNavigator from './AuthorTabNavigator'; 
 
 
 const Stack = createStackNavigator();
@@ -18,11 +18,10 @@ const AppNavigator = () => (
     <Stack.Navigator 
       initialRouteName="Login"
       screenOptions={{
-        // Style Header Global (Elegan Estetik)
         headerStyle: {
-          backgroundColor: '#A53860', // Pink tua/Rose
+          backgroundColor: '#A53860',
         },
-        headerTintColor: '#FFFFFF', // Warna teks putih
+        headerTintColor: '#FFFFFF',
         headerTitleStyle: {
           fontWeight: 'bold',
         },
@@ -35,21 +34,21 @@ const AppNavigator = () => (
         options={{ headerShown: false }} 
       />
       
-      {/* 2. LAYAR PEMBACA (Default Reader Home / Guest) */}
+      {/* 2. LAYAR PEMBACA (DESTINASI LOGOUT) */}
       <Stack.Screen 
-        name="Home" 
+        name="Home" // NAMA INI WAJIB 'Home' untuk dipanggil dari Logout
         component={HomeScreen} 
         options={{ title: 'Scripto' }} 
       />
 
-      {/* 3. LAYAR PENULIS (Role: Author) */}
+      {/* 3. LAYAR AUTHOR UTAMA */}
       <Stack.Screen 
-        name="AuthorScreen" 
-        component={AuthorScreen} 
-        options={{ title: 'Karya Saya' }} 
+        name="AuthorStack" 
+        component={AuthorTabNavigator} 
+        options={{ headerShown: false }} 
       />
 
-      {/* 4. LAYAR ADMIN (Role: Admin) */}
+      {/* 4. LAYAR ADMIN */}
       <Stack.Screen 
         name="SuperAdminScreen" 
         component={SuperAdminScreen} 
