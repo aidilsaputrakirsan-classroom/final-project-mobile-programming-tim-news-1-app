@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, Button, Alert, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import { Entypo, Ionicons } from '@expo/vector-icons'; // Untuk ikon mata dan logo placeholder
+import { Entypo, Ionicons } from '@expo/vector-icons'; 
 
 import { signIn, signUp, resetPassword } from '../../services/AuthService'; 
 
@@ -21,14 +21,25 @@ const LoginScreen = ({ navigation }) => {
     // State untuk toggle password visibility
     const [showPassword, setShowPassword] = useState(false);
 
+    // Fungsi utilitas untuk menampilkan pesan
+    const displayMessage = (msg, isErr = false) => {
+        setMessage(msg);
+        setIsError(isErr);
+    };
 
-    // --- Fungsi Navigasi Berbasis Peran ---
+    // --- Fungsi Navigasi Berbasis Peran (KUNCI PERBAIKAN) ---
     const navigateByRole = (role) => {
-        if (role === 'admin') {
-            navigation.replace('AdminDashboard');
+        // PRIORITAS 1: SUPER ADMIN (Menggunakan string 'super admin' sesuai AuthService)
+        if (role === 'super admin') { 
+            // PERBAIKAN: Menggunakan nama route yang benar 'SuperAdminScreen'
+            navigation.replace('SuperAdminScreen'); 
+        
+        // PRIORITAS 2: AUTHOR
         } else if (role === 'author') { 
-            // Perbaikan: Menggunakan nama route yang benar 'AuthorHome' (sesuai ralat Anda)
-            navigation.replace('AuthorHome'); 
+            // Menggunakan route 'AuthorScreen' sesuai konfirmasi
+            navigation.replace('AuthorScreen'); 
+        
+        // PRIORITAS 3: READER/DEFAULT
         } else {
             navigation.replace('Home'); 
         }
@@ -37,16 +48,21 @@ const LoginScreen = ({ navigation }) => {
     // --- 1. HANDLE LOGIN (SIGN IN) ---
     const handleLogin = async () => {
         setLoading(true);
-        setMessage(null); 
-        setIsError(false);
+        displayMessage(null); 
 
         try {
+            if (!email.trim() || !password.trim()) {
+                 throw new Error("Email dan kata sandi wajib diisi.");
+            }
+
             const { role } = await signIn(email.trim(), password.trim());
+            
+            // Logika navigasi setelah berhasil mendapatkan role
             navigateByRole(role);
 
         } catch (error) {
-            setMessage("Login Gagal. " + error.message);
-            setIsError(true);
+            // Tampilkan error dari AuthService
+            displayMessage("Login Gagal. " + error.message, true);
         } finally {
             setLoading(false);
         }
@@ -55,21 +71,24 @@ const LoginScreen = ({ navigation }) => {
     // --- 2. HANDLE REGISTER (SIGN UP) ---
     const handleSignUp = async () => {
         setLoading(true);
-        setMessage(null);
-        setIsError(false);
+        displayMessage(null);
 
         try {
             if (!username.trim()) {
                 throw new Error("Nama pengguna (Username) wajib diisi.");
             }
+            if (password.length < 6) {
+                throw new Error("Kata sandi minimal 6 karakter.");
+            }
+            
+            // Panggil signUp (role admin/author sudah ditentukan di service)
             await signUp(email.trim(), password.trim(), username.trim());
             
-            setMessage("Pendaftaran Sukses! Silakan login.");
+            displayMessage("Pendaftaran Sukses! Silakan login dengan akun Anda.");
             setIsLoginMode(true); 
             
         } catch (error) {
-            setMessage("Pendaftaran Gagal. " + error.message);
-            setIsError(true);
+            displayMessage("Pendaftaran Gagal. " + error.message, true);
         } finally {
             setLoading(false);
         }
@@ -78,28 +97,23 @@ const LoginScreen = ({ navigation }) => {
     // --- 3. HANDLE LUPA PASSWORD ---
     const handleForgotPassword = async () => {
         const trimmedEmail = email.trim(); 
-
-        if (!trimmedEmail || !trimmedEmail.includes('@') || !trimmedEmail.includes('.')) {
+        if (!trimmedEmail || !trimmedEmail.includes('@')) {
             Alert.alert("Error Input", "Mohon masukkan alamat email yang valid di kolom email.");
             return; 
         }
         
         setLoading(true); 
-        setMessage(null);
-        setIsError(false);
+        displayMessage(null);
         
         try {
             await resetPassword(trimmedEmail);
             
-            // Feedback konsisten untuk keamanan
-            setMessage("Link reset password berhasil dikirim. Cek inbox/spam Anda!");
+            displayMessage("Link reset password berhasil dikirim. Cek inbox/spam Anda!");
             setEmail(''); 
             
         } catch (error) {
-            // Memberikan pesan yang aman dan ambigu (keamanan/UX)
             console.error("Reset Password Error:", error.message);
-            setMessage("Kami memproses permintaan Anda. Mohon cek email Anda untuk instruksi.");
-            setIsError(false);
+            displayMessage("Kami memproses permintaan Anda. Mohon cek email Anda untuk instruksi.");
             
         } finally {
             setLoading(false); 
@@ -182,7 +196,7 @@ const LoginScreen = ({ navigation }) => {
             <Text style={styles.label}>Nama Pengguna</Text>
             <TextInput 
                 style={styles.input} 
-                placeholder="Cth: ScriptoUser123" 
+                placeholder="Cth: Jisoo Blackpink" 
                 value={username} 
                 onChangeText={setUsername} 
                 placeholderTextColor={styles.placeholderText.color}
@@ -263,158 +277,69 @@ const LoginScreen = ({ navigation }) => {
     );
 };
 
-// --- STYLESHEET BARU DENGAN PALET WARNA ---
+// --- STYLESHEET ---
 const styles = StyleSheet.create({
     // Palet Warna Anda
     colors: {
         darkest: '#3A0519', 
-        dark: '#670D2F',   
+        dark: '#670D2F',   
         primary: '#A53860', 
-        light: '#EF88AD',  
+        light: '#EF88AD',  
         white: '#FFFFFF',
         gray: '#CCCCCC',
     },
 
-    // Container dan Scrolling (Perbaikan Akhir Scroll)
-    container: { 
-        flex: 1, 
-        backgroundColor: '#F8F8F8', 
-    },
-    // KUNCI PERBAIKAN SCROLL: flexGrow: 1
+    // Container dan Scrolling
+    container: { flex: 1, backgroundColor: '#F8F8F8' },
     scrollContent: {
-        padding: 20, 
-        paddingTop: 40,      
-        paddingBottom: 60,   
-        flexGrow: 1, 
+        padding: 20, paddingTop: 40, paddingBottom: 60, flexGrow: 1, 
     },
     
     // Header dan Logo
     headerContainer: {
-        alignItems: 'center',
-        marginBottom: 30,
-        marginTop: 30,
+        alignItems: 'center', marginBottom: 30, marginTop: 30,
     },
     title: { 
-        fontSize: 28, 
-        fontWeight: 'bold', 
-        marginBottom: 5, 
-        textAlign: 'center', 
-        color: '#3A0519',
+        fontSize: 28, fontWeight: 'bold', marginBottom: 5, textAlign: 'center', color: '#3A0519',
     },
-    tagline: {
-        fontSize: 14,
-        color: '#A53860',
-    },
+    tagline: { fontSize: 14, color: '#A53860' },
 
     // Form Basics
     formContainer: {
-        backgroundColor: '#FFFFFF',
-        borderRadius: 15,
-        padding: 25,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 8,
-        elevation: 5,
+        backgroundColor: '#FFFFFF', borderRadius: 15, padding: 25,
+        shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 5,
     },
     label: {
-        fontSize: 16,
-        color: '#670D2F',
-        marginBottom: 8,
-        marginTop: 15,
-        fontWeight: '600',
+        fontSize: 16, color: '#670D2F', marginBottom: 8, marginTop: 15, fontWeight: '600',
     },
     input: { 
-        borderWidth: 1, 
-        borderColor: '#EF88AD', 
-        padding: 12, 
-        marginBottom: 10, 
-        borderRadius: 8,
-        fontSize: 16,
-        color: '#3A0519',
+        borderWidth: 1, borderColor: '#EF88AD', padding: 12, marginBottom: 10, borderRadius: 8, fontSize: 16, color: '#3A0519',
     },
-    placeholderText: {
-        color: '#A53860',
-    },
+    placeholderText: { color: '#A53860' },
     
     // Password Toggle Input
     passwordInputContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: '#EF88AD',
-        borderRadius: 8,
-        marginBottom: 10,
+        flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#EF88AD', borderRadius: 8, marginBottom: 10,
     },
-    passwordInput: {
-        flex: 1,
-        padding: 12,
-        fontSize: 16,
-        color: '#3A0519',
-    },
-    passwordToggle: {
-        padding: 10,
-    },
+    passwordInput: { flex: 1, padding: 12, fontSize: 16, color: '#3A0519' },
+    passwordToggle: { padding: 10 },
 
     // Buttons
-    button: {
-        backgroundColor: '#A53860', 
-        padding: 15,
-        borderRadius: 8,
-        alignItems: 'center',
-        marginTop: 20,
-    },
-    buttonText: {
-        color: '#FFFFFF',
-        fontSize: 18,
-        fontWeight: 'bold',
-    },
-    buttonDisabled: {
-        backgroundColor: '#EF88AD',
-    },
+    button: { backgroundColor: '#A53860', padding: 15, borderRadius: 8, alignItems: 'center', marginTop: 20 },
+    buttonText: { color: '#FFFFFF', fontSize: 18, fontWeight: 'bold' },
+    buttonDisabled: { backgroundColor: '#EF88AD' },
     guestButton: {
-        backgroundColor: '#EF88AD',
-        padding: 15,
-        borderRadius: 8,
-        alignItems: 'center',
-        marginTop: 10,
-        shadowColor: '#A53860',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.2,
-        shadowRadius: 5,
-        elevation: 8,
+        backgroundColor: '#EF88AD', padding: 15, borderRadius: 8, alignItems: 'center', marginTop: 10,
+        shadowColor: '#A53860', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 5, elevation: 8,
     },
-    guestButtonText: {
-        color: '#3A0519',
-        fontSize: 16,
-        fontWeight: 'bold',
-    },
-    guestButtonDisabled: {
-        backgroundColor: '#F0F0F0',
-    },
+    guestButtonText: { color: '#3A0519', fontSize: 16, fontWeight: 'bold' },
+    guestButtonDisabled: { backgroundColor: '#F0F0F0' },
 
     // Links & Feedback
-    link: { 
-        marginTop: 15, 
-        alignItems: 'center' 
-    },
-    linkText: { 
-        color: '#670D2F',
-        fontSize: 15,
-        textDecorationLine: 'underline',
-    },
-    successText: { 
-        color: '#A53860', 
-        textAlign: 'center', 
-        marginBottom: 15, 
-        fontWeight: 'bold' 
-    },
-    errorText: { 
-        color: '#670D2F', 
-        textAlign: 'center', 
-        marginBottom: 15, 
-        fontWeight: 'bold' 
-    },
+    link: { marginTop: 15, alignItems: 'center' },
+    linkText: { color: '#670D2F', fontSize: 15, textDecorationLine: 'underline' },
+    successText: { color: '#A53860', textAlign: 'center', marginBottom: 15, fontWeight: 'bold' },
+    errorText: { color: 'red', textAlign: 'center', marginBottom: 15, fontWeight: 'bold' }, // Ubah warna error ke merah untuk visibilitas
 });
 
 export default LoginScreen;

@@ -7,8 +7,8 @@ import LoginScreen from '../screens/auth/LoginScreen';
 import HomeScreen from '../screens/reader/HomeScreen';
 
 // Import screens baru untuk navigasi berbasis peran (Anda harus membuat file-file ini)
-// import AdminDashboard from '../screens/admin/AdminDashboard'; 
-// import AuthorScreen from '../screens/writer/AuthorScreen';         
+import SuperAdminScreen from '../screens/super_admin/SuperAdminScreen'; 
+import AuthorScreen from '../screens/author/AuthorScreen';         
 
 
 const Stack = createStackNavigator();
@@ -43,18 +43,18 @@ const AppNavigator = () => (
       />
 
       {/* 3. LAYAR PENULIS (Role: Author) */}
-      {/* <Stack.Screen 
+      <Stack.Screen 
         name="AuthorScreen" 
         component={AuthorScreen} 
         options={{ title: 'Karya Saya' }} 
-      /> */}
+      />
 
       {/* 4. LAYAR ADMIN (Role: Admin) */}
-      {/* <Stack.Screen 
-        name="AdminDashboard" 
-        component={AdminDashboard} 
-        options={{ title: 'Dashboard Admin' }} 
-      /> */}
+      <Stack.Screen 
+        name="SuperAdminScreen" 
+        component={SuperAdminScreen} 
+        options={{ title: 'Dashboard Super Admin' }} 
+      />
       
     </Stack.Navigator>
   </NavigationContainer>
