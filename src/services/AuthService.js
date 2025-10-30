@@ -1,77 +1,100 @@
-// src/services/AuthService.js
-// bertujuan untuk menampung fungsi login yang berinteraksi dengan supabase
-
 import { supabase } from './supabase';
 
-// --- FUNGSI LOGIN ---
+// Domain Admin yang diizinkan (ganti jika diperlukan)
+const ADMIN_DOMAIN = '@scriptomin.ac.id';
+
+// --- FUNGSI WAJIB: Mendapatkan Peran Pengguna ---
+// Role akan ditentukan berdasarkan email atau database.
+export const getUserRole = async (userId, userEmail) => {
+    
+    // 1. Logic Admin Domain: Jika email cocok, langsung kembalikan 'admin'.
+    if (userEmail.endsWith(ADMIN_DOMAIN)) {
+        return 'admin';
+    }
+
+    // 2. Jika bukan admin, cek database untuk role biasa.
+    const { data, error } = await supabase
+        .from('users')
+        .select('role')
+        .eq('user_id', userId)
+        .single();
+
+    if (error) {
+        // Jika user baru login/register dan data belum lengkap,
+        // berikan role default 'author' sesuai flow baru Anda (non-admin).
+        // CATATAN: Ini hanya logic fallback. User seharusnya dibuat saat signUp.
+        return 'author'; 
+    }
+    
+    // 3. Mengembalikan role yang ada di database.
+    return data.role;
+};
+
+// --- FUNGSI SIGN IN ---
 export const signIn = async (email, password) => {
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: email,
-    password: password,
-  });
-
-  if (error) {
-    // Memberikan pesan error yang jelas jika login gagal
-    throw new Error(error.message);
-  }
-  // Jika sukses, data akan berisi informasi user dan session
-  return data; 
+    // Langkah 1: Sign in ke Supabase Auth
+    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({ email, password });
+    if (authError) { throw new Error(authError.message); }
+    
+    // Langkah 2: Ambil Role, cek apakah dia Admin (berdasarkan email) atau Author/Reader
+    const userId = authData.user.id;
+    // Menggunakan email dari input untuk pengecekan domain Admin
+    const userRole = await getUserRole(userId, email); 
+    
+    // Kembalikan peran untuk navigasi
+    return { role: userRole };
 };
 
-// --- FUNGSI BARU: REGISTER/SIGN UP ---
+// --- FUNGSI REGISTER/SIGN UP ---
 export const signUp = async (email, password, username) => {
-  // Supabase Auth hanya menangani email/password.
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-  });
+    // 1. Sign up ke Supabase Auth
+    const { data, error } = await supabase.auth.signUp({ email, password });
+    if (error) { throw new Error(error.message); }
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    const user = data.user;
+    
+    // 2. Tentukan role awal: Admin jika domain cocok, Author jika tidak.
+    const initialRole = email.endsWith(ADMIN_DOMAIN) ? 'admin' : 'author';
 
-  // Tambahkan data profil (username dan role default) ke tabel public.users
-  const user = data.user;
-  const { error: profileError } = await supabase
-    .from('users')
-    .insert([
-      { 
-        user_id: user.id, 
-        email: email, 
-        username: username,
-        role: 'reader' // SET DEFAULT ROLE
-      }
-    ]);
+    // 3. Simpan data profil ke tabel public.users
+    const { error: profileError } = await supabase
+        .from('users') 
+        .insert([
+            { 
+                user_id: user.id, 
+                email: email, 
+                username: username,
+                // Masukkan role yang sudah ditentukan (Admin atau Author)
+                role: initialRole 
+            }
+        ]);
 
-  if (profileError) {
-    // Jika gagal buat profil, hapus juga akun auth yang baru dibuat
-    await supabase.auth.admin.deleteUser(user.id); 
-    throw new Error('Gagal membuat profil: ' + profileError.message);
-  }
+    if (profileError) {
+        // Jika gagal buat profil, hapus juga akun auth yang baru dibuat
+        await supabase.auth.admin.deleteUser(user.id); 
+        throw new Error('Gagal membuat profil: ' + profileError.message);
+    }
 
-  return data; 
+    return data; 
 };
 
-// --- REVISI FUNGSI: LUPA PASSWORD ---
+// --- FUNGSI LUPA PASSWORD ---
 export const resetPassword = async (email) => {
-  // Gunakan 'exp://' atau skema aplikasi Anda untuk testing lokal.
-  // URL ini harus ditambahkan ke daftar "Redirect URLs" di Supabase Dashboard.
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: 'exp://', 
-  });
-  
-  if (error) {
-    // Memberikan pesan error yang jelas dari Supabase
-    throw new Error(error.message); 
-  }
-  // Jika sukses, tidak ada data yang dikembalikan (hanya sinyal true)
-  return true; 
+    // Gunakan 'exp://' untuk testing lokal (Wajib ada di Supabase Redirect URLs).
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: 'exp://', 
+    });
+    
+    if (error) {
+        throw new Error(error.message); 
+    }
+    return true; 
 };
 
 // --- FUNGSI LOGOUT ---
 export const signOut = async () => {
-  const { error } = await supabase.auth.signOut();
-  if (error) {
-    throw new Error(error.message);
-  }
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+        throw new Error(error.message);
+    }
 };

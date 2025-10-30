@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, Button, Alert, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import { Entypo, Ionicons } from '@expo/vector-icons'; 
+import { Entypo, Ionicons } from '@expo/vector-icons'; // Untuk ikon mata dan logo placeholder
 
 import { signIn, signUp, resetPassword } from '../../services/AuthService'; 
 
@@ -27,7 +27,8 @@ const LoginScreen = ({ navigation }) => {
         if (role === 'admin') {
             navigation.replace('AdminDashboard');
         } else if (role === 'author') { 
-            navigation.replace('WriterHome'); 
+            // Perbaikan: Menggunakan nama route yang benar 'AuthorHome' (sesuai ralat Anda)
+            navigation.replace('AuthorHome'); 
         } else {
             navigation.replace('Home'); 
         }
@@ -285,9 +286,6 @@ const styles = StyleSheet.create({
         paddingTop: 40,      
         paddingBottom: 60,   
         flexGrow: 1, 
-        // Anda bisa hapus justifyCintent jika ingin konten mulai dari atas:
-        // Anda bisa biarkan jika ingin konten berada di tengah saat pendek:
-        // justifyContent: 'center', 
     },
     
     // Header dan Logo
