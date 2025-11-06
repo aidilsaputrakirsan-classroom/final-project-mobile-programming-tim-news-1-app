@@ -9,6 +9,9 @@ const ProfileScreen = () => {
     const [userData, setUserData] = useState(null);
     const [loading, setLoading] = useState(true);
 
+    // Tambahkan variabel isDark untuk cek tema gelap
+    const isDark = theme?.background === COLORS?.darkest;
+
     // --- FUNGSI MEMUAT DATA PROFIL ---
     useEffect(() => {
         const fetchProfile = async () => {
@@ -87,8 +90,17 @@ const ProfileScreen = () => {
     );
 };
 
+// Definisikan warna di luar StyleSheet
+const COLORS = {
+    primary: '#A53860',
+    dark: '#670D2F',
+    lightest: '#F8F8F8',
+    darkest: '#3A0519',
+    white: '#FFFFFF',
+    light: '#EF88AD'
+};
+
 const styles = StyleSheet.create({
-    colors: { primary: '#A53860', dark: '#670D2F', lightest: '#F8F8F8', darkest: '#3A0519', white: '#FFFFFF', light: '#EF88AD' },
     container: { flex: 1 },
     scrollContent: { padding: 25, alignItems: 'center', paddingBottom: 50 },
     

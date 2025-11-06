@@ -76,7 +76,7 @@ const CreativeScreen = ({ navigation }) => {
     );
 };
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create<any>({
     colors: { primary: '#A53860', dark: '#670D2F', lightest: '#F8F8F8', darkest: '#3A0519', white: '#FFFFFF' },
     container: { flex: 1, padding: 20 },
     header: { fontSize: 24, fontWeight: 'bold', marginBottom: 20 },

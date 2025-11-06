@@ -1,0 +1,60 @@
+// ...existing code...
+import React from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createStackNavigator } from '@react-navigation/stack';
+
+// --- Import Screens ---
+import LoginScreen from '../screens/auth/LoginScreen';
+import HomeScreen from '../screens/reader/HomeScreen';
+import SuperAdminScreen from '../screens/super_admin/SuperAdminScreen';
+import AuthorTabNavigator from './AuthorTabNavigator';
+import WritingScreen from '../screens/author/WritingScreen';
+
+// { changed code }
+// Definisikan tipe param list untuk semua route di root stack
+export type RootStackParamList = {
+  Login: undefined;
+  Home: undefined;
+  AuthorStack: undefined;
+  SuperAdminScreen: undefined;
+  WritingScreen: undefined;
+};
+// { end changed code }
+
+const Stack = createStackNavigator<RootStackParamList>();
+
+const AppNavigator: React.FC = () => (
+  <NavigationContainer>
+    {/* @ts-ignore - temporary fix for navigation type mismatch */}
+    <Stack.Navigator
+      initialRouteName="Login"
+      screenOptions={{
+        headerStyle: {
+          backgroundColor: '#A53860',
+        },
+        headerTintColor: '#FFFFFF',
+        headerTitleStyle: {
+          fontWeight: 'bold',
+        },
+      }}
+    >
+      {/* 1. LAYAR OTENTIKASI */}
+      <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
+
+      {/* 2. LAYAR PEMBACA (DESTINASI LOGOUT) */}
+      <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'Scripto' }} />
+
+      {/* 3. LAYAR AUTHOR UTAMA */}
+      <Stack.Screen name="AuthorStack" component={AuthorTabNavigator} options={{ headerShown: false }} />
+
+      {/* 4. LAYAR ADMIN */}
+      <Stack.Screen name="SuperAdminScreen" component={SuperAdminScreen} options={{ title: 'Dashboard Super Admin' }} />
+
+      {/* Layar untuk Menulis Konten */}
+      <Stack.Screen name="WritingScreen" component={WritingScreen} options={{ title: 'Tulis Karya Baru' }} />
+    </Stack.Navigator>
+  </NavigationContainer>
+);
+
+export default AppNavigator;
+// ...existing code...

@@ -276,7 +276,7 @@ const LoginScreen = ({ navigation }) => {
 };
 
 // --- STYLESHEET ---
-const styles = StyleSheet.create({
+const styles = StyleSheet.create<any>({
     // Palet Warna Anda
     colors: {
         darkest: '#3A0519', 

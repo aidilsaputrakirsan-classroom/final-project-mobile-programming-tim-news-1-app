@@ -1,0 +1,70 @@
+// Backend untuk CRUD inti peran author
+import { supabase } from './supabase';
+
+// --- 1. CREATE: Membuat Konten Baru (Untuk Penulis) ---
+export const createContent = async (title, fill, author_id, category) => {
+  const { data, error } = await supabase
+    .from('content') 
+    .insert([
+      { 
+        title, 
+        fill, 
+        id_author: author_id, // Foreign Key ke tabel USERS
+        category,
+        status: 'published' // Status awal
+      }
+    ])
+    .select();
+    
+  if (error) throw new Error('Gagal membuat konten baru: ' + error.message);
+  return data;
+};
+
+// --- 2. READ: Membaca Daftar Konten Spesifik Author (My Works) ---
+export const fetchAuthorContent = async (author_id) => {
+  const { data, error } = await supabase
+    .from('content') 
+    // Ambil field yang diperlukan untuk daftar karya
+    .select('id_content, title, status, created_at') 
+    .eq('id_author', author_id)
+    .order('created_at', { ascending: false }); // Urutkan dari yang terbaru
+    
+  if (error) throw new Error('Gagal mengambil daftar karya: ' + error.message);
+  return data;
+};
+
+// --- 3. READ: Membaca Detail Satu Konten ---
+export const fetchContentDetail = async (content_id) => {
+  const { data, error } = await supabase
+    .from('content')
+    .select('*') // Ambil semua detail
+    .eq('id_content', content_id)
+    .single(); // Pastikan hanya mengembalikan satu hasil
+    
+  if (error) throw new Error('Gagal mengambil detail konten: ' + error.message);
+  return data;
+};
+
+// --- 4. UPDATE: Mengedit Konten (Untuk Penulis) ---
+export const updateContent = async (content_id, updates) => {
+  const { data, error } = await supabase
+    .from('content')
+    // Gunakan updates object ({title: 'new title', fill: 'new content'})
+    .update(updates) 
+    .eq('id_content', content_id)
+    .select();
+    
+  if (error) throw new Error('Gagal memperbarui konten: ' + error.message);
+  return data;
+};
+
+// --- 5. DELETE: Menghapus Konten (Untuk Penulis/Admin) ---
+export const deleteContent = async (content_id) => {
+  const { error } = await supabase
+    .from('content')
+    .delete()
+    .eq('id_content', content_id);
+    
+  if (error) throw new Error('Gagal menghapus konten: ' + error.message);
+  return true;
+};
