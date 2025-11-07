@@ -1,23 +1,40 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Image, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Image, Alert, TextInput, FlatList } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { fetchAuthorContent, deleteContent, updateContent } from '../../services/dataService'; 
 import { supabase } from '../../services/supabase';
 
-// Definisikan opsi kategori untuk filter (Harus sama dengan yang di WritingScreen)
-const CATEGORIES = ['Semua', 'Novel', 'Cerpen', 'Prosa', 'Puisi', 'Pantun', 'Syair', 'Umum'];
+// Definisikan opsi kategori untuk filter dengan warna pastel soft & harmonis
+const CATEGORIES = [
+    { name: 'Semua', color: '#FFF0F5' }, // Lavender Blush - Soft Pink
+    { name: 'Novel', color: '#FFE4E1' }, // Misty Rose - Soft Peachy Pink
+    { name: 'Cerpen', color: '#E6F3FF' }, // Alice Blue - Soft Sky Blue
+    { name: 'Prosa', color: '#F0E6FF' }, // Lavender Mist - Soft Purple
+    { name: 'Puisi', color: '#FFE6F0' }, // Soft Rose - Light Pink
+    { name: 'Pantun', color: '#E6FFF5' }, // Mint Cream - Soft Mint
+    { name: 'Syair', color: '#FFF9E6' }, // Cream - Soft Yellow
+    { name: 'Umum', color: '#F5F0FF' }, // Magnolia - Soft Violet
+];
 
 const CreativeScreen = ({ navigation }) => {
     const { theme, COLORS } = useTheme(); 
     const isDark = theme.background === COLORS.darkest;
+
+    // Helper function untuk get warna kategori
+    const getCategoryColor = (category) => {
+        const cat = CATEGORIES.find(c => c.name === category);
+        return cat ? cat.color : '#FFB6C1';
+    };
 
     const [allWorks, setAllWorks] = useState([]); // Menyimpan semua karya
     const [publishedWorks, setPublishedWorks] = useState([]); // Karya yang sudah published
     const [draftWorks, setDraftWorks] = useState([]); // Karya yang masih draft
     const [archivedWorks, setArchivedWorks] = useState([]); // Karya yang diarsipkan
     const [selectedCategory, setSelectedCategory] = useState('Semua');
+    const [searchQueryPublished, setSearchQueryPublished] = useState(''); // Search untuk published
+    const [searchQueryDraft, setSearchQueryDraft] = useState(''); // Search untuk draft
     const [loading, setLoading] = useState(true);
 
     // --- FUNGSI MEMUAT DATA KARYA (READ) ---
@@ -60,10 +77,24 @@ const CreativeScreen = ({ navigation }) => {
             archived = archived.filter(work => work.category === selectedCategory);
         }
         
+        // Apply search filter untuk published
+        if (searchQueryPublished.trim()) {
+            published = published.filter(work => 
+                work.title.toLowerCase().includes(searchQueryPublished.toLowerCase())
+            );
+        }
+        
+        // Apply search filter untuk draft
+        if (searchQueryDraft.trim()) {
+            drafts = drafts.filter(work => 
+                work.title.toLowerCase().includes(searchQueryDraft.toLowerCase())
+            );
+        }
+        
         setPublishedWorks(published);
         setDraftWorks(drafts);
         setArchivedWorks(archived);
-    }, [selectedCategory, allWorks]); 
+    }, [selectedCategory, allWorks, searchQueryPublished, searchQueryDraft]); 
 
     // --- FUNGSI HAPUS KARYA ---
     const handleDelete = async (item) => {
@@ -120,8 +151,8 @@ const CreativeScreen = ({ navigation }) => {
 
     // --- FUNGSI EDIT KARYA (Untuk Draft dan Arsip) ---
     const handleEdit = (item) => {
-        // TODO: Navigasi ke EditScreen dengan data item
-        Alert.alert("Edit Karya", `Fitur edit untuk "${item.title}" akan segera ditambahkan!`);
+        // Navigasi ke EditScreen dengan data item
+        navigation.navigate('EditScreen', { content: item });
     };
 
     // --- FUNGSI VIEW DETAIL (Untuk Published) ---
@@ -129,21 +160,77 @@ const CreativeScreen = ({ navigation }) => {
         Alert.alert("Detail Karya", `Fitur detail untuk "${item.title}" akan segera ditambahkan!`);
     };
 
-    // --- RENDER ITEM KARYA ---
-    const renderItem = ({ item }) => {
-        const isPublished = item.status === 'published';
-        const isDraft = item.status === 'draft';
-        const isArchived = item.status === 'archived';
-        
+    // --- RENDER PUBLISHED CARD HORIZONTAL ---
+    const renderPublishedCard = ({ item }) => {
+        return (
+            <TouchableOpacity 
+                style={[styles.publishedCard, { 
+                    backgroundColor: isDark ? COLORS.dark : COLORS.white,
+                }]}
+                onPress={() => handleView(item)}
+                activeOpacity={0.7}
+            >
+                {/* Cover Image */}
+                {item.cover_image ? (
+                    <Image source={{ uri: item.cover_image }} style={styles.publishedCover} />
+                ) : (
+                    <View style={[styles.publishedCover, styles.publishedCoverPlaceholder]}>
+                        <Ionicons name="book-outline" size={40} color="#ccc" />
+                    </View>
+                )}
+                
+                {/* Info dengan Background Pastel sesuai Kategori */}
+                <View style={[styles.publishedInfo, { 
+                    backgroundColor: isDark ? COLORS.dark : getCategoryColor(item.category)
+                }]}>
+                    <Text style={[styles.publishedTitle, { color: isDark ? theme.text : '#333' }]} numberOfLines={2}>
+                        {item.title}
+                    </Text>
+                    {item.pen_name && (
+                        <Text style={[styles.publishedAuthor, { color: isDark ? theme.accent : '#555' }]} numberOfLines={1}>
+                            ✍️ {item.pen_name}
+                        </Text>
+                    )}
+                    <Text style={[styles.publishedCategory, { color: isDark ? theme.accent : '#666' }]}>
+                        {item.category}
+                    </Text>
+                </View>
+                
+                {/* Action Buttons */}
+                <View style={styles.publishedActions}>
+                    <TouchableOpacity 
+                        onPress={() => handleView(item)}
+                        style={styles.publishedActionBtn}
+                    >
+                        <Ionicons name="eye-outline" size={18} color={COLORS.primary} />
+                    </TouchableOpacity>
+                    <TouchableOpacity 
+                        onPress={() => handleArchive(item)}
+                        style={styles.publishedActionBtn}
+                    >
+                        <Ionicons name="archive-outline" size={18} color="#FFA500" />
+                    </TouchableOpacity>
+                    <TouchableOpacity 
+                        onPress={() => handleDelete(item)}
+                        style={styles.publishedActionBtn}
+                    >
+                        <Ionicons name="trash-outline" size={18} color="#FF3B30" />
+                    </TouchableOpacity>
+                </View>
+            </TouchableOpacity>
+        );
+    };
+
+    // --- RENDER DRAFT ITEM VERTICAL ---
+    const renderDraftItem = ({ item }) => {
         return (
             <TouchableOpacity 
                 style={[styles.workItem, { 
-                    backgroundColor: isDark ? COLORS.dark : COLORS.white,
-                    borderLeftColor: isPublished ? COLORS.primary : (isDraft ? '#FFA500' : '#888'),
+                    backgroundColor: isDark ? COLORS.dark : getCategoryColor(item.category),
+                    borderLeftColor: '#FFA500',
                     borderLeftWidth: 5,
-                    opacity: (isDraft || isArchived) ? 0.85 : 1,
                 }]}
-                onPress={() => isPublished ? handleView(item) : handleEdit(item)}
+                onPress={() => handleEdit(item)}
                 activeOpacity={0.7}
             >
                 {/* THUMBNAIL SAMPUL */}
@@ -152,7 +239,7 @@ const CreativeScreen = ({ navigation }) => {
                         <Image source={{ uri: item.cover_image }} style={styles.thumbnail} />
                     ) : (
                         <View style={[styles.thumbnail, styles.thumbnailPlaceholder]}>
-                            <Ionicons name="image-outline" size={30} color="#ccc" />
+                            <Ionicons name="document-text-outline" size={30} color="#ccc" />
                         </View>
                     )}
                 </View>
@@ -160,80 +247,39 @@ const CreativeScreen = ({ navigation }) => {
                 {/* INFO KARYA */}
                 <View style={{ flex: 1, marginLeft: 12 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 5 }}>
-                        <Text style={[styles.workTitle, { color: theme.text }]} numberOfLines={2}>
+                        <Text style={[styles.workTitle, { color: isDark ? theme.text : '#333' }]} numberOfLines={2}>
                             {item.title}
                         </Text>
-                        {isDraft && (
-                            <View style={styles.draftBadge}>
-                                <Text style={styles.draftBadgeText}>RANCANGAN</Text>
-                            </View>
-                        )}
-                        {isArchived && (
-                            <View style={[styles.draftBadge, { backgroundColor: '#888' }]}>
-                                <Text style={styles.draftBadgeText}>ARSIP</Text>
-                            </View>
-                        )}
+                        <View style={styles.draftBadge}>
+                            <Text style={styles.draftBadgeText}>RANCANGAN</Text>
+                        </View>
                     </View>
-                    <Text style={[styles.workStatus, { color: theme.accent }]}>
+                    {item.pen_name && (
+                        <Text style={[styles.workAuthor, { color: isDark ? theme.accent : '#555' }]} numberOfLines={1}>
+                            ✍️ {item.pen_name}
+                        </Text>
+                    )}
+                    <Text style={[styles.workStatus, { color: isDark ? theme.accent : '#666' }]}>
                         📚 {item.category}
                     </Text>
                 </View>
                 
                 {/* ACTION BUTTONS */}
                 <View style={styles.actionButtons}>
-                    {isPublished && (
-                        <>
-                            <TouchableOpacity 
-                                onPress={(e) => {
-                                    handleView(item);
-                                }} 
-                                style={styles.actionBtn}
-                                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                            >
-                                <Ionicons name="eye-outline" size={22} color={COLORS.primary} />
-                            </TouchableOpacity>
-                            <TouchableOpacity 
-                                onPress={(e) => {
-                                    handleArchive(item);
-                                }} 
-                                style={styles.actionBtn}
-                                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                            >
-                                <Ionicons name="archive-outline" size={22} color="#FFA500" />
-                            </TouchableOpacity>
-                            <TouchableOpacity 
-                                onPress={(e) => {
-                                    handleDelete(item);
-                                }} 
-                                style={styles.actionBtn}
-                                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                            >
-                                <Ionicons name="trash-outline" size={22} color="#FF3B30" />
-                            </TouchableOpacity>
-                        </>
-                    )}
-                    {(isDraft || isArchived) && (
-                        <>
-                            <TouchableOpacity 
-                                onPress={(e) => {
-                                    handleEdit(item);
-                                }} 
-                                style={styles.actionBtn}
-                                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                            >
-                                <Ionicons name="create-outline" size={22} color={COLORS.primary} />
-                            </TouchableOpacity>
-                            <TouchableOpacity 
-                                onPress={(e) => {
-                                    handleDelete(item);
-                                }} 
-                                style={styles.actionBtn}
-                                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                            >
-                                <Ionicons name="trash-outline" size={22} color="#FF3B30" />
-                            </TouchableOpacity>
-                        </>
-                    )}
+                    <TouchableOpacity 
+                        onPress={() => handleEdit(item)}
+                        style={styles.actionBtn}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    >
+                        <Ionicons name="create-outline" size={22} color={COLORS.primary} />
+                    </TouchableOpacity>
+                    <TouchableOpacity 
+                        onPress={() => handleDelete(item)}
+                        style={styles.actionBtn}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    >
+                        <Ionicons name="trash-outline" size={22} color="#FF3B30" />
+                    </TouchableOpacity>
                 </View>
             </TouchableOpacity>
         );
@@ -244,26 +290,79 @@ const CreativeScreen = ({ navigation }) => {
 
     return (
         <View style={[styles.container, { backgroundColor: theme.background }]}>
-            {/* Header dengan total RILIS saja */}
-            <Text style={[styles.header, { color: theme.text }]}>
-                Total Karya Saya ({publishedWorks.length} Rilis)
-            </Text>
+            {/* Header dengan total RILIS saja dan Arsip Badge */}
+            <View style={styles.headerRow}>
+                <Text style={[styles.header, { color: theme.text }]}>
+                    Karya Saya ({publishedWorks.length})
+                </Text>
+                
+                {/* Badge Arsip seperti Keranjang Shopee */}
+                <TouchableOpacity 
+                    style={styles.archiveBadge}
+                    onPress={() => navigation.navigate('ArchiveScreen')}
+                >
+                    <Ionicons name="archive" size={24} color={COLORS.primary} />
+                    {archivedWorks.length > 0 && (
+                        <View style={styles.badgeCount}>
+                            <Text style={styles.badgeCountText}>{archivedWorks.length}</Text>
+                        </View>
+                    )}
+                </TouchableOpacity>
+            </View>
             
-            {/* DROPDOWN FILTER KATEGORI */}
+            {/* SEARCH BAR untuk Published (Merah Primary) */}
+            <Text style={[styles.sectionLabel, { color: theme.text, marginTop: 5 }]}>🔍 Cari Karya Rilis</Text>
+            <View style={[styles.searchContainer, { 
+                backgroundColor: isDark ? COLORS.dark : '#FFEEF3',
+                borderColor: COLORS.primary 
+            }]}>
+                <Ionicons name="search" size={20} color={COLORS.primary} />
+                <TextInput
+                    style={[styles.searchInput, { color: theme.text }]}
+                    placeholder="Cari judul karya rilis..."
+                    placeholderTextColor={isDark ? COLORS.light : '#999'}
+                    value={searchQueryPublished}
+                    onChangeText={setSearchQueryPublished}
+                />
+                {searchQueryPublished.length > 0 && (
+                    <TouchableOpacity onPress={() => setSearchQueryPublished('')}>
+                        <Ionicons name="close-circle" size={20} color={COLORS.primary} />
+                    </TouchableOpacity>
+                )}
+            </View>
+            
+            {/* CHIPS FILTER KATEGORI */}
             <View style={styles.filterContainer}>
-                <Text style={[styles.filterLabel, {color: theme.text}]}>Filter Karya Sastra:</Text>
-                <View style={[styles.pickerContainer, { borderColor: theme.accent }]}>
-                    <Picker
-                        selectedValue={selectedCategory}
-                        onValueChange={(itemValue) => setSelectedCategory(itemValue)}
-                        style={[styles.picker, pickerStyle]}
-                        dropdownIconColor={theme.text}
-                    >
-                        {CATEGORIES.map(cat => (
-                            <Picker.Item key={cat} label={cat} value={cat} />
-                        ))}
-                    </Picker>
-                </View>
+                <Text style={[styles.filterLabel, {color: theme.text}]}>Filter Kategori:</Text>
+                <ScrollView 
+                    horizontal 
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.chipsContainer}
+                >
+                    {CATEGORIES.map(cat => (
+                        <TouchableOpacity
+                            key={cat.name}
+                            style={[
+                                styles.chip,
+                                {
+                                    backgroundColor: selectedCategory === cat.name ? cat.color : (isDark ? COLORS.dark : '#F5F5F5'),
+                                    borderColor: cat.color,
+                                }
+                            ]}
+                            onPress={() => setSelectedCategory(cat.name)}
+                        >
+                            <Text style={[
+                                styles.chipText,
+                                {
+                                    color: selectedCategory === cat.name ? '#FFF' : theme.text,
+                                    fontWeight: selectedCategory === cat.name ? 'bold' : 'normal',
+                                }
+                            ]}>
+                                {cat.name}
+                            </Text>
+                        </TouchableOpacity>
+                    ))}
+                </ScrollView>
             </View>
 
             {loading ? (
@@ -274,65 +373,74 @@ const CreativeScreen = ({ navigation }) => {
                     contentContainerStyle={styles.scrollContent}
                     showsVerticalScrollIndicator={true}
                 >
-                    {/* SECTION 1: KARYA RILIS */}
+                    {/* SECTION: KARYA RILIS (HORIZONTAL SCROLL) */}
                     <View style={styles.sectionContainer}>
-                        <View style={styles.sectionHeader}>
-                            <Ionicons name="checkmark-circle" size={22} color={COLORS.primary} />
-                            <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                                Karya Rilis ({publishedWorks.length})
+                        <View style={styles.sectionHeaderCentered}>
+                            <Ionicons name="checkmark-circle" size={32} color={COLORS.primary} />
+                            <Text style={[styles.sectionTitleCentered, { color: theme.text }]}>
+                                Karya Rilis
+                            </Text>
+                            <Text style={[styles.sectionCount, { color: COLORS.primary }]}>
+                                {publishedWorks.length} Karya
                             </Text>
                         </View>
                         {publishedWorks.length > 0 ? (
-                            publishedWorks.map((item, index) => (
-                                <View key={item.id_content || index}>
-                                    {renderItem({ item })}
-                                </View>
-                            ))
+                            <FlatList
+                                data={publishedWorks}
+                                renderItem={renderPublishedCard}
+                                keyExtractor={(item, index) => item.id_content || index.toString()}
+                                horizontal
+                                showsHorizontalScrollIndicator={false}
+                                contentContainerStyle={styles.publishedList}
+                            />
                         ) : (
                             <Text style={[styles.emptyText, { color: theme.text }]}>
-                                Belum ada karya yang dirilis.
+                                {searchQueryPublished ? 'Tidak ada karya yang sesuai pencarian.' : 'Belum ada karya yang dirilis.'}
                             </Text>
                         )}
                     </View>
 
-                    {/* SECTION 2: RANCANGAN */}
+                    {/* SEARCH BAR untuk Draft (Merah Primary) */}
+                    <Text style={[styles.sectionLabel, { color: theme.text, marginTop: 10 }]}>🔍 Cari Rancangan</Text>
+                    <View style={[styles.searchContainer, { 
+                        backgroundColor: isDark ? COLORS.dark : '#FFEEF3',
+                        borderColor: COLORS.primary
+                    }]}>
+                        <Ionicons name="search" size={20} color={COLORS.primary} />
+                        <TextInput
+                            style={[styles.searchInput, { color: theme.text }]}
+                            placeholder="Cari judul rancangan..."
+                            placeholderTextColor={isDark ? COLORS.light : '#999'}
+                            value={searchQueryDraft}
+                            onChangeText={setSearchQueryDraft}
+                        />
+                        {searchQueryDraft.length > 0 && (
+                            <TouchableOpacity onPress={() => setSearchQueryDraft('')}>
+                                <Ionicons name="close-circle" size={20} color={COLORS.primary} />
+                            </TouchableOpacity>
+                        )}
+                    </View>
+
+                    {/* SECTION: RANCANGAN (VERTICAL LIST) */}
                     <View style={styles.sectionContainer}>
-                        <View style={styles.sectionHeader}>
-                            <Ionicons name="document-text" size={22} color="#FFA500" />
-                            <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                                Rancangan ({draftWorks.length})
+                        <View style={styles.sectionHeaderCentered}>
+                            <Ionicons name="document-text" size={32} color="#FFA500" />
+                            <Text style={[styles.sectionTitleCentered, { color: theme.text }]}>
+                                Rancangan
+                            </Text>
+                            <Text style={[styles.sectionCount, { color: '#FFA500' }]}>
+                                {draftWorks.length} Draft
                             </Text>
                         </View>
                         {draftWorks.length > 0 ? (
                             draftWorks.map((item, index) => (
                                 <View key={item.id_content || index}>
-                                    {renderItem({ item })}
+                                    {renderDraftItem({ item })}
                                 </View>
                             ))
                         ) : (
                             <Text style={[styles.emptyText, { color: theme.text }]}>
-                                Tidak ada rancangan.
-                            </Text>
-                        )}
-                    </View>
-
-                    {/* SECTION 3: ARSIP */}
-                    <View style={styles.sectionContainer}>
-                        <View style={styles.sectionHeader}>
-                            <Ionicons name="archive" size={22} color="#888" />
-                            <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                                Arsip ({archivedWorks.length})
-                            </Text>
-                        </View>
-                        {archivedWorks.length > 0 ? (
-                            archivedWorks.map((item, index) => (
-                                <View key={item.id_content || index}>
-                                    {renderItem({ item })}
-                                </View>
-                            ))
-                        ) : (
-                            <Text style={[styles.emptyText, { color: theme.text }]}>
-                                Tidak ada karya yang diarsipkan.
+                                {searchQueryDraft ? 'Tidak ada rancangan yang sesuai pencarian.' : 'Tidak ada rancangan.'}
                             </Text>
                         )}
                     </View>
@@ -352,21 +460,94 @@ const CreativeScreen = ({ navigation }) => {
 
 const styles = StyleSheet.create({
     container: { flex: 1, padding: 20 },
-    header: { fontSize: 24, fontWeight: 'bold', marginBottom: 20 },
-    list: { flex: 1, width: '100%' },
+    
+    // Header with Archive Badge
+    headerRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 15,
+    },
+    header: { 
+        fontSize: 24, 
+        fontWeight: 'bold',
+    },
+    archiveBadge: {
+        position: 'relative',
+        padding: 8,
+    },
+    badgeCount: {
+        position: 'absolute',
+        top: 2,
+        right: 2,
+        backgroundColor: '#FF3B30',
+        borderRadius: 10,
+        minWidth: 20,
+        height: 20,
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingHorizontal: 5,
+    },
+    badgeCountText: {
+        color: '#FFF',
+        fontSize: 11,
+        fontWeight: 'bold',
+    },
+    
+    // Search Bar
+    searchContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 15,
+        paddingVertical: 12,
+        borderRadius: 12,
+        marginBottom: 15,
+        borderWidth: 1.5,
+        shadowColor: '#000',
+        shadowOpacity: 0.05,
+        shadowRadius: 3,
+        elevation: 2,
+    },
+    searchInput: {
+        flex: 1,
+        marginLeft: 10,
+        fontSize: 16,
+    },
+    sectionLabel: {
+        fontSize: 13,
+        fontWeight: '600',
+        marginBottom: 8,
+        opacity: 0.8,
+    },
+    
+    list: { 
+        flex: 1, 
+        width: '100%' 
+    },
     scrollContent: {
         paddingBottom: 20,
+        paddingHorizontal: 10,
     },
 
     // Filter Styles
     filterContainer: { width: '100%', marginBottom: 15 },
-    filterLabel: { fontSize: 16, fontWeight: 'bold', marginBottom: 5 },
-    pickerContainer: {
-        borderWidth: 1,
-        borderRadius: 8,
-        overflow: 'hidden',
+    filterLabel: { fontSize: 16, fontWeight: 'bold', marginBottom: 8 },
+    
+    // Chips Styles (ganti dari picker)
+    chipsContainer: {
+        flexDirection: 'row',
+        paddingVertical: 5,
     },
-    picker: { width: '100%', height: 50 },
+    chip: {
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        borderRadius: 20,
+        marginRight: 10,
+        borderWidth: 2,
+    },
+    chipText: {
+        fontSize: 14,
+    },
 
     // Section Styles
     sectionContainer: {
@@ -381,6 +562,23 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 18,
         fontWeight: 'bold',
+    },
+    // New Centered Section Header
+    sectionHeaderCentered: {
+        alignItems: 'center',
+        marginBottom: 15,
+        paddingVertical: 15,
+    },
+    sectionTitleCentered: {
+        fontSize: 20,
+        fontWeight: 'bold',
+        marginTop: 8,
+        letterSpacing: 0.5,
+    },
+    sectionCount: {
+        fontSize: 14,
+        fontWeight: '600',
+        marginTop: 4,
     },
 
     // Work Item Styles
@@ -413,6 +611,11 @@ const styles = StyleSheet.create({
         fontWeight: '600',
         flex: 1,
     },
+    workAuthor: {
+        fontSize: 12,
+        marginTop: 2,
+        fontStyle: 'italic',
+    },
     workStatus: { 
         fontSize: 13, 
         marginTop: 4 
@@ -441,6 +644,110 @@ const styles = StyleSheet.create({
         fontSize: 10,
         fontWeight: 'bold',
     },
+    
+    // Published Card Horizontal Styles
+    publishedList: {
+        paddingVertical: 10,
+    },
+    publishedCard: {
+        width: 160,
+        marginRight: 15,
+        borderRadius: 12,
+        overflow: 'hidden',
+        shadowColor: '#000',
+        shadowOpacity: 0.1,
+        shadowRadius: 5,
+        elevation: 3,
+        borderWidth: 1,
+        borderColor: 'rgba(165, 56, 96, 0.1)',
+    },
+    publishedCover: {
+        width: '100%',
+        height: 200,
+        backgroundColor: '#f0f0f0',
+    },
+    publishedCoverPlaceholder: {
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#FFE8F0',
+    },
+    publishedInfo: {
+        padding: 12,
+    },
+    publishedTitle: {
+        fontSize: 14,
+        fontWeight: '600',
+        marginBottom: 5,
+    },
+    publishedAuthor: {
+        fontSize: 11,
+        marginBottom: 3,
+        fontStyle: 'italic',
+    },
+    publishedCategory: {
+        fontSize: 12,
+        marginBottom: 8,
+    },
+    publishedActions: {
+        flexDirection: 'row',
+        justifyContent: 'space-around',
+        paddingHorizontal: 12,
+        paddingBottom: 12,
+    },
+    publishedActionBtn: {
+        padding: 6,
+        backgroundColor: 'rgba(165, 56, 96, 0.08)',
+        borderRadius: 6,
+    },
+    
+    // Draft Card Horizontal Styles (not used anymore, but keep for backup)
+    draftList: {
+        paddingVertical: 10,
+    },
+    draftCard: {
+        width: 160,
+        marginRight: 15,
+        borderRadius: 12,
+        overflow: 'hidden',
+        shadowColor: '#000',
+        shadowOpacity: 0.1,
+        shadowRadius: 5,
+        elevation: 3,
+    },
+    draftCover: {
+        width: '100%',
+        height: 200,
+        backgroundColor: '#f0f0f0',
+    },
+    draftCoverPlaceholder: {
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#e0e0e0',
+    },
+    draftInfo: {
+        padding: 12,
+    },
+    draftTitle: {
+        fontSize: 14,
+        fontWeight: '600',
+        marginBottom: 5,
+    },
+    draftCategory: {
+        fontSize: 12,
+        marginBottom: 8,
+    },
+    draftActions: {
+        flexDirection: 'row',
+        justifyContent: 'space-around',
+        paddingHorizontal: 12,
+        paddingBottom: 12,
+    },
+    draftActionBtn: {
+        padding: 6,
+        backgroundColor: 'rgba(0,0,0,0.05)',
+        borderRadius: 6,
+    },
+    
     emptyText: { 
         textAlign: 'center', 
         marginTop: 50 

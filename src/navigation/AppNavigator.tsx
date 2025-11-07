@@ -9,6 +9,9 @@ import HomeScreen from '../screens/reader/HomeScreen';
 import SuperAdminScreen from '../screens/super_admin/SuperAdminScreen';
 import AuthorTabNavigator from './AuthorTabNavigator';
 import WritingScreen from '../screens/author/WritingScreen';
+import ArchiveScreen from '../screens/author/ArchiveScreen';
+import EditScreen from '../screens/author/EditScreen';
+import EditProfileScreen from '../screens/author/EditProfileScreen';
 
 // { changed code }
 // Definisikan tipe param list untuk semua route di root stack
@@ -18,6 +21,9 @@ export type RootStackParamList = {
   AuthorStack: undefined;
   SuperAdminScreen: undefined;
   WritingScreen: undefined;
+  ArchiveScreen: undefined;
+  EditScreen: { content: any };
+  EditProfileScreen: undefined;
 };
 // { end changed code }
 
@@ -52,6 +58,15 @@ const AppNavigator: React.FC = () => (
 
       {/* Layar untuk Menulis Konten */}
       <Stack.Screen name="WritingScreen" component={WritingScreen} options={{ title: 'Tulis Karya Baru' }} />
+      
+      {/* Layar Arsip */}
+      <Stack.Screen name="ArchiveScreen" component={ArchiveScreen} options={{ headerShown: false }} />
+      
+      {/* Layar Edit */}
+      <Stack.Screen name="EditScreen" component={EditScreen} options={{ headerShown: false }} />
+      
+      {/* Layar Edit Profil */}
+      <Stack.Screen name="EditProfileScreen" component={EditProfileScreen} options={{ headerShown: false }} />
     </Stack.Navigator>
   </NavigationContainer>
 );

@@ -50,6 +50,47 @@ ini untuk tambah kolom untuk penyimpanan bucket foto gambar
 ALTER TABLE content 
 ADD COLUMN IF NOT EXISTS cover_image TEXT;
 
+-- Tambah kolom pen_name dan profile_image di tabel users
+ALTER TABLE users
+ADD COLUMN IF NOT EXISTS pen_name TEXT,
+ADD COLUMN IF NOT EXISTS profile_image TEXT;
+
 -- Update constraint untuk status (tambah 'archived')
 -- (Jika Anda punya constraint untuk status, update dulu)
+```
+
+-- Untuk bisa update pen_name dan bio
+```sql
+-- 1. ENABLE RLS untuk tabel users (jika belum)
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+
+-- 2. Policy agar user bisa UPDATE profile sendiri
+CREATE POLICY "Users can update own profile"
+ON public.users
+FOR UPDATE
+TO authenticated
+USING (auth.uid() = user_id)
+WITH CHECK (auth.uid() = user_id);
+
+-- 3. Policy agar user bisa SELECT profile sendiri
+CREATE POLICY "Users can view own profile"
+ON public.users
+FOR SELECT
+TO authenticated
+USING (auth.uid() = user_id);
+
+-- 4. Test UPDATE pen_name dan bio
+-- Ganti 'YOUR_USER_ID' dengan user_id Anda dari tabel Authentication
+-- Cara cari user_id: Buka Authentication > Users > Copy UUID user Anda
+UPDATE users 
+SET 
+    pen_name = 'Penulis Hebat',
+    bio = 'Saya adalah penulis yang gemar menulis cerita pendek dan puisi'
+WHERE user_id = 'YOUR_USER_ID'
+RETURNING *;
+
+-- 5. Verify Update (opsional)
+SELECT user_id, email, pen_name, bio, profile_image 
+FROM users 
+WHERE user_id = 'YOUR_USER_ID';
 ```

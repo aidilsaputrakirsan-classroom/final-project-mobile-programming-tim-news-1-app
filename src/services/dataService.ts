@@ -28,17 +28,34 @@ export const createContent = async (title, fill, author_id, category, status = '
   return data;
 };
 
-// --- 2. READ: Membaca Daftar Konten Spesifik Author (My Works) ---
+// --- 2. READ: Membaca Daftar Konten Spesifik Author (My Works) dengan Pen Name ---
 export const fetchAuthorContent = async (author_id) => {
   const { data, error } = await supabase
     .from('content') 
-    // Ambil field yang diperlukan untuk daftar karya (termasuk category dan cover_image)
-    .select('id_content, title, status, category, cover_image, created_at') 
+    // Ambil field content + join dengan users untuk pen_name
+    .select(`
+      id_content, 
+      title, 
+      status, 
+      category, 
+      cover_image, 
+      created_at,
+      users (pen_name)
+    `)
     .eq('id_author', author_id)
     .order('created_at', { ascending: false }); // Urutkan dari yang terbaru
     
-  if (error) throw new Error('Gagal mengambil daftar karya: ' + error.message);
-  return data;
+  if (error) {
+    console.error('fetchAuthorContent error:', error);
+    throw new Error('Gagal mengambil daftar karya: ' + error.message);
+  }
+  
+  // Transform data untuk flatten pen_name dengan safety check
+  return data.map((item: any) => ({
+    ...item,
+    pen_name: (Array.isArray(item.users) ? item.users[0]?.pen_name : item.users?.pen_name) || null,
+    users: undefined // Hapus nested object
+  }));
 };
 
 // --- 3. READ: Membaca Detail Satu Konten ---
