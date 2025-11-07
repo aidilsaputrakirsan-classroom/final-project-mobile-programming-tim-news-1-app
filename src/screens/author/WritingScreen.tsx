@@ -1,8 +1,9 @@
 import React, { useState, useRef } from 'react';
-import { View, Text, TextInput, StyleSheet, ScrollView, Alert, ActivityIndicator, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TextInput, StyleSheet, ScrollView, Alert, ActivityIndicator, TouchableOpacity, KeyboardAvoidingView, Platform, Image } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { RichEditor, RichToolbar, actions } from 'react-native-pell-rich-editor';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from './../../context/ThemeContext';
 import { createContent } from '../../services/dataService'; 
 import { supabase } from '../../services/supabase'; 
@@ -18,7 +19,63 @@ const WritingScreen = ({ navigation }) => {
     const [title, setTitle] = useState('');
     const [content, setContent] = useState('');
     const [category, setCategory] = useState(CATEGORIES[0]); // Default ke Novel
+    const [coverImage, setCoverImage] = useState(null); // URI gambar sampul
     const [loading, setLoading] = useState(false);
+
+    // --- FUNGSI PILIH GAMBAR SAMPUL ---
+    const pickImage = async () => {
+        // Minta permission untuk akses galeri
+        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (status !== 'granted') {
+            Alert.alert('Permission Denied', 'Kami membutuhkan akses ke galeri untuk memilih gambar sampul.');
+            return;
+        }
+
+        // Buka image picker
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            allowsEditing: true,
+            aspect: [3, 4], // Rasio cover buku
+            quality: 0.8,
+        });
+
+        if (!result.canceled) {
+            setCoverImage(result.assets[0].uri);
+        }
+    };
+
+    // --- FUNGSI UPLOAD GAMBAR KE SUPABASE STORAGE ---
+    const uploadImage = async (imageUri) => {
+        try {
+            // Konversi URI ke blob/file
+            const response = await fetch(imageUri);
+            const blob = await response.blob();
+            
+            // Generate unique filename
+            const fileName = `cover_${Date.now()}.jpg`;
+            const filePath = `covers/${fileName}`;
+            
+            // Upload ke Supabase Storage
+            const { data, error } = await supabase.storage
+                .from('content-covers') // Nama bucket di Supabase
+                .upload(filePath, blob, {
+                    contentType: 'image/jpeg',
+                    upsert: false
+                });
+            
+            if (error) throw error;
+            
+            // Get public URL
+            const { data: urlData } = supabase.storage
+                .from('content-covers')
+                .getPublicUrl(filePath);
+            
+            return urlData.publicUrl;
+        } catch (error) {
+            console.error("Upload Image Error:", error);
+            throw new Error('Gagal upload gambar: ' + error.message);
+        }
+    };
 
     // --- FUNGSI CREATE (CRUD) ---
     const handlePublish = async () => {
@@ -41,11 +98,18 @@ const WritingScreen = ({ navigation }) => {
             }
             
             const author_id = session.user.id;
+            
+            // Upload gambar sampul jika ada
+            let coverImageUrl = null;
+            if (coverImage) {
+                coverImageUrl = await uploadImage(coverImage);
+            }
+            
             console.log("🔍 DEBUG - User ID:", author_id);
-            console.log("🔍 DEBUG - Data:", { title: title.trim(), fill: content.trim(), category, status: 'published' });
+            console.log("🔍 DEBUG - Data:", { title: title.trim(), content: content.trim(), category, status: 'published', coverImageUrl });
 
             // Panggil service CREATE dengan status 'published'
-            const result = await createContent(title.trim(), content.trim(), author_id, category, 'published'); 
+            const result = await createContent(title.trim(), content.trim(), author_id, category, 'published', coverImageUrl); 
             
             console.log("✅ SUCCESS - Created:", result);
             Alert.alert("Sukses!", `Karya "${title}" berhasil dipublikasikan sebagai ${category}!`);
@@ -80,10 +144,17 @@ const WritingScreen = ({ navigation }) => {
             }
             
             const author_id = session.user.id;
+            
+            // Upload gambar sampul jika ada
+            let coverImageUrl = null;
+            if (coverImage) {
+                coverImageUrl = await uploadImage(coverImage);
+            }
+            
             console.log("🔍 DEBUG DRAFT - User ID:", author_id);
 
             // Panggil service CREATE dengan status 'draft'
-            const result = await createContent(title.trim(), content.trim(), author_id, category, 'draft'); 
+            const result = await createContent(title.trim(), content.trim(), author_id, category, 'draft', coverImageUrl); 
             
             console.log("✅ SUCCESS DRAFT - Created:", result);
             Alert.alert("Tersimpan!", `Draf "${title}" berhasil disimpan. Anda bisa mengeditnya nanti.`);
@@ -130,6 +201,39 @@ const WritingScreen = ({ navigation }) => {
                     onChangeText={setTitle}
                     placeholderTextColor={isDark ? COLORS.light : '#999'}
                 />
+                
+                {/* UPLOAD GAMBAR SAMPUL */}
+                <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>🖼️ GAMBAR SAMPUL (Opsional)</Text>
+                <TouchableOpacity 
+                    style={[styles.imagePickerButton, { 
+                        borderColor: COLORS.primary,
+                        backgroundColor: isDark ? COLORS.dark : COLORS.white 
+                    }]}
+                    onPress={pickImage}
+                >
+                    {coverImage ? (
+                        <>
+                            <Image source={{ uri: coverImage }} style={styles.coverPreview} />
+                            {/* Tombol Hapus Gambar */}
+                            <TouchableOpacity 
+                                style={styles.removeImageButton}
+                                onPress={(e) => {
+                                    e.stopPropagation();
+                                    setCoverImage(null);
+                                }}
+                            >
+                                <Ionicons name="close-circle" size={32} color="#FF3B30" />
+                            </TouchableOpacity>
+                        </>
+                    ) : (
+                        <View style={styles.imagePickerPlaceholder}>
+                            <Ionicons name="image-outline" size={40} color={COLORS.primary} />
+                            <Text style={[styles.imagePickerText, { color: theme.text }]}>
+                                Tap untuk pilih gambar sampul
+                            </Text>
+                        </View>
+                    )}
+                </TouchableOpacity>
                 
                 {/* DROPDOWN PEMILIHAN KATEGORI */}
                 <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>📚 JENIS KARYA SASTRA</Text>
@@ -246,7 +350,6 @@ const COLORS_CONST = {
 const styles = StyleSheet.create({
     container: { flex: 1 },
     scrollContent: {
-        flexGrow: 1, 
         padding: 20,
         paddingBottom: 40,
     },
@@ -299,6 +402,42 @@ const styles = StyleSheet.create({
     picker: {
         width: '100%',
         height: 55,
+    },
+    
+    // Image Picker Styles
+    imagePickerButton: {
+        borderWidth: 2,
+        borderRadius: 10,
+        marginBottom: 20,
+        height: 200,
+        justifyContent: 'center',
+        alignItems: 'center',
+        overflow: 'hidden',
+    },
+    imagePickerPlaceholder: {
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    imagePickerText: {
+        marginTop: 10,
+        fontSize: 14,
+    },
+    coverPreview: {
+        width: '100%',
+        height: '100%',
+        resizeMode: 'cover',
+    },
+    removeImageButton: {
+        position: 'absolute',
+        top: 10,
+        right: 10,
+        backgroundColor: 'rgba(255, 255, 255, 0.9)',
+        borderRadius: 16,
+        elevation: 3,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.25,
+        shadowRadius: 3,
     },
     
     // Rich Text Editor Styles

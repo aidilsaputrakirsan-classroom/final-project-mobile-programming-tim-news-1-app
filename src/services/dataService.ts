@@ -2,8 +2,8 @@
 import { supabase } from './supabase';
 
 // --- 1. CREATE: Membuat Konten Baru ---
-export const createContent = async (title, fill, author_id, category, status = 'published') => {
-  console.log("📤 dataService.createContent called with:", { title, fill: fill.substring(0, 50) + "...", author_id, category, status });
+export const createContent = async (title, fill, author_id, category, status = 'published', cover_image = null) => {
+  console.log("📤 dataService.createContent called with:", { title, fill: fill.substring(0, 50) + "...", author_id, category, status, cover_image });
   
   const { data, error } = await supabase
     .from('content') 
@@ -13,7 +13,8 @@ export const createContent = async (title, fill, author_id, category, status = '
         fill, 
         id_author: author_id, // Foreign Key ke tabel USERS
         category,
-        status // Status: 'published' atau 'draft'
+        status, // Status: 'published', 'draft', atau 'archived'
+        cover_image // URL gambar sampul
       }
     ])
     .select();
@@ -31,8 +32,8 @@ export const createContent = async (title, fill, author_id, category, status = '
 export const fetchAuthorContent = async (author_id) => {
   const { data, error } = await supabase
     .from('content') 
-    // Ambil field yang diperlukan untuk daftar karya (termasuk category)
-    .select('id_content, title, status, category, created_at') 
+    // Ambil field yang diperlukan untuk daftar karya (termasuk category dan cover_image)
+    .select('id_content, title, status, category, cover_image, created_at') 
     .eq('id_author', author_id)
     .order('created_at', { ascending: false }); // Urutkan dari yang terbaru
     
