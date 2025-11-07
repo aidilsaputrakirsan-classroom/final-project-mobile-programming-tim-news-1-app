@@ -1,8 +1,10 @@
 // Backend untuk CRUD inti peran author
 import { supabase } from './supabase';
 
-// --- 1. CREATE: Membuat Konten Baru (Untuk Penulis) ---
-export const createContent = async (title, fill, author_id, category) => {
+// --- 1. CREATE: Membuat Konten Baru ---
+export const createContent = async (title, fill, author_id, category, status = 'published') => {
+  console.log("📤 dataService.createContent called with:", { title, fill: fill.substring(0, 50) + "...", author_id, category, status });
+  
   const { data, error } = await supabase
     .from('content') 
     .insert([
@@ -11,12 +13,17 @@ export const createContent = async (title, fill, author_id, category) => {
         fill, 
         id_author: author_id, // Foreign Key ke tabel USERS
         category,
-        status: 'published' // Status awal
+        status // Status: 'published' atau 'draft'
       }
     ])
     .select();
-    
-  if (error) throw new Error('Gagal membuat konten baru: ' + error.message);
+  
+  if (error) {
+    console.error("❌ Supabase INSERT error:", error);
+    throw new Error('Gagal membuat konten baru: ' + error.message);
+  }
+  
+  console.log("✅ Supabase INSERT success:", data);
   return data;
 };
 
@@ -24,8 +31,8 @@ export const createContent = async (title, fill, author_id, category) => {
 export const fetchAuthorContent = async (author_id) => {
   const { data, error } = await supabase
     .from('content') 
-    // Ambil field yang diperlukan untuk daftar karya
-    .select('id_content, title, status, created_at') 
+    // Ambil field yang diperlukan untuk daftar karya (termasuk category)
+    .select('id_content, title, status, category, created_at') 
     .eq('id_author', author_id)
     .order('created_at', { ascending: false }); // Urutkan dari yang terbaru
     

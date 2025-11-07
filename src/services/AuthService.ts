@@ -1,5 +1,3 @@
-// src/services/AuthService.js - KODE REVISI FINAL
-
 import { supabase } from './supabase';
 
 // Domain Admin yang diizinkan
