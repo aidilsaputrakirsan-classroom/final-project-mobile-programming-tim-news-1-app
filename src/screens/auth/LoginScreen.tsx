@@ -310,6 +310,14 @@ const LoginScreen = ({ navigation }) => {
     return (
         <ScrollView contentContainerStyle={styles.scrollContent} style={styles.container}>
             
+            {/* Tombol Kembali ke Landing */}
+            <TouchableOpacity 
+                style={styles.backButton}
+                onPress={() => navigation.goBack()}
+            >
+                <Ionicons name="arrow-back" size={28} color={styles.colors.primary} />
+            </TouchableOpacity>
+            
             {/* LOGO TEMPORER DAN JUDUL */}
             <View style={styles.headerContainer}>
                 <Ionicons name="book-sharp" size={60} color={styles.colors.primary} />
@@ -325,7 +333,7 @@ const LoginScreen = ({ navigation }) => {
                 {/* Tombol Lewati/Skip untuk Pembaca (Guest) */}
                 <TouchableOpacity 
                     style={[styles.guestButton, loading && styles.guestButtonDisabled]} 
-                    onPress={() => navigation.replace('Home')} 
+                    onPress={() => navigation.replace('ReaderTabs')} 
                     disabled={loading}
                 >
                     <Text style={styles.guestButtonText}>Lewati & Masuk sebagai Pembaca (Guest)</Text>
@@ -351,6 +359,15 @@ const styles = StyleSheet.create<any>({
     container: { flex: 1, backgroundColor: '#F8F8F8' },
     scrollContent: {
         padding: 20, paddingTop: 40, paddingBottom: 60, flexGrow: 1, 
+    },
+    
+    // Back Button
+    backButton: {
+        position: 'absolute',
+        top: 50,
+        left: 20,
+        zIndex: 10,
+        padding: 8,
     },
     
     // Header dan Logo

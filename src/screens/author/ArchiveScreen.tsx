@@ -200,11 +200,11 @@ const ArchiveScreen = ({ navigation }) => {
     return (
         <View style={[styles.container, { backgroundColor: theme.background }]}>
             {/* Header */}
-            <View style={styles.header}>
+            <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
                 <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                    <Ionicons name="arrow-back" size={24} color={theme.text} />
+                    <Ionicons name="arrow-back" size={24} color="#FFF" />
                 </TouchableOpacity>
-                <Text style={[styles.headerTitle, { color: theme.text }]}>
+                <Text style={styles.headerTitle}>
                     Arsip Karya ({archivedWorks.length})
                 </Text>
                 <View style={{ width: 24 }} />
@@ -259,8 +259,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
         paddingTop: 50,
         paddingBottom: 15,
-        borderBottomWidth: 1,
-        borderBottomColor: 'rgba(0,0,0,0.1)',
     },
     backButton: {
         padding: 5,
@@ -268,6 +266,7 @@ const styles = StyleSheet.create({
     headerTitle: {
         fontSize: 20,
         fontWeight: 'bold',
+        color: '#FFF',
     },
     searchContainer: {
         flexDirection: 'row',

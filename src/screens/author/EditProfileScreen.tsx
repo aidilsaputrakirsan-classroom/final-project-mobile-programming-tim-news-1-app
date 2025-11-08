@@ -156,11 +156,11 @@ const EditProfileScreen = ({ navigation }) => {
     return (
         <View style={[styles.container, { backgroundColor: theme.background }]}>
             {/* Header */}
-            <View style={styles.header}>
+            <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
                 <TouchableOpacity onPress={() => navigation.goBack()}>
-                    <Ionicons name="arrow-back" size={24} color={theme.text} />
+                    <Ionicons name="arrow-back" size={24} color="#FFF" />
                 </TouchableOpacity>
-                <Text style={[styles.headerTitle, { color: theme.text }]}>Edit Profil</Text>
+                <Text style={styles.headerTitle}>Edit Profil</Text>
                 <View style={{ width: 24 }} />
             </View>
 
@@ -266,13 +266,13 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingHorizontal: 20,
-        paddingVertical: 15,
-        borderBottomWidth: 1,
-        borderBottomColor: 'rgba(0,0,0,0.1)',
+        paddingTop: 50,
+        paddingBottom: 15,
     },
     headerTitle: {
         fontSize: 20,
         fontWeight: 'bold',
+        color: '#FFF',
     },
     content: {
         padding: 20,

@@ -50,8 +50,8 @@ const SettingScreen = ({ navigation }) => {
         if (error) throw error;
       }
 
-      navigation.replace('Home');
-      console.log('[SettingScreen] navigation.replace Home executed');
+      navigation.replace('ReaderTabs');
+      console.log('[SettingScreen] navigation.replace ReaderTabs executed');
     } catch (err) {
       console.error('[SettingScreen] performLogout error:', err);
       Alert.alert('Logout Gagal', 'Terjadi masalah saat logout: ' + (err?.message || String(err)));

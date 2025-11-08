@@ -4,10 +4,12 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 
 // --- Import Screens ---
+import LandingScreen from '../screens/LandingScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
 import HomeScreen from '../screens/reader/HomeScreen';
 import SuperAdminScreen from '../screens/super_admin/SuperAdminScreen';
 import AuthorTabNavigator from './AuthorTabNavigator';
+import ReaderTabNavigator from './ReaderTabNavigator';
 import WritingScreen from '../screens/author/WritingScreen';
 import ArchiveScreen from '../screens/author/ArchiveScreen';
 import EditScreen from '../screens/author/EditScreen';
@@ -20,8 +22,10 @@ import ContentDetailScreen from '../screens/author/ContentDetailScreen';
 // { changed code }
 // Definisikan tipe param list untuk semua route di root stack
 export type RootStackParamList = {
+  Landing: undefined;
   Login: undefined;
   Home: undefined;
+  ReaderTabs: undefined;
   AuthorStack: undefined;
   SuperAdminScreen: undefined;
   WritingScreen: undefined;
@@ -53,7 +57,7 @@ const AppNavigator: React.FC = () => (
   <NavigationContainer>
     {/* @ts-ignore - temporary fix for navigation type mismatch */}
     <Stack.Navigator
-      initialRouteName="Login"
+      initialRouteName="Landing"
       screenOptions={{
         headerStyle: {
           backgroundColor: '#A53860',
@@ -64,10 +68,14 @@ const AppNavigator: React.FC = () => (
         },
       }}
     >
+      {/* 0. LANDING PAGE */}
+      <Stack.Screen name="Landing" component={LandingScreen} options={{ headerShown: false }} />
+      
       {/* 1. LAYAR OTENTIKASI */}
       <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
 
-      {/* 2. LAYAR PEMBACA (DESTINASI LOGOUT) */}
+      {/* 2. LAYAR PEMBACA (DESTINASI LOGOUT & GUEST) */}
+      <Stack.Screen name="ReaderTabs" component={ReaderTabNavigator} options={{ headerShown: false }} />
       <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'Scripto' }} />
 
       {/* 3. LAYAR AUTHOR UTAMA */}

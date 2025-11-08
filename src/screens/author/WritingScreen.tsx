@@ -11,6 +11,18 @@ import { supabase } from '../../services/supabase';
 // Definisikan opsi kategori
 const CATEGORIES = ['Novel', 'Cerpen', 'Prosa', 'Puisi', 'Pantun', 'Syair', 'Umum'];
 
+// Definisikan opsi genre dengan warna pastel selaras color palette Scripto
+const GENRES = [
+    { name: 'Horor', color: '#A0522D' },           // Sienna gelap (coklat)
+    { name: 'Romansa', color: '#FFB6C1' },         // Light pink
+    { name: 'Fiksi', color: '#DDA0DD' },           // Plum pastel
+    { name: 'Fiksi Ilmiah', color: '#87CEEB' },    // Sky blue
+    { name: 'Misteri', color: '#7B68EE' },         // Medium slate blue
+    { name: 'Aksi Petualangan', color: '#90EE90' },// Light green
+    { name: 'Komedi', color: '#FFD700' },          // Gold
+    { name: 'Biografi', color: '#BC8F8F' },        // Rosy brown
+];
+
 // Fungsi untuk hitung kata dari HTML
 const countWordsFromHTML = (html) => {
     if (!html) return 0;
@@ -28,6 +40,7 @@ const WritingScreen = ({ navigation }) => {
     const [title, setTitle] = useState('');
     const [content, setContent] = useState('');
     const [category, setCategory] = useState(CATEGORIES[0]); // Default ke Novel
+    const [selectedGenres, setSelectedGenres] = useState([]); // Array genre yang dipilih (min 1, max 3)
     const [coverImage, setCoverImage] = useState(null); // URI gambar sampul
     const [loading, setLoading] = useState(false);
     const [wordCount, setWordCount] = useState(0); // Word counter
@@ -35,6 +48,25 @@ const WritingScreen = ({ navigation }) => {
     const [chapters, setChapters] = useState([]); // Array of chapters untuk mode chapters
 
     const isDark = theme.background === COLORS.darkest;
+
+    // Fungsi toggle genre (min 1, max 3)
+    const toggleGenre = (genre) => {
+        if (selectedGenres.includes(genre)) {
+            // Jangan izinkan hapus jika cuma 1 genre tersisa
+            if (selectedGenres.length === 1) {
+                Alert.alert('Minimal 1 Genre', 'Karya harus memiliki minimal 1 genre.');
+                return;
+            }
+            setSelectedGenres(selectedGenres.filter(g => g !== genre));
+        } else {
+            // Jangan izinkan tambah jika sudah 3 genre
+            if (selectedGenres.length >= 3) {
+                Alert.alert('Maksimal 3 Genre', 'Anda hanya bisa memilih maksimal 3 genre.');
+                return;
+            }
+            setSelectedGenres([...selectedGenres, genre]);
+        }
+    };
 
     // Semua kategori bisa pilih mode chapters atau single (removed restriction)
 
@@ -103,6 +135,10 @@ const WritingScreen = ({ navigation }) => {
             Alert.alert("Error", "Jenis Karya Sastra (Kategori) wajib dipilih.");
             return;
         }
+        if (selectedGenres.length === 0) {
+            Alert.alert("Error", "Pilih minimal 1 genre untuk karya Anda.");
+            return;
+        }
 
         setLoading(true);
         try {
@@ -147,6 +183,10 @@ const WritingScreen = ({ navigation }) => {
         }
         if (!category) {
             Alert.alert("Error", "Jenis Karya Sastra (Kategori) wajib dipilih.");
+            return;
+        }
+        if (selectedGenres.length === 0) {
+            Alert.alert("Error", "Pilih minimal 1 genre untuk karya Anda.");
             return;
         }
 
@@ -298,6 +338,36 @@ const WritingScreen = ({ navigation }) => {
                         💡 Kategori terkunci setelah memilih mode menulis
                     </Text>
                 )}
+                
+                {/* GENRE SELECTOR */}
+                <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>🎭 GENRE (Pilih 1-3)</Text>
+                <View style={styles.genreContainer}>
+                    {GENRES.map((genre) => {
+                        const isSelected = selectedGenres.includes(genre.name);
+                        return (
+                            <TouchableOpacity
+                                key={genre.name}
+                                style={[
+                                    styles.genreChip,
+                                    isSelected 
+                                        ? { backgroundColor: genre.color, borderColor: genre.color } 
+                                        : { backgroundColor: 'transparent', borderColor: theme.accent }
+                                ]}
+                                onPress={() => toggleGenre(genre.name)}
+                            >
+                                <Text style={[
+                                    styles.genreChipText,
+                                    { color: isSelected ? '#FFF' : theme.text }
+                                ]}>
+                                    {genre.name}
+                                </Text>
+                            </TouchableOpacity>
+                        );
+                    })}
+                </View>
+                <Text style={[styles.helperText, { color: theme.accent }]}>
+                    {selectedGenres.length}/3 genre dipilih {selectedGenres.length === 0 && '(Minimal 1 genre)'}
+                </Text>
                 
                 {/* MODE SELECTION & WRITING AREA */}
                 <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>✍️ ISI KARYA</Text>
@@ -608,6 +678,24 @@ const styles = StyleSheet.create({
         fontSize: 12,
         marginBottom: 12,
         fontStyle: 'italic',
+    },
+    
+    // Genre Selector Styles
+    genreContainer: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 10,
+        marginBottom: 8,
+    },
+    genreChip: {
+        paddingHorizontal: 16,
+        paddingVertical: 10,
+        borderRadius: 20,
+        borderWidth: 2,
+    },
+    genreChipText: {
+        fontSize: 14,
+        fontWeight: '600',
     },
     
     // Image Picker Styles dengan border putus-putus
