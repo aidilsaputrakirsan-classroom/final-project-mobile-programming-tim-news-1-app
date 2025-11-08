@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, Button, Alert, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { Entypo, Ionicons } from '@expo/vector-icons'; 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { signIn, signUp, resetPassword } from '../../services/AuthService'; 
 
@@ -10,6 +11,7 @@ const LoginScreen = ({ navigation }) => {
     const [password, setPassword] = useState('');
     const [username, setUsername] = useState('');
     const [loading, setLoading] = useState(false);
+    const [rememberMe, setRememberMe] = useState(false);
     
     // State untuk mode tampilan: true = Login, false = Register
     const [isLoginMode, setIsLoginMode] = useState(true);
@@ -20,6 +22,48 @@ const LoginScreen = ({ navigation }) => {
 
     // State untuk toggle password visibility
     const [showPassword, setShowPassword] = useState(false);
+
+    // Load saved credentials on mount
+    useEffect(() => {
+        loadSavedCredentials();
+    }, []);
+
+    // Load saved email/password from AsyncStorage
+    const loadSavedCredentials = async () => {
+        try {
+            const savedEmail = await AsyncStorage.getItem('savedEmail');
+            const savedPassword = await AsyncStorage.getItem('savedPassword');
+            const savedRemember = await AsyncStorage.getItem('rememberMe');
+            
+            if (savedRemember === 'true' && savedEmail && savedPassword) {
+                setEmail(savedEmail);
+                setPassword(savedPassword);
+                setRememberMe(true);
+                console.log('📧 Loaded saved credentials:', savedEmail);
+            }
+        } catch (error) {
+            console.error('Error loading credentials:', error);
+        }
+    };
+
+    // Save credentials to AsyncStorage
+    const saveCredentials = async (email, password) => {
+        try {
+            if (rememberMe) {
+                await AsyncStorage.setItem('savedEmail', email);
+                await AsyncStorage.setItem('savedPassword', password);
+                await AsyncStorage.setItem('rememberMe', 'true');
+                console.log('💾 Credentials saved!');
+            } else {
+                await AsyncStorage.removeItem('savedEmail');
+                await AsyncStorage.removeItem('savedPassword');
+                await AsyncStorage.setItem('rememberMe', 'false');
+                console.log('🗑️ Credentials removed!');
+            }
+        } catch (error) {
+            console.error('Error saving credentials:', error);
+        }
+    };
 
     // Fungsi utilitas untuk menampilkan pesan
     const displayMessage = (msg, isErr = false) => {
@@ -54,6 +98,9 @@ const LoginScreen = ({ navigation }) => {
             }
 
             const { role } = await signIn(email.trim(), password.trim());
+            
+            // Save credentials if remember me is checked
+            await saveCredentials(email.trim(), password.trim());
             
             // Logika navigasi setelah berhasil mendapatkan role
             navigateByRole(role);
@@ -160,6 +207,19 @@ const LoginScreen = ({ navigation }) => {
                     />
                 </TouchableOpacity>
             </View>
+            
+            {/* Remember Me Checkbox */}
+            <TouchableOpacity 
+                style={styles.rememberMeContainer}
+                onPress={() => setRememberMe(!rememberMe)}
+            >
+                <Ionicons 
+                    name={rememberMe ? "checkbox" : "square-outline"} 
+                    size={24} 
+                    color={styles.linkText.color}
+                />
+                <Text style={styles.rememberMeText}>Ingat Saya</Text>
+            </TouchableOpacity>
             
             <TouchableOpacity 
                 style={[styles.button, loading && styles.buttonDisabled]} 
@@ -321,6 +381,19 @@ const styles = StyleSheet.create<any>({
     },
     passwordInput: { flex: 1, padding: 12, fontSize: 16, color: '#3A0519' },
     passwordToggle: { padding: 10 },
+
+    // Remember Me Checkbox
+    rememberMeContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginTop: 10,
+        marginBottom: 5,
+    },
+    rememberMeText: {
+        marginLeft: 8,
+        fontSize: 14,
+        color: '#670D2F',
+    },
 
     // Buttons
     button: { backgroundColor: '#A53860', padding: 15, borderRadius: 8, alignItems: 'center', marginTop: 20 },

@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Image, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons'; 
+import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
 import { fetchAuthorContent } from '../../services/dataService';
@@ -9,9 +10,61 @@ const ProfileScreen = ({ navigation }) => {
     const { theme, COLORS } = useTheme(); 
     const [userData, setUserData] = useState(null);
     const [stats, setStats] = useState({ published: 0, draft: 0, archived: 0 });
+    const [likesSavesStats, setLikesSavesStats] = useState({
+        promotionLikes: 0,
+        promotionSaves: 0,
+        contentLikes: 0,
+        contentSaves: 0
+    });
     const [loading, setLoading] = useState(true);
 
     const isDark = theme?.background === COLORS?.darkest;
+
+    // --- FUNGSI FETCH LIKES & SAVES STATS (Real-time) ---
+    const fetchLikesSavesStats = useCallback(async () => {
+        try {
+            const { data: { session } } = await supabase.auth.getSession();
+            const user_id = session?.user?.id;
+
+            if (!user_id) return;
+
+            // Fetch likes & saves stats untuk Promotion
+            const { data: promotionData } = await supabase
+                .from('promotion')
+                .select('likes_count, saves_count')
+                .eq('id_author', user_id);
+            
+            const promotionLikes = promotionData?.reduce((sum, p) => sum + (p.likes_count || 0), 0) || 0;
+            const promotionSaves = promotionData?.reduce((sum, p) => sum + (p.saves_count || 0), 0) || 0;
+
+            // Fetch likes & saves stats untuk Content
+            const { data: contentData } = await supabase
+                .from('content')
+                .select('likes_count, saves_count')
+                .eq('id_author', user_id);
+            
+            const contentLikes = contentData?.reduce((sum, c) => sum + (c.likes_count || 0), 0) || 0;
+            const contentSaves = contentData?.reduce((sum, c) => sum + (c.saves_count || 0), 0) || 0;
+
+            setLikesSavesStats({
+                promotionLikes,
+                promotionSaves,
+                contentLikes,
+                contentSaves
+            });
+            
+            console.log('🔄 Likes/Saves Updated:', { promotionLikes, promotionSaves, contentLikes, contentSaves });
+        } catch (error) {
+            console.error('ProfileScreen - fetchLikesSavesStats error:', error);
+        }
+    }, []);
+
+    // useFocusEffect: Refresh likes/saves setiap kali screen dibuka
+    useFocusEffect(
+        useCallback(() => {
+            fetchLikesSavesStats();
+        }, [fetchLikesSavesStats])
+    );
 
     // --- FUNGSI MEMUAT DATA PROFIL ---
     useEffect(() => {
@@ -26,10 +79,10 @@ const ProfileScreen = ({ navigation }) => {
                 console.log('ProfileScreen - Email:', email);
 
                 if (user_id) {
-                    // Fetch user data dari tabel users (HAPUS created_at karena tidak ada)
+                    // Fetch user data dari tabel users (tambah created_at)
                     const { data: user, error } = await supabase
                         .from('users')
-                        .select('username, role, pen_name, bio, profile_image')
+                        .select('username, role, pen_name, bio, profile_image, created_at')
                         .eq('user_id', user_id)
                         .single();
 
@@ -70,9 +123,11 @@ const ProfileScreen = ({ navigation }) => {
                             console.log('ProfileScreen - Stats set:', { published, draft, archived });
                         } catch (contentError) {
                             console.error('ProfileScreen - Content fetch error:', contentError);
-                            // Set stats ke 0 jika error
                             setStats({ published: 0, draft: 0, archived: 0 });
                         }
+
+                        // Fetch likes & saves stats (pertama kali)
+                        await fetchLikesSavesStats();
                     }
                 } else {
                     console.error('ProfileScreen - No user_id found in session');
@@ -114,7 +169,15 @@ const ProfileScreen = ({ navigation }) => {
     }
 
     return (
-        <ScrollView style={[styles.container, { backgroundColor: theme.background }]}>
+        <View style={[styles.container, { backgroundColor: theme.background }]}>
+            {/* Header Konsisten dengan Beranda */}
+            <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+                <View style={{ width: 28 }} />
+                <Text style={styles.headerTitle}>Akun</Text>
+                <View style={{ width: 28 }} />
+            </View>
+
+            <ScrollView style={styles.scrollContent}>
             {/* Header dengan Background Pink Muda */}
             <View style={[styles.headerBg, { backgroundColor: '#FFE4E1' }]}>
                 {/* Foto Profile */}
@@ -174,7 +237,7 @@ const ProfileScreen = ({ navigation }) => {
                     style={[styles.actionButton, { backgroundColor: isDark ? COLORS.dark : COLORS.white, borderColor: COLORS.primary }]}
                     onPress={() => {
                         // TODO: Navigate to ViewProfile
-                        alert('Fitur Lihat Profil akan segera tersedia');
+                        Alert.alert('Info', 'Fitur Lihat Profil akan segera tersedia');
                     }}
                 >
                     <Ionicons name="eye-outline" size={20} color={COLORS.primary} />
@@ -190,21 +253,91 @@ const ProfileScreen = ({ navigation }) => {
                 </TouchableOpacity>
             </View>
 
-            {/* Member Info */}
+            {/* Likes & Saves Stats - 2 Section */}
+            <View style={styles.likesSavesContainer}>
+                {/* Section Kiri: Promotion - Warna Pink dari COLORS.primary */}
+                <View style={[styles.likesSavesSection, { 
+                    backgroundColor: isDark ? COLORS.dark : '#FFEEF3',
+                    borderRightWidth: 1,
+                    borderRightColor: isDark ? COLORS.accent : '#FFD6E0'
+                }]}>
+                    <Text style={[styles.likesSavesSectionTitle, { color: COLORS.primary }]}>
+                        Promosi
+                    </Text>
+                    <View style={styles.likesSavesRow}>
+                        <View style={styles.likesSavesItem}>
+                            <Ionicons name="heart" size={20} color={COLORS.primary} />
+                            <Text style={[styles.likesSavesValue, { color: theme.text }]}>
+                                {likesSavesStats.promotionLikes}
+                            </Text>
+                        </View>
+                        <View style={styles.likesSavesItem}>
+                            <Ionicons name="bookmark" size={20} color={COLORS.primary} />
+                            <Text style={[styles.likesSavesValue, { color: theme.text }]}>
+                                {likesSavesStats.promotionSaves}
+                            </Text>
+                        </View>
+                    </View>
+                </View>
+
+                {/* Section Kanan: Content - Warna Pink dari COLORS.primary */}
+                <View style={[styles.likesSavesSection, { 
+                    backgroundColor: isDark ? COLORS.dark : '#FFEEF3'
+                }]}>
+                    <Text style={[styles.likesSavesSectionTitle, { color: COLORS.primary }]}>
+                        Karya
+                    </Text>
+                    <View style={styles.likesSavesRow}>
+                        <View style={styles.likesSavesItem}>
+                            <Ionicons name="heart" size={20} color={COLORS.primary} />
+                            <Text style={[styles.likesSavesValue, { color: theme.text }]}>
+                                {likesSavesStats.contentLikes}
+                            </Text>
+                        </View>
+                        <View style={styles.likesSavesItem}>
+                            <Ionicons name="bookmark" size={20} color={COLORS.primary} />
+                            <Text style={[styles.likesSavesValue, { color: theme.text }]}>
+                                {likesSavesStats.contentSaves}
+                            </Text>
+                        </View>
+                    </View>
+                </View>
+            </View>
+
+            {/* Member Info dengan Created At */}
             <Text style={[styles.memberText, { color: theme.accent }]}>
-                Member Scripto 📚
+                Member Scripto sejak {formatJoinDate(userData.created_at)} 📚
             </Text>
-        </ScrollView>
+            </ScrollView>
+        </View>
     );
 };
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
     
+    // Header Konsisten dengan Beranda
+    header: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingHorizontal: 20,
+        paddingTop: 50,
+        paddingBottom: 15,
+    },
+    headerTitle: {
+        fontSize: 20,
+        fontWeight: 'bold',
+        color: '#FFF',
+    },
+    scrollContent: {
+        flex: 1,
+    },
+    
     // Header with Pink Background
     headerBg: {
         padding: 30,
-        paddingTop: 50,
+        paddingTop: 30,
         alignItems: 'center',
         borderBottomLeftRadius: 30,
         borderBottomRightRadius: 30,
@@ -319,6 +452,41 @@ const styles = StyleSheet.create({
     actionButtonText: {
         fontSize: 14,
         fontWeight: '600',
+    },
+
+    // Likes & Saves Stats Container
+    likesSavesContainer: {
+        flexDirection: 'row',
+        marginHorizontal: 20,
+        marginBottom: 20,
+        borderRadius: 12,
+        overflow: 'hidden',
+        shadowColor: '#000',
+        shadowOpacity: 0.1,
+        shadowRadius: 8,
+        elevation: 3,
+    },
+    likesSavesSection: {
+        flex: 1,
+        padding: 15,
+        alignItems: 'center',
+    },
+    likesSavesSectionTitle: {
+        fontSize: 14,
+        fontWeight: 'bold',
+        marginBottom: 10,
+    },
+    likesSavesRow: {
+        flexDirection: 'row',
+        gap: 15,
+    },
+    likesSavesItem: {
+        alignItems: 'center',
+        gap: 5,
+    },
+    likesSavesValue: {
+        fontSize: 18,
+        fontWeight: 'bold',
     },
 
     memberText: { 

@@ -12,6 +12,10 @@ import WritingScreen from '../screens/author/WritingScreen';
 import ArchiveScreen from '../screens/author/ArchiveScreen';
 import EditScreen from '../screens/author/EditScreen';
 import EditProfileScreen from '../screens/author/EditProfileScreen';
+import CreatePromotionScreen from '../screens/author/CreatePromotionScreen';
+import ChapterWritingScreen from '../screens/author/ChapterWritingScreen';
+import ChapterManagementScreen from '../screens/author/ChapterManagementScreen';
+import ContentDetailScreen from '../screens/author/ContentDetailScreen';
 
 // { changed code }
 // Definisikan tipe param list untuk semua route di root stack
@@ -24,6 +28,22 @@ export type RootStackParamList = {
   ArchiveScreen: undefined;
   EditScreen: { content: any };
   EditProfileScreen: undefined;
+  CreatePromotionScreen: undefined;
+  ChapterWritingScreen: { 
+    mode: 'single' | 'chapters'; 
+    category: string; 
+    onSave: (data: any) => void;
+    initialContent?: any;
+    chapterIndex?: number;
+  };
+  ChapterManagementScreen: {
+    initialChapters?: any[];
+    category: string;
+    onSaveChapters: (chapters: any[]) => void;
+  };
+  ContentDetailScreen: {
+    content: any;
+  };
 };
 // { end changed code }
 
@@ -67,6 +87,18 @@ const AppNavigator: React.FC = () => (
       
       {/* Layar Edit Profil */}
       <Stack.Screen name="EditProfileScreen" component={EditProfileScreen} options={{ headerShown: false }} />
+      
+      {/* Layar Buat Promosi */}
+      <Stack.Screen name="CreatePromotionScreen" component={CreatePromotionScreen} options={{ headerShown: false }} />
+      
+      {/* Layar Menulis Bab */}
+      <Stack.Screen name="ChapterWritingScreen" component={ChapterWritingScreen} options={{ headerShown: false }} />
+      
+      {/* Layar Kelola Bab */}
+      <Stack.Screen name="ChapterManagementScreen" component={ChapterManagementScreen} options={{ headerShown: false }} />
+      
+      {/* Layar Detail Konten */}
+      <Stack.Screen name="ContentDetailScreen" component={ContentDetailScreen} options={{ headerShown: false }} />
     </Stack.Navigator>
   </NavigationContainer>
 );

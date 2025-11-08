@@ -36,10 +36,15 @@ export const fetchAuthorContent = async (author_id) => {
     .select(`
       id_content, 
       title, 
+      fill,
       status, 
       category, 
       cover_image, 
       created_at,
+      updated_at,
+      likes_count,
+      saves_count,
+      views_count,
       users (pen_name)
     `)
     .eq('id_author', author_id)

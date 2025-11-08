@@ -82,7 +82,6 @@ const SettingScreen = ({ navigation }) => {
 
   const dynamicStyles = {
     container: { backgroundColor: theme.background },
-    header: { color: theme.text },
     sectionTitle: { color: theme.accent },
     settingLabel: { color: theme.text },
     settingRow: {
@@ -92,12 +91,19 @@ const SettingScreen = ({ navigation }) => {
   };
 
   return (
-    <ScrollView
-      style={[styles.container, dynamicStyles.container]}
-      contentContainerStyle={{ flexGrow: 1, padding: 20 }}
-      keyboardShouldPersistTaps="handled"
-    >
-      <Text style={[styles.header, dynamicStyles.header]}>Pengaturan</Text>
+    <View style={[styles.container, dynamicStyles.container]}>
+      {/* Header Konsisten dengan Beranda */}
+      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+        <View style={{ width: 28 }} />
+        <Text style={styles.headerTitle}>Pengaturan</Text>
+        <View style={{ width: 28 }} />
+      </View>
+
+      <ScrollView
+        style={styles.scrollContent}
+        contentContainerStyle={{ flexGrow: 1, padding: 20 }}
+        keyboardShouldPersistTaps="handled"
+      >
 
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>STATUS AKUN</Text>
@@ -163,20 +169,29 @@ const SettingScreen = ({ navigation }) => {
           <Button title="Logout dari Akun" onPress={performLogout} color={COLORS.dark} />
         )}
       </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  colors: {
-    darkest: '#3A0519',
-    dark: '#670D2F',
-    primary: '#A53860',
-    light: '#EF88AD',
-    white: '#FFFFFF',
-  },
   container: { flex: 1 },
-  header: { fontSize: 28, fontWeight: 'bold', marginBottom: 30, paddingHorizontal: 5 },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 50,
+    paddingBottom: 15,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#FFF',
+  },
+  scrollContent: {
+    flex: 1,
+  },
   section: { marginBottom: 30, width: '100%' },
   sectionTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 10, paddingHorizontal: 5 },
   sectionTitleDanger: { fontSize: 18, fontWeight: 'bold', color: 'red', marginBottom: 10, paddingHorizontal: 5 },

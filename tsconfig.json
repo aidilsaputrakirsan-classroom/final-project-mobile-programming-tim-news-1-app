@@ -1,8 +1,10 @@
 {
-  "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "target": "es2017",
+    "target": "esnext",
     "module": "esnext",
+    "lib": [
+      "esnext"
+    ],
     "jsx": "react-native",
     "strict": false,
     "skipLibCheck": true,
@@ -14,12 +16,15 @@
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "~/*": ["src/*"]
+      "~/*": [
+        "src/*"
+      ]
     }
   },
   "exclude": [
     "node_modules",
     "babel.config.js",
     "metro.config.js"
-  ]
+  ],
+  "extends": "expo/tsconfig.base"
 }

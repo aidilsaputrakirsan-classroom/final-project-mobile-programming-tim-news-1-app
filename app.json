@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Scripto - Platform Penulis",
+    "slug": "scripto-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.scripto.app"
+    },
+    "android": {
+      "package": "com.scripto.app"
+    }
+  }
+}

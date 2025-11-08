@@ -29,7 +29,8 @@ const themeSchemes = {
     },
 };
 
-const defaultColorScheme = Appearance.getColorScheme() === 'dark' ? 'dark' : 'light';
+// Default ke Light Mode (bukan mengikuti sistem)
+const defaultColorScheme = 'light'; // Fix: Always start with light mode
 
 export const ThemeContext = createContext();
 

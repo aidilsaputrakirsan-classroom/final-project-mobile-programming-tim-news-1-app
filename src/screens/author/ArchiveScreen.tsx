@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Image, Alert, TextInput } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Image, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { fetchAuthorContent, deleteContent, updateContent } from '../../services/dataService';
 import { supabase } from '../../services/supabase';
+import SearchWithHistory from '../../components/SearchWithHistory';
 
 // Definisikan opsi kategori untuk warna pastel soft & harmonis
 const CATEGORIES = [
@@ -99,6 +100,11 @@ const ArchiveScreen = ({ navigation }) => {
         );
     };
 
+    // Fungsi Edit - Navigate ke EditScreen
+    const handleEdit = (item) => {
+        navigation.navigate('EditScreen', { content: item });
+    };
+
     // Fungsi Hapus Permanen
     const handleDelete = async (item) => {
         Alert.alert(
@@ -166,6 +172,13 @@ const ArchiveScreen = ({ navigation }) => {
                 {/* Action Buttons */}
                 <View style={styles.actionButtons}>
                     <TouchableOpacity
+                        onPress={() => handleEdit(item)}
+                        style={styles.actionBtn}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    >
+                        <Ionicons name="create-outline" size={22} color="#007AFF" />
+                    </TouchableOpacity>
+                    <TouchableOpacity
                         onPress={() => handleUnarchive(item)}
                         style={styles.actionBtn}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -197,24 +210,15 @@ const ArchiveScreen = ({ navigation }) => {
                 <View style={{ width: 24 }} />
             </View>
 
-            {/* Search Bar - Merah Primary */}
-            <View style={[styles.searchContainer, { 
-                backgroundColor: isDark ? COLORS.dark : '#FFEEF3',
-                borderColor: COLORS.primary
-            }]}>
-                <Ionicons name="search" size={20} color={COLORS.primary} />
-                <TextInput
-                    style={[styles.searchInput, { color: theme.text }]}
-                    placeholder="Cari judul atau genre..."
-                    placeholderTextColor={isDark ? COLORS.accent : COLORS.primary}
+            {/* Search Bar dengan History */}
+            <View style={{ paddingHorizontal: 20 }}>
+                <SearchWithHistory
+                    placeholder="Cari arsip karya rilis..."
                     value={searchQuery}
                     onChangeText={setSearchQuery}
+                    storageKey="@archive_search_history"
+                    isDark={isDark}
                 />
-                {searchQuery.length > 0 && (
-                    <TouchableOpacity onPress={() => setSearchQuery('')}>
-                        <Ionicons name="close-circle" size={20} color={COLORS.primary} />
-                    </TouchableOpacity>
-                )}
             </View>
 
             {loading ? (
@@ -253,7 +257,8 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingHorizontal: 20,
-        paddingVertical: 15,
+        paddingTop: 50,
+        paddingBottom: 15,
         borderBottomWidth: 1,
         borderBottomColor: 'rgba(0,0,0,0.1)',
     },
@@ -270,8 +275,8 @@ const styles = StyleSheet.create({
         marginHorizontal: 20,
         marginTop: 15,
         paddingHorizontal: 15,
-        paddingVertical: 12,
-        borderRadius: 12,
+        paddingVertical: 2,
+        borderRadius: 8,
         borderWidth: 2,
         shadowColor: '#000',
         shadowOpacity: 0.05,

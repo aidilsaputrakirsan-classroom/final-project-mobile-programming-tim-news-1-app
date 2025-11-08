@@ -11,6 +11,15 @@ import { supabase } from '../../services/supabase';
 // Definisikan opsi kategori
 const CATEGORIES = ['Novel', 'Cerpen', 'Prosa', 'Puisi', 'Pantun', 'Syair', 'Umum'];
 
+// Fungsi untuk hitung kata dari HTML
+const countWordsFromHTML = (html) => {
+    if (!html) return 0;
+    // Strip HTML tags dan hitung kata
+    const text = html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim();
+    const words = text.split(/\s+/).filter(Boolean);
+    return words.length;
+};
+
 const WritingScreen = ({ navigation }) => {
     const { theme, COLORS } = useTheme();
     const richText = useRef(null); // Ref untuk Rich Editor
@@ -21,6 +30,13 @@ const WritingScreen = ({ navigation }) => {
     const [category, setCategory] = useState(CATEGORIES[0]); // Default ke Novel
     const [coverImage, setCoverImage] = useState(null); // URI gambar sampul
     const [loading, setLoading] = useState(false);
+    const [wordCount, setWordCount] = useState(0); // Word counter
+    const [writingMode, setWritingMode] = useState(null); // 'single' atau 'chapters'
+    const [chapters, setChapters] = useState([]); // Array of chapters untuk mode chapters
+
+    const isDark = theme.background === COLORS.darkest;
+
+    // Semua kategori bisa pilih mode chapters atau single (removed restriction)
 
     // --- FUNGSI PILIH GAMBAR SAMPUL ---
     const pickImage = async () => {
@@ -33,7 +49,7 @@ const WritingScreen = ({ navigation }) => {
 
         // Buka image picker
         const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            mediaTypes: ['images'], // Fix: Update deprecated MediaTypeOptions
             allowsEditing: true,
             aspect: [3, 4], // Rasio cover buku
             quality: 0.8,
@@ -47,18 +63,18 @@ const WritingScreen = ({ navigation }) => {
     // --- FUNGSI UPLOAD GAMBAR KE SUPABASE STORAGE ---
     const uploadImage = async (imageUri) => {
         try {
-            // Konversi URI ke blob/file
-            const response = await fetch(imageUri);
-            const blob = await response.blob();
-            
             // Generate unique filename
             const fileName = `cover_${Date.now()}.jpg`;
             const filePath = `covers/${fileName}`;
             
+            // Konversi URI ke ArrayBuffer untuk React Native
+            const fileData = await fetch(imageUri);
+            const fileBlob = await fileData.arrayBuffer();
+            
             // Upload ke Supabase Storage
             const { data, error } = await supabase.storage
                 .from('content-covers') // Nama bucket di Supabase
-                .upload(filePath, blob, {
+                .upload(filePath, fileBlob, {
                     contentType: 'image/jpeg',
                     upsert: false
                 });
@@ -168,7 +184,6 @@ const WritingScreen = ({ navigation }) => {
         }
     };
 
-    const isDark = theme.background === COLORS.darkest;
     const inputStyle = [styles.input, { 
         backgroundColor: isDark ? COLORS.dark : COLORS.white, 
         color: theme.text, 
@@ -177,30 +192,44 @@ const WritingScreen = ({ navigation }) => {
     const pickerStyle = isDark ? { color: COLORS.light, backgroundColor: COLORS.dark } : { color: COLORS.darkest, backgroundColor: COLORS.white };
 
     return (
-        <KeyboardAvoidingView 
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            style={{ flex: 1, backgroundColor: theme.background }}
-        >
-            <ScrollView 
-                contentContainerStyle={styles.scrollContent} 
-                style={[styles.container, { backgroundColor: theme.background }]}
-                keyboardShouldPersistTaps="handled"
+        <View style={{ flex: 1, backgroundColor: theme.background }}>
+            {/* Header Konsisten dengan Beranda */}
+            <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+                <View style={{ width: 28 }} />
+                <Text style={styles.headerTitle}>Tulis Karya Baru</Text>
+                <View style={{ width: 28 }} />
+            </View>
+
+            <KeyboardAvoidingView 
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                style={{ flex: 1 }}
+                keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
             >
-                {/* HEADER dengan Icon */}
-                <View style={styles.headerContainer}>
-                    <Ionicons name="create" size={28} color={COLORS.primary} />
-                    <Text style={[styles.header, { color: theme.text }]}>Tulis Karya Baru</Text>
-                </View>
-                
+            <ScrollView 
+                style={{ flex: 1 }}
+                contentContainerStyle={styles.scrollContent}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={true}
+            >
                 {/* Input Judul */}
                 <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>📝 JUDUL KARYA</Text>
                 <TextInput 
                     style={[inputStyle, styles.titleInput, {color: theme.text}]} 
-                    placeholder="Contoh: Laskar Pelangi" 
+                    placeholder="Contoh: Laskar Pelangi (Maks. 20 kata)" 
                     value={title} 
-                    onChangeText={setTitle}
+                    onChangeText={(text) => {
+                        const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
+                        if (wordCount <= 20 || text.length < title.length) {
+                            setTitle(text);
+                        } else {
+                            Alert.alert("Batas Judul", "Judul maksimal 20 kata!");
+                        }
+                    }}
                     placeholderTextColor={isDark ? COLORS.light : '#999'}
                 />
+                <Text style={[styles.wordCounter, { color: theme.accent }]}>
+                    {title.trim().split(/\s+/).filter(Boolean).length}/20 kata
+                </Text>
                 
                 {/* UPLOAD GAMBAR SAMPUL */}
                 <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>🖼️ GAMBAR SAMPUL (Opsional)</Text>
@@ -239,101 +268,272 @@ const WritingScreen = ({ navigation }) => {
                 <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>📚 JENIS KARYA SASTRA</Text>
                 <View style={[styles.pickerContainer, { 
                     borderColor: COLORS.primary,
-                    backgroundColor: isDark ? COLORS.dark : COLORS.white 
+                    backgroundColor: isDark ? COLORS.dark : COLORS.white,
+                    opacity: writingMode ? 0.5 : 1 // Disabled appearance when mode selected
                 }]}>
                     <Picker
                         selectedValue={category}
-                        onValueChange={(itemValue) => setCategory(itemValue)}
+                        onValueChange={(itemValue) => {
+                            if (!writingMode) {
+                                setCategory(itemValue);
+                            } else {
+                                Alert.alert(
+                                    'Tidak Bisa Ubah Kategori',
+                                    'Kategori tidak bisa diubah setelah memilih mode menulis. Ganti mode terlebih dahulu jika ingin mengubah kategori.',
+                                    [{ text: 'OK' }]
+                                );
+                            }
+                        }}
                         style={[styles.picker, pickerStyle]}
                         dropdownIconColor={theme.text}
+                        enabled={!writingMode} // Disable picker when mode is selected
                     >
                         {CATEGORIES.map(cat => (
                             <Picker.Item key={cat} label={cat} value={cat} />
                         ))}
                     </Picker>
                 </View>
+                {writingMode && (
+                    <Text style={[styles.helperText, { color: theme.accent }]}>
+                        💡 Kategori terkunci setelah memilih mode menulis
+                    </Text>
+                )}
                 
-                {/* RICH TEXT EDITOR seperti Google Docs */}
-                <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>✍️ ISI KARYA (Editor Teks)</Text>
+                {/* MODE SELECTION & WRITING AREA */}
+                <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>✍️ ISI KARYA</Text>
                 
-                {/* TOOLBAR: Bold, Italic, Underline, List, dll */}
-                <RichToolbar
-                    editor={richText}
-                    actions={[
-                        actions.setBold,
-                        actions.setItalic,
-                        actions.setUnderline,
-                        actions.insertBulletsList,
-                        actions.insertOrderedList,
-                        actions.alignLeft,
-                        actions.alignCenter,
-                        actions.alignRight,
-                        actions.undo,
-                        actions.redo,
-                    ]}
-                    iconTint={isDark ? COLORS.light : COLORS.dark}
-                    selectedIconTint={COLORS.primary}
-                    style={[styles.richToolbar, { 
-                        backgroundColor: isDark ? COLORS.dark : COLORS.white,
-                        borderColor: COLORS.primary
-                    }]}
-                />
-                
-                {/* RICH TEXT EDITOR */}
-                <RichEditor
-                    ref={richText}
-                    onChange={(html) => setContent(html)}
-                    placeholder="Mulai menulis karya Anda di sini... (Gunakan toolbar di atas untuk formatting)"
-                    style={[styles.richEditor, { 
-                        backgroundColor: isDark ? COLORS.dark : COLORS.white,
-                        borderColor: COLORS.primary
-                    }]}
-                    initialContentHTML={content}
-                    editorStyle={{
-                        backgroundColor: isDark ? COLORS.dark : COLORS.white,
-                        color: theme.text,
-                        placeholderColor: isDark ? COLORS.light : '#999',
-                        contentCSSText: `
-                            font-size: 16px; 
-                            line-height: 1.8; 
-                            padding: 15px;
-                            color: ${theme.text};
-                            font-family: system-ui;
-                        `
-                    }}
-                />
-                
-                {/* Tombol Aksi */}
-                <View style={styles.buttonContainer}>
-                    <TouchableOpacity 
-                        style={[styles.button, styles.publishButton, loading && styles.buttonDisabled]} 
-                        onPress={handlePublish}
-                        disabled={loading}
-                    >
-                        {loading ? (
-                            <ActivityIndicator color={COLORS.white} />
-                        ) : (
-                            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                                <Ionicons name="cloud-upload" size={20} color={COLORS.white} />
-                                <Text style={styles.buttonText}>  Publikasikan</Text>
-                            </View>
-                        )}
-                    </TouchableOpacity>
-                    
-                    <TouchableOpacity 
-                        style={[styles.button, styles.draftButton]} 
-                        onPress={handleSaveDraft}
-                        disabled={loading}
-                    >
-                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                            <Ionicons name="save-outline" size={20} color={COLORS.dark} />
-                            <Text style={[styles.buttonText, { color: COLORS.dark }]}>  Simpan Draf</Text>
+                {!writingMode ? (
+                    /* Mode Selection Buttons */
+                    <View style={styles.modeSelectionContainer}>
+                        <TouchableOpacity
+                            style={[styles.modeButton, { 
+                                backgroundColor: isDark ? COLORS.dark : COLORS.white,
+                                borderColor: COLORS.primary 
+                            }]}
+                            onPress={() => setWritingMode('single')}
+                        >
+                            <Ionicons name="document-text-outline" size={40} color={COLORS.primary} />
+                            <Text style={[styles.modeButtonTitle, { color: theme.text }]}>
+                                Tulis Sekali Jadi
+                            </Text>
+                            <Text style={[styles.modeButtonDesc, { color: theme.accent }]}>
+                                Tulis langsung dalam satu halaman
+                            </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            style={[styles.modeButton, { 
+                                backgroundColor: isDark ? COLORS.dark : COLORS.white,
+                                borderColor: COLORS.primary 
+                            }]}
+                            onPress={() => {
+                                navigation.navigate('ChapterManagementScreen', {
+                                    initialChapters: chapters,
+                                    category: category,
+                                    onSaveChapters: (savedChapters) => {
+                                        setChapters(savedChapters);
+                                        setWritingMode('chapters');
+                                        // Gabungkan semua chapters jadi satu content
+                                        const combinedContent = savedChapters.map((ch, idx) => 
+                                            `<h2>Bab ${idx + 1}: ${ch.title}</h2>${ch.content}`
+                                        ).join('<br/>');
+                                        setContent(combinedContent);
+                                    }
+                                });
+                            }}
+                        >
+                            <Ionicons name="book-outline" size={40} color={COLORS.primary} />
+                            <Text style={[styles.modeButtonTitle, { color: theme.text }]}>
+                                Tulis Per Bab
+                            </Text>
+                            <Text style={[styles.modeButtonDesc, { color: theme.accent }]}>
+                                Bagi karya menjadi beberapa bab/bagian
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
+                ) : writingMode === 'single' ? (
+                    /* Single Writing Mode - Original Rich Editor */
+                    <>
+                        {/* TOOLBAR: Bold, Italic, Underline, List, dll */}
+                        <RichToolbar
+                            editor={richText}
+                            actions={[
+                                actions.setBold,
+                                actions.setItalic,
+                                actions.setUnderline,
+                                actions.insertBulletsList,
+                                actions.insertOrderedList,
+                                actions.alignLeft,
+                                actions.alignCenter,
+                                actions.alignRight,
+                                actions.undo,
+                                actions.redo,
+                            ]}
+                            iconTint={isDark ? COLORS.light : COLORS.dark}
+                            selectedIconTint={COLORS.primary}
+                            style={[styles.richToolbar, { 
+                                backgroundColor: isDark ? COLORS.dark : COLORS.white,
+                                borderColor: COLORS.primary
+                            }]}
+                        />
+                        
+                        {/* RICH TEXT EDITOR */}
+                        <RichEditor
+                            ref={richText}
+                            onChange={(html) => {
+                                const words = countWordsFromHTML(html);
+                                if (words <= 5000) {
+                                    setContent(html);
+                                    setWordCount(words);
+                                } else {
+                                    Alert.alert("Batas Konten", "Konten maksimal 5000 kata!");
+                                }
+                            }}
+                            placeholder="Mulai menulis karya Anda di sini... (Gunakan toolbar di atas untuk formatting)"
+                            style={[styles.richEditor, { 
+                                backgroundColor: isDark ? COLORS.dark : COLORS.white,
+                                borderColor: COLORS.primary
+                            }]}
+                            initialContentHTML={content}
+                            editorStyle={{
+                                backgroundColor: isDark ? COLORS.dark : COLORS.white,
+                                color: theme.text,
+                                placeholderColor: isDark ? COLORS.light : '#999',
+                                contentCSSText: `
+                                    font-size: 16px; 
+                                    line-height: 1.8; 
+                                    padding: 15px;
+                                    color: ${theme.text};
+                                    font-family: system-ui;
+                                `
+                            }}
+                        />
+                        
+                        {/* Word Counter Display */}
+                        <Text style={[styles.wordCounter, { color: wordCount > 5000 ? 'red' : theme.text }]}>
+                            {wordCount}/5000 kata
+                        </Text>
+
+                        <TouchableOpacity
+                            style={[styles.changeModeButton, { borderColor: COLORS.primary }]}
+                            onPress={() => {
+                                Alert.alert(
+                                    'Ganti Mode',
+                                    'Konten yang sudah ditulis akan hilang. Lanjutkan?',
+                                    [
+                                        { text: 'Batal', style: 'cancel' },
+                                        {
+                                            text: 'Ganti',
+                                            onPress: () => {
+                                                setWritingMode(null);
+                                                setContent('');
+                                                setChapters([]);
+                                            }
+                                        }
+                                    ]
+                                );
+                            }}
+                        >
+                            <Text style={[styles.changeModeText, { color: COLORS.primary }]}>
+                                Ganti ke Mode Bab
+                            </Text>
+                        </TouchableOpacity>
+                    </>
+                ) : (
+                    /* Chapters Mode - Show chapter summary */
+                    <View style={styles.chaptersSummary}>
+                        <View style={[styles.chaptersSummaryCard, { 
+                            backgroundColor: isDark ? COLORS.dark : '#F5F5F5',
+                            borderColor: COLORS.primary
+                        }]}>
+                            <Ionicons name="book" size={32} color={COLORS.primary} />
+                            <Text style={[styles.chaptersSummaryText, { color: theme.text }]}>
+                                {chapters.length} Bab Tersimpan
+                            </Text>
+                            <Text style={[styles.chaptersSummaryMeta, { color: theme.accent }]}>
+                                Total: {chapters.reduce((sum, ch) => sum + (ch.wordCount || 0), 0)} kata
+                            </Text>
+                            <TouchableOpacity
+                                style={[styles.editChaptersButton, { backgroundColor: COLORS.primary }]}
+                                onPress={() => {
+                                    navigation.navigate('ChapterManagementScreen', {
+                                        initialChapters: chapters,
+                                        category: category,
+                                        onSaveChapters: (savedChapters) => {
+                                            setChapters(savedChapters);
+                                            const combinedContent = savedChapters.map((ch, idx) => 
+                                                `<h2>Bab ${idx + 1}: ${ch.title}</h2>${ch.content}`
+                                            ).join('<br/>');
+                                            setContent(combinedContent);
+                                        }
+                                    });
+                                }}
+                            >
+                                <Text style={styles.editChaptersButtonText}>Kelola Bab</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                style={[styles.changeModeButton, { borderColor: COLORS.primary, marginTop: 10 }]}
+                                onPress={() => {
+                                    Alert.alert(
+                                        'Ganti Mode',
+                                        'Semua bab akan hilang. Lanjutkan?',
+                                        [
+                                            { text: 'Batal', style: 'cancel' },
+                                            {
+                                                text: 'Ganti',
+                                                onPress: () => {
+                                                    setWritingMode(null);
+                                                    setContent('');
+                                                    setChapters([]);
+                                                }
+                                            }
+                                        ]
+                                    );
+                                }}
+                            >
+                                <Text style={[styles.changeModeText, { color: COLORS.primary }]}>
+                                    Ganti ke Mode Tulis Sekali
+                                </Text>
+                            </TouchableOpacity>
                         </View>
-                    </TouchableOpacity>
-                </View>
+                    </View>
+                )}
+                
+                {/* Tombol Aksi - hanya tampil jika sudah pilih mode dan ada content */}
+                {writingMode && content && (
+                    <View style={styles.buttonContainer}>
+                        <TouchableOpacity 
+                            style={[styles.button, styles.publishButton, loading && styles.buttonDisabled]} 
+                            onPress={handlePublish}
+                            disabled={loading}
+                        >
+                            {loading ? (
+                                <ActivityIndicator color={COLORS.white} />
+                            ) : (
+                                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                    <Ionicons name="cloud-upload" size={20} color={COLORS.white} />
+                                    <Text style={styles.buttonText}>  Publikasikan</Text>
+                                </View>
+                            )}
+                        </TouchableOpacity>
+                        
+                        <TouchableOpacity 
+                            style={[styles.button, styles.draftButton]} 
+                            onPress={handleSaveDraft}
+                            disabled={loading}
+                        >
+                            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                <Ionicons name="save-outline" size={20} color={COLORS.dark} />
+                                <Text style={[styles.buttonText, { color: COLORS.dark }]}>  Simpan Draf</Text>
+                            </View>
+                        </TouchableOpacity>
+                    </View>
+                )}
                 
             </ScrollView>
-        </KeyboardAvoidingView>
+            </KeyboardAvoidingView>
+        </View>
     );
 };
 
@@ -348,22 +548,23 @@ const COLORS_CONST = {
 };
 
 const styles = StyleSheet.create({
-    container: { flex: 1 },
+    header: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingHorizontal: 20,
+        paddingTop: 50,
+        paddingBottom: 15,
+    },
+    headerTitle: {
+        fontSize: 20,
+        fontWeight: 'bold',
+        color: '#FFF',
+    },
     scrollContent: {
         padding: 20,
-        paddingBottom: 40,
-    },
-    
-    // Header dengan icon
-    headerContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 25,
-        gap: 10,
-    },
-    header: {
-        fontSize: 26,
-        fontWeight: 'bold',
+        paddingBottom: 100, // Tambah padding bawah besar agar tombol terlihat
+        flexGrow: 1,
     },
     
     // Section labels
@@ -394,7 +595,7 @@ const styles = StyleSheet.create({
     pickerContainer: {
         borderWidth: 2,
         borderRadius: 10,
-        marginBottom: 20,
+        marginBottom: 8,
         overflow: 'hidden',
         minHeight: 55,
         justifyContent: 'center',
@@ -403,11 +604,17 @@ const styles = StyleSheet.create({
         width: '100%',
         height: 55,
     },
+    helperText: {
+        fontSize: 12,
+        marginBottom: 12,
+        fontStyle: 'italic',
+    },
     
-    // Image Picker Styles
+    // Image Picker Styles dengan border putus-putus
     imagePickerButton: {
         borderWidth: 2,
         borderRadius: 10,
+        borderStyle: 'dashed', // Border putus-putus
         marginBottom: 20,
         height: 200,
         justifyContent: 'center',
@@ -445,15 +652,90 @@ const styles = StyleSheet.create({
         borderTopLeftRadius: 10,
         borderTopRightRadius: 10,
         borderWidth: 2,
-        borderBottomWidth: 0,
+        borderBottomWidth: 1,
         minHeight: 50,
+        paddingHorizontal: 8,
     },
     richEditor: {
-        minHeight: 300,
+        height: 200, // Fix: Height tetap 200px agar tombol terlihat
         borderWidth: 2,
+        borderTopWidth: 0,
         borderBottomLeftRadius: 10,
         borderBottomRightRadius: 10,
-        flex: 1,
+        paddingHorizontal: 10,
+        paddingVertical: 10,
+    },
+    wordCounter: {
+        fontSize: 12,
+        textAlign: 'right',
+        marginTop: 4,
+        marginRight: 8,
+    },
+
+    // Mode Selection Styles
+    modeSelectionContainer: {
+        gap: 15,
+        marginTop: 10,
+    },
+    modeButton: {
+        padding: 20,
+        borderRadius: 12,
+        borderWidth: 2,
+        alignItems: 'center',
+        gap: 8,
+    },
+    modeButtonTitle: {
+        fontSize: 18,
+        fontWeight: 'bold',
+        marginTop: 8,
+    },
+    modeButtonDesc: {
+        fontSize: 13,
+        textAlign: 'center',
+        opacity: 0.8,
+    },
+    changeModeButton: {
+        padding: 12,
+        borderRadius: 8,
+        borderWidth: 1.5,
+        alignItems: 'center',
+        marginTop: 15,
+    },
+    changeModeText: {
+        fontSize: 14,
+        fontWeight: '600',
+    },
+
+    // Chapters Summary Styles
+    chaptersSummary: {
+        marginTop: 10,
+    },
+    chaptersSummaryCard: {
+        padding: 25,
+        borderRadius: 12,
+        borderWidth: 2,
+        alignItems: 'center',
+        gap: 10,
+    },
+    chaptersSummaryText: {
+        fontSize: 18,
+        fontWeight: 'bold',
+        marginTop: 8,
+    },
+    chaptersSummaryMeta: {
+        fontSize: 13,
+        opacity: 0.8,
+    },
+    editChaptersButton: {
+        paddingVertical: 12,
+        paddingHorizontal: 24,
+        borderRadius: 8,
+        marginTop: 10,
+    },
+    editChaptersButtonText: {
+        color: '#FFF',
+        fontSize: 15,
+        fontWeight: 'bold',
     },
 
     // Button Container

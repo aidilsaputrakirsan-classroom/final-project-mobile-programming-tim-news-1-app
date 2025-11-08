@@ -52,11 +52,11 @@ const EditProfileScreen = ({ navigation }) => {
             return;
         }
 
-        const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+    const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'], // Update: MediaTypeOptions deprecated, use array
             allowsEditing: true,
             aspect: [1, 1],
-            quality: 0.8,
+            quality: 0.7,
         });
 
         if (!result.canceled) {
@@ -67,15 +67,16 @@ const EditProfileScreen = ({ navigation }) => {
     // Upload Image to Supabase
     const uploadImage = async (imageUri) => {
         try {
-            const response = await fetch(imageUri);
-            const blob = await response.blob();
-            
             const fileName = `profile_${Date.now()}.jpg`;
             const filePath = `profiles/${fileName}`;
             
+            // Baca file sebagai ArrayBuffer untuk React Native
+            const fileData = await fetch(imageUri);
+            const fileBlob = await fileData.arrayBuffer();
+            
             const { data, error } = await supabase.storage
                 .from('content-covers')
-                .upload(filePath, blob, {
+                .upload(filePath, fileBlob, {
                     contentType: 'image/jpeg',
                     upsert: false
                 });
