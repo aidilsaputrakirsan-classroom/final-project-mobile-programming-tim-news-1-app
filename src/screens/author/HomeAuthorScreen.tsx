@@ -7,50 +7,32 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
 import { fetchAllPromotions, toggleLikePromotion, toggleSavePromotion } from '../../services/promotionService';
-
 const { width } = Dimensions.get('window');
-
-// News API Configuration
-// Daftar gratis di: https://newsapi.org (100 requests/day)
 const NEWS_API_KEY = '926f86952eb84fb3b847264aeaf4df2d';
-
 const HomeAuthorScreen = ({ navigation }) => {
   const { theme, COLORS } = useTheme();
   const isDark = theme.background === COLORS.darkest;
-
   const [promotions, setPromotions] = useState([]);
   const [news, setNews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [userId, setUserId] = useState(null);
   const [newsExpanded, setNewsExpanded] = useState(false);
-  
-  // Animation
-  const newsWidth = useRef(new Animated.Value(0)).current; // 0 = collapsed, 1 = expanded
-
-  // Load data
+  const newsWidth = useRef(new Animated.Value(0)).current; 
   useEffect(() => {
     loadData();
-    
-    // Refresh saat screen di-focus
     const unsubscribe = navigation.addListener('focus', loadData);
     return unsubscribe;
   }, [navigation]);
-
   const loadData = async () => {
     setLoading(true);
     try {
-      // Get user ID
       const { data: { session } } = await supabase.auth.getSession();
       const user_id = session?.user?.id;
       setUserId(user_id);
-
-      // Load promotions
       const promotionsData = await fetchAllPromotions(user_id);
       setPromotions(promotionsData);
-
-      // Load news ASYNC (tidak blocking)
-      loadNews(); // Tidak pakai await, biar tidak blocking
+      loadNews(); 
     } catch (error) {
       console.error('Load data error:', error);
       Alert.alert('Error', 'Gagal memuat data');
@@ -58,153 +40,129 @@ const HomeAuthorScreen = ({ navigation }) => {
       setLoading(false);
     }
   };
-
   const onRefresh = async () => {
     setRefreshing(true);
     await loadData();
     setRefreshing(false);
   };
-
-  // Load News dari News API
   const loadNews = async () => {
     try {
       console.log('🔄 Fetching news from News API...');
-      
-      // Coba fetch dari News API dengan timeout
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000); // 8 detik timeout
-      
-      const apiUrl = `https://newsapi.org/v2/top-headlines?country=id&category=general&pageSize=50&apiKey=${NEWS_API_KEY}`;
+      const timeoutId = setTimeout(() => controller.abort(), 8000); 
+      const apiUrl = `https:
       console.log('📡 API URL:', apiUrl.replace(NEWS_API_KEY, 'HIDDEN'));
-      
       const response = await fetch(apiUrl, { 
         signal: controller.signal,
         headers: {
           'Accept': 'application/json',
         }
       });
-      
       clearTimeout(timeoutId);
-      
       console.log('📥 Response status:', response.status);
-      
       const data = await response.json();
-      
       console.log('📊 Response data:', {
         status: data.status,
         totalResults: data.totalResults,
         code: data.code,
         message: data.message
       });
-      
-      // Cek jika API berhasil
       if (data.status === 'ok' && data.articles && data.articles.length > 0) {
         console.log('✅ News API berhasil! Loaded:', data.articles.length, 'articles');
         setNews(data.articles);
-        return; // Sukses, keluar
+        return; 
       }
-      
-      // Jika API error dengan message
       if (data.code) {
         console.warn('⚠️ News API error:', data.code, '-', data.message);
         if (data.code === 'apiKeyInvalid') {
-          console.error('❌ API Key tidak valid! Silakan daftar baru di https://newsapi.org');
+          console.error('❌ API Key tidak valid! Silakan daftar baru di https:
         } else if (data.code === 'rateLimited') {
           console.error('❌ API Limit habis (100 requests/day)! Tunggu 24 jam atau upgrade plan.');
         }
       } else {
         console.log('ℹ️ News API tidak ada data, pakai dummy news');
       }
-      
-      // Fallback ke dummy data
       throw new Error('API not available');
-      
     } catch (error) {
       console.log('ℹ️ News API fallback to dummy (reason:', error.message + ')');
-      
-      // Set dummy data sebagai fallback
       const dummyNews = [
         {
           title: '📚 Tips Menulis Cerita yang Menarik',
           description: 'Pelajari teknik storytelling dari penulis profesional Indonesia. Mulai dari membangun karakter hingga plot twist yang memukau pembaca.',
-          urlToImage: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?w=400',
-          url: 'https://scripto.com/tips-menulis',
+          urlToImage: 'https:
+          url: 'https:
           source: { name: 'Scripto Writing Tips' }
         },
         {
           title: '🏆 Tren Novel Indonesia 2025',
           description: 'Genre fantasi dan romance masih mendominasi pasar. Simak analisis lengkap tren bacaan favorit pembaca tahun ini.',
-          urlToImage: 'https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=400',
-          url: 'https://scripto.com/tren-novel',
+          urlToImage: 'https:
+          url: 'https:
           source: { name: 'Scripto Trends' }
         },
         {
           title: '✍️ Cara Menerbitkan Buku Sendiri',
           description: 'Panduan lengkap self-publishing untuk penulis pemula. Dari editing, desain cover, hingga distribusi ke toko buku online.',
-          urlToImage: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=400',
-          url: 'https://scripto.com/self-publishing',
+          urlToImage: 'https:
+          url: 'https:
           source: { name: 'Scripto Publishing' }
         },
         {
           title: '💡 Cara Mengatasi Writer\'s Block',
           description: 'Teknik jitu untuk mengatasi kebuntuan ide saat menulis. Tips dari penulis bestseller Indonesia.',
-          urlToImage: 'https://images.unsplash.com/photo-1471107340929-a87cd0f5b5f3?w=400',
-          url: 'https://scripto.com/writers-block',
+          urlToImage: 'https:
+          url: 'https:
           source: { name: 'Scripto Productivity' }
         },
         {
           title: '🎨 Pentingnya Desain Cover Buku',
           description: 'Cover adalah kesan pertama pembaca. Pelajari prinsip desain cover yang menarik dan meningkatkan penjualan.',
-          urlToImage: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=400',
-          url: 'https://scripto.com/desain-cover',
+          urlToImage: 'https:
+          url: 'https:
           source: { name: 'Scripto Design' }
         },
         {
           title: '📖 Rekomendasi Bacaan Penulis Pemula',
           description: 'Buku-buku wajib dibaca untuk meningkatkan skill menulis. Dari On Writing karya Stephen King hingga Save The Cat.',
-          urlToImage: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400',
-          url: 'https://scripto.com/rekomendasi-buku',
+          urlToImage: 'https:
+          url: 'https:
           source: { name: 'Scripto Books' }
         },
         {
           title: '🌟 Kisah Sukses Penulis Indie Indonesia',
           description: 'Inspirasi dari penulis indie yang berhasil menjual ribuan eksemplar tanpa penerbit mayor.',
-          urlToImage: 'https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=400',
-          url: 'https://scripto.com/kisah-sukses',
+          urlToImage: 'https:
+          url: 'https:
           source: { name: 'Scripto Stories' }
         },
         {
           title: '📝 Teknik Editing Naskah Sendiri',
           description: 'Cara melakukan self-editing yang efektif sebelum mengirim naskah ke editor profesional.',
-          urlToImage: 'https://images.unsplash.com/photo-1455885661740-29cbf08a42fa?w=400',
-          url: 'https://scripto.com/editing',
+          urlToImage: 'https:
+          url: 'https:
           source: { name: 'Scripto Editing' }
         },
         {
           title: '🚀 Platform Penerbitan Digital Terbaik',
           description: 'Perbandingan platform seperti Gramedia Digital, Google Play Books, dan Amazon Kindle untuk penulis Indonesia.',
-          urlToImage: 'https://images.unsplash.com/photo-1516414447565-b14be0adf13e?w=400',
-          url: 'https://scripto.com/platform-digital',
+          urlToImage: 'https:
+          url: 'https:
           source: { name: 'Scripto Digital' }
         },
         {
           title: '💰 Cara Monetisasi Tulisan Online',
           description: 'Strategi menghasilkan uang dari menulis: blog, Medium, Patreon, dan membership.',
-          urlToImage: 'https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=400',
-          url: 'https://scripto.com/monetisasi',
+          urlToImage: 'https:
+          url: 'https:
           source: { name: 'Scripto Business' }
         }
       ];
-      
       setNews(dummyNews);
     }
   };
-
-  // Toggle News Sidebar
   const toggleNews = () => {
     const toValue = newsExpanded ? 0 : 1;
     setNewsExpanded(!newsExpanded);
-    
     Animated.spring(newsWidth, {
       toValue,
       useNativeDriver: false,
@@ -212,13 +170,9 @@ const HomeAuthorScreen = ({ navigation }) => {
       friction: 7
     }).start();
   };
-
-  // Handle Like
   const handleLike = async (promotionId, index) => {
     try {
       const result = await toggleLikePromotion(promotionId, userId);
-      
-      // Update state
       const updated = [...promotions];
       updated[index].isLiked = result.isLiked;
       updated[index].likes_count += result.isLiked ? 1 : -1;
@@ -227,31 +181,24 @@ const HomeAuthorScreen = ({ navigation }) => {
       Alert.alert('Error', error.message);
     }
   };
-
-  // Handle Save
   const handleSave = async (promotionId, index) => {
     try {
       const result = await toggleSavePromotion(promotionId, userId);
-      
-      // Update state
       const updated = [...promotions];
       updated[index].isSaved = result.isSaved;
       updated[index].saves_count += result.isSaved ? 1 : -1;
       setPromotions(updated);
-      
       Alert.alert('Berhasil', result.isSaved ? 'Promosi disimpan!' : 'Promosi dihapus dari simpanan');
     } catch (error) {
       Alert.alert('Error', error.message);
     }
   };
-
-  // Render Promotion Card
   const renderPromotionCard = (item, index) => {
     return (
       <View key={item.id_promotion} style={[styles.promotionCard, { 
         backgroundColor: isDark ? COLORS.dark : COLORS.white 
       }]}>
-        {/* Header: Author Info */}
+        {}
         <View style={styles.cardHeader}>
           <View style={styles.authorInfo}>
             {item.author_profile_image ? (
@@ -268,7 +215,7 @@ const HomeAuthorScreen = ({ navigation }) => {
               <Text style={[styles.authorEmail, { color: theme.accent }]}>
                 {item.category}
               </Text>
-              {/* Tampilkan Created At */}
+              {}
               {item.created_at && (
                 <Text style={[styles.promotionDate, { color: theme.accent }]}>
                   {new Date(item.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -277,8 +224,7 @@ const HomeAuthorScreen = ({ navigation }) => {
             </View>
           </View>
         </View>
-
-        {/* Cover Image */}
+        {}
         {item.cover_image && (
           <Image 
             source={{ uri: item.cover_image }} 
@@ -286,18 +232,16 @@ const HomeAuthorScreen = ({ navigation }) => {
             resizeMode="cover"
           />
         )}
-
-        {/* Content */}
+        {}
         <View style={styles.cardContent}>
           <Text style={[styles.promotionTitle, { color: theme.text }]} numberOfLines={2}>
             {item.title}
           </Text>
           <Text style={[styles.promotionDescription, { color: theme.accent }]} numberOfLines={3}>
-            {item.description.replace(/<[^>]*>/g, '')} {/* Strip HTML */}
+            {item.description.replace(/<[^>]*>/g, '')} {}
           </Text>
         </View>
-
-        {/* Actions */}
+        {}
         <View style={styles.cardActions}>
           <TouchableOpacity 
             style={styles.actionButton}
@@ -312,12 +256,10 @@ const HomeAuthorScreen = ({ navigation }) => {
               {item.likes_count || 0}
             </Text>
           </TouchableOpacity>
-
           <TouchableOpacity style={styles.actionButton}>
             <Ionicons name="chatbubble-outline" size={22} color={theme.text} />
             <Text style={[styles.actionText, { color: theme.text }]}>Komen</Text>
           </TouchableOpacity>
-
           <TouchableOpacity 
             style={styles.actionButton}
             onPress={() => handleSave(item.id_promotion, index)}
@@ -331,7 +273,6 @@ const HomeAuthorScreen = ({ navigation }) => {
               {item.isSaved ? 'Tersimpan' : 'Simpan'}
             </Text>
           </TouchableOpacity>
-
           <TouchableOpacity style={styles.actionButton}>
             <Ionicons name="share-outline" size={22} color={theme.text} />
           </TouchableOpacity>
@@ -339,8 +280,6 @@ const HomeAuthorScreen = ({ navigation }) => {
       </View>
     );
   };
-
-  // Render News Card (Sidebar)
   const renderNewsCard = (item, index) => {
     return (
       <TouchableOpacity 
@@ -367,13 +306,10 @@ const HomeAuthorScreen = ({ navigation }) => {
       </TouchableOpacity>
     );
   };
-
-  // Interpolate width animation
   const sidebarWidthInterpolate = newsWidth.interpolate({
     inputRange: [0, 1],
-    outputRange: [60, width * 0.5] // Collapsed: 60px, Expanded: 50% layar
+    outputRange: [60, width * 0.5] 
   });
-
   if (loading) {
     return (
       <View style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
@@ -382,26 +318,22 @@ const HomeAuthorScreen = ({ navigation }) => {
       </View>
     );
   }
-
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      {/* Header */}
+      {}
       <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        {/* Toggle News Button (Kiri Atas) */}
+        {}
         <TouchableOpacity 
           style={styles.toggleButton}
           onPress={toggleNews}
         >
           <Ionicons name={newsExpanded ? "close" : "menu"} size={28} color="#FFF" />
         </TouchableOpacity>
-        
         <Text style={styles.headerTitle}>Beranda Promosi</Text>
-        
         <View style={{ width: 28 }} />
       </View>
-
       <View style={styles.mainContent}>
-        {/* Sidebar: News (Collapsible) */}
+        {}
         <Animated.View 
           style={[
             styles.sidebar,
@@ -420,7 +352,6 @@ const HomeAuthorScreen = ({ navigation }) => {
                 📰 Berita Terkini
               </Text>
             )}
-            
             {!newsExpanded && (
               <View style={styles.collapsedNewsIcons}>
                 <Ionicons name="newspaper-outline" size={24} color={COLORS.primary} />
@@ -429,7 +360,6 @@ const HomeAuthorScreen = ({ navigation }) => {
                 </Text>
               </View>
             )}
-            
             {newsExpanded && (
               news.length > 0 ? (
                 news.map((item, index) => renderNewsCard(item, index))
@@ -441,8 +371,7 @@ const HomeAuthorScreen = ({ navigation }) => {
             )}
           </ScrollView>
         </Animated.View>
-
-        {/* Feed: Promosi */}
+        {}
         <ScrollView 
           style={styles.feed}
           refreshControl={
@@ -465,8 +394,7 @@ const HomeAuthorScreen = ({ navigation }) => {
           )}
         </ScrollView>
       </View>
-
-      {/* FAB: Create Promotion */}
+      {}
       <TouchableOpacity 
         style={styles.fab}
         onPress={() => navigation.navigate('CreatePromotionScreen')}
@@ -476,7 +404,6 @@ const HomeAuthorScreen = ({ navigation }) => {
     </View>
   );
 };
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -497,14 +424,10 @@ const styles = StyleSheet.create({
   toggleButton: {
     padding: 5,
   },
-  
-  // Main Content Layout
   mainContent: {
     flex: 1,
     flexDirection: 'row',
   },
-  
-  // Sidebar (News)
   sidebar: {
     borderRightWidth: 2,
     borderRightColor: 'rgba(165, 56, 96, 0.2)',
@@ -559,14 +482,10 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 16,
   },
-  
-  // Feed (Center)
   feed: {
     flex: 1,
     padding: 10,
   },
-  
-  // Promotion Card
   promotionCard: {
     marginBottom: 20,
     borderRadius: 12,
@@ -640,8 +559,6 @@ const styles = StyleSheet.create({
   actionText: {
     fontSize: 12,
   },
-  
-  // Empty State
   emptyContainer: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -656,8 +573,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginTop: 8,
   },
-  
-  // FAB
   fab: {
     position: 'absolute',
     bottom: 30,
@@ -674,5 +589,4 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
 });
-
 export default HomeAuthorScreen;

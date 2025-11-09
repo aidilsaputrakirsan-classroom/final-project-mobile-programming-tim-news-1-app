@@ -1,8 +1,5 @@
 import React, { useState, useRef } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  TextInput, Image, Alert, ActivityIndicator, KeyboardAvoidingView, Platform
-} from 'react-native';
+import {View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Image, Alert, ActivityIndicator, KeyboardAvoidingView, Platform} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Picker } from '@react-native-picker/picker';
 import { RichEditor, RichToolbar, actions } from 'react-native-pell-rich-editor';
@@ -10,106 +7,78 @@ import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
 import { createPromotion } from '../../services/promotionService';
-
 const CATEGORIES = ['Novel', 'Cerpen', 'Prosa', 'Puisi', 'Pantun', 'Syair', 'Umum'];
-
-// Fungsi untuk hitung kata dari HTML
 const countWordsFromHTML = (html) => {
     if (!html) return 0;
-    // Strip HTML tags dan hitung kata
     const text = html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim();
     const words = text.split(/\s+/).filter(Boolean);
     return words.length;
 };
-
 const CreatePromotionScreen = ({ navigation }) => {
   const { theme, COLORS } = useTheme();
   const isDark = theme.background === COLORS.darkest;
   const richText = useRef(null);
-
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [description, setDescription] = useState('');
   const [coverImage, setCoverImage] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [wordCount, setWordCount] = useState(0); // Word counter
-
-  // Pick Cover Image
+  const [wordCount, setWordCount] = useState(0); 
   const pickCoverImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
       Alert.alert('Permission Denied', 'Kami membutuhkan akses ke galeri.');
       return;
     }
-
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'], // Update: MediaTypeOptions deprecated, use array
+      mediaTypes: ['images'], 
       allowsEditing: true,
-      aspect: [16, 9], // Landscape untuk promosi
+      aspect: [16, 9], 
       quality: 0.7,
     });
-
     if (!result.canceled) {
       setCoverImage(result.assets[0].uri);
     }
   };
-
-  // Upload Cover Image to Supabase
   const uploadCoverImage = async (imageUri) => {
     try {
-      // Buat form data untuk React Native
       const fileName = `promotion_${Date.now()}.jpg`;
       const filePath = `promotions/${fileName}`;
-      
-      // Baca file sebagai base64
       const fileData = await fetch(imageUri);
       const fileBlob = await fileData.arrayBuffer();
-      
       const { data, error } = await supabase.storage
         .from('content-covers')
         .upload(filePath, fileBlob, {
           contentType: 'image/jpeg',
           upsert: false
         });
-      
       if (error) throw error;
-      
       const { data: urlData } = supabase.storage
         .from('content-covers')
         .getPublicUrl(filePath);
-      
       return urlData.publicUrl;
     } catch (error) {
       console.error("Upload Cover Error:", error);
       throw new Error('Gagal upload gambar: ' + error.message);
     }
   };
-
-  // Handle Publish
   const handlePublish = async () => {
     if (!title.trim()) {
       Alert.alert('Error', 'Judul wajib diisi!');
       return;
     }
-
     if (!description.trim() || description === '<p></p>' || description === '<br>') {
       Alert.alert('Error', 'Deskripsi promosi wajib diisi!');
       return;
     }
-
     setLoading(true);
     try {
-      // Get user ID
       const { data: { session } } = await supabase.auth.getSession();
       const author_id = session?.user?.id;
-
-      // Upload cover image jika ada
       let coverImageUrl = null;
       if (coverImage) {
         coverImageUrl = await uploadCoverImage(coverImage);
       }
-
-      // Create promotion
       await createPromotion(
         title.trim(),
         category,
@@ -117,7 +86,6 @@ const CreatePromotionScreen = ({ navigation }) => {
         author_id,
         coverImageUrl
       );
-
       Alert.alert('Berhasil!', 'Promosi berhasil dipublikasikan!', [
         {
           text: 'OK',
@@ -131,13 +99,12 @@ const CreatePromotionScreen = ({ navigation }) => {
       setLoading(false);
     }
   };
-
   return (
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: theme.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      {/* Header */}
+      {}
       <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color="#FFF" />
@@ -145,9 +112,8 @@ const CreatePromotionScreen = ({ navigation }) => {
         <Text style={styles.headerTitle}>Buat Promosi Baru</Text>
         <View style={{ width: 24 }} />
       </View>
-
       <ScrollView style={styles.content} showsVerticalScrollIndicator={true}>
-        {/* Cover Image Section */}
+        {}
         <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>🖼️ GAMBAR COVER</Text>
         {coverImage ? (
           <View style={styles.imagePreviewContainer}>
@@ -173,8 +139,7 @@ const CreatePromotionScreen = ({ navigation }) => {
             </Text>
           </TouchableOpacity>
         )}
-
-        {/* Title Input */}
+        {}
         <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>📝 JUDUL PROMOSI</Text>
         <TextInput
           style={[styles.titleInput, {
@@ -198,8 +163,7 @@ const CreatePromotionScreen = ({ navigation }) => {
         <Text style={[styles.wordCounter, { color: theme.text }]}>
           {title.trim().split(/\s+/).filter(Boolean).length}/20 kata
         </Text>
-
-        {/* Category Picker */}
+        {}
         <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>📚 KATEGORI</Text>
         <View style={[styles.pickerContainer, {
           backgroundColor: isDark ? COLORS.dark : COLORS.white,
@@ -215,11 +179,9 @@ const CreatePromotionScreen = ({ navigation }) => {
             ))}
           </Picker>
         </View>
-
-        {/* Rich Text Editor */}
+        {}
         <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>✍️ DESKRIPSI PROMOSI</Text>
-        
-        {/* Rich Toolbar - HARUS DI ATAS EDITOR! */}
+        {}
         <RichToolbar
           editor={richText}
           actions={[
@@ -243,11 +205,10 @@ const CreatePromotionScreen = ({ navigation }) => {
             borderTopRightRadius: 10,
           }]}
         />
-        
         <View style={[styles.editorContainer, {
           backgroundColor: isDark ? COLORS.dark : COLORS.white,
           borderColor: COLORS.primary,
-          borderTopWidth: 0, // Hilangkan border atas (sudah ada di toolbar)
+          borderTopWidth: 0, 
         }]}>
           <RichEditor
             ref={richText}
@@ -279,13 +240,11 @@ const CreatePromotionScreen = ({ navigation }) => {
             }}
           />
         </View>
-        
-        {/* Word Counter Display */}
+        {}
         <Text style={[styles.wordCounter, { color: wordCount > 5000 ? 'red' : theme.text }]}>
           {wordCount}/5000 kata
         </Text>
-
-        {/* Publish Button */}
+        {}
         <TouchableOpacity
           style={[styles.publishButton, { backgroundColor: COLORS.primary }]}
           onPress={handlePublish}
@@ -300,13 +259,11 @@ const CreatePromotionScreen = ({ navigation }) => {
             </>
           )}
         </TouchableOpacity>
-
         <View style={{ height: 50 }} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
 };
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -328,8 +285,6 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 20,
   },
-  
-  // Section Label
   sectionLabel: {
     fontSize: 16,
     fontWeight: 'bold',
@@ -337,8 +292,6 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     letterSpacing: 0.5,
   },
-  
-  // Cover Image
   uploadButton: {
     height: 180,
     borderRadius: 12,
@@ -373,8 +326,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.9)',
     borderRadius: 16,
   },
-  
-  // Title Input
   titleInput: {
     borderWidth: 2,
     borderRadius: 10,
@@ -390,15 +341,11 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginRight: 8,
   },
-  
-  // Picker
   pickerContainer: {
     borderWidth: 2,
     borderRadius: 10,
     overflow: 'hidden',
   },
-  
-  // Rich Editor
   editorContainer: {
     borderWidth: 2,
     borderBottomWidth: 2,
@@ -413,10 +360,8 @@ const styles = StyleSheet.create({
   richToolbar: {
     minHeight: 50,
     paddingHorizontal: 8,
-    marginBottom: 0, // Langsung tempel dengan editor
+    marginBottom: 0, 
   },
-  
-  // Publish Button
   publishButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -436,5 +381,4 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 });
-
 export default CreatePromotionScreen;

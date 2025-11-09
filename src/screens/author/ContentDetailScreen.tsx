@@ -3,38 +3,29 @@ import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, ActivityIn
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { WebView } from 'react-native-webview';
-
-// Definisikan opsi kategori untuk warna yang konsisten
 const CATEGORIES = [
-    { name: 'Novel', color: '#FFE4E1' }, // Misty Rose - Soft Peachy Pink
-    { name: 'Cerpen', color: '#E6F3FF' }, // Alice Blue - Soft Sky Blue
-    { name: 'Prosa', color: '#F0E6FF' }, // Lavender Mist - Soft Purple
-    { name: 'Puisi', color: '#FFE6F0' }, // Soft Rose - Light Pink
-    { name: 'Pantun', color: '#E6FFF5' }, // Mint Cream - Soft Mint
-    { name: 'Syair', color: '#FFF9E6' }, // Cream - Soft Yellow
-    { name: 'Umum', color: '#F5F0FF' }, // Magnolia - Soft Violet
+    { name: 'Novel', color: '#FFE4E1' }, 
+    { name: 'Cerpen', color: '#E6F3FF' }, 
+    { name: 'Prosa', color: '#F0E6FF' }, 
+    { name: 'Puisi', color: '#FFE6F0' }, 
+    { name: 'Pantun', color: '#E6FFF5' }, 
+    { name: 'Syair', color: '#FFF9E6' }, 
+    { name: 'Umum', color: '#F5F0FF' }, 
 ];
-
 const ContentDetailScreen = ({ route, navigation }) => {
-    const { content } = route.params; // Data karya dari published card
+    const { content } = route.params; 
     const { theme, COLORS } = useTheme();
     const isDark = theme.background === COLORS.darkest;
-
     const [isLiked, setIsLiked] = useState(false);
     const [isSaved, setIsSaved] = useState(false);
-
-    // Helper function untuk get warna kategori
     const getCategoryColor = (category) => {
         const cat = CATEGORIES.find(c => c.name === category);
         return cat ? cat.color : '#FFB6C1';
     };
-
-    // Format tanggal - gunakan published_at jika tersedia, fallback ke created_at
     const formatDate = (dateString) => {
         if (!dateString) return 'N/A';
         try {
             const date = new Date(dateString);
-            // Check if date is valid
             if (isNaN(date.getTime())) return 'N/A';
             return date.toLocaleDateString('id-ID', {
                 day: 'numeric',
@@ -45,8 +36,6 @@ const ContentDetailScreen = ({ route, navigation }) => {
             return 'N/A';
         }
     };
-
-    // Handle Share
     const handleShare = async () => {
         try {
             await Share.share({
@@ -57,10 +46,9 @@ const ContentDetailScreen = ({ route, navigation }) => {
             console.error('Share error:', error);
         }
     };
-
     return (
         <View style={[styles.container, { backgroundColor: theme.background }]}>
-            {/* Header */}
+            {}
             <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
                 <TouchableOpacity onPress={() => navigation.goBack()}>
                     <Ionicons name="arrow-back" size={24} color="#FFF" />
@@ -70,9 +58,8 @@ const ContentDetailScreen = ({ route, navigation }) => {
                     <Ionicons name="share-outline" size={24} color="#FFF" />
                 </TouchableOpacity>
             </View>
-
             <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-                {/* Cover Image */}
+                {}
                 {content.cover_image ? (
                     <Image 
                         source={{ uri: content.cover_image }} 
@@ -84,8 +71,7 @@ const ContentDetailScreen = ({ route, navigation }) => {
                         <Ionicons name="image-outline" size={80} color={theme.accent} />
                     </View>
                 )}
-
-                {/* Title & Author */}
+                {}
                 <View style={styles.titleSection}>
                     <Text style={[styles.title, { color: theme.text }]}>{content.title}</Text>
                     {content.pen_name && (
@@ -93,14 +79,12 @@ const ContentDetailScreen = ({ route, navigation }) => {
                             oleh {content.pen_name}
                         </Text>
                     )}
-                    
-                    {/* Category Badge dengan warna sesuai kategori */}
+                    {}
                     <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(content.category) }]}>
                         <Text style={[styles.categoryBadgeText, { color: '#333' }]}>{content.category}</Text>
                     </View>
                 </View>
-
-                {/* Stats Row */}
+                {}
                 <View style={[styles.statsRow, { 
                     backgroundColor: isDark ? COLORS.dark : '#F5F5F5',
                     borderColor: isDark ? COLORS.primary : '#E0E0E0'
@@ -112,9 +96,7 @@ const ContentDetailScreen = ({ route, navigation }) => {
                         </Text>
                         <Text style={[styles.statLabel, { color: theme.accent }]}>Views</Text>
                     </View>
-                    
                     <View style={styles.statDivider} />
-                    
                     <View style={styles.statItem}>
                         <Ionicons name="heart-outline" size={20} color="#FF3B30" />
                         <Text style={[styles.statValue, { color: theme.text }]}>
@@ -122,9 +104,7 @@ const ContentDetailScreen = ({ route, navigation }) => {
                         </Text>
                         <Text style={[styles.statLabel, { color: theme.accent }]}>Likes</Text>
                     </View>
-                    
                     <View style={styles.statDivider} />
-                    
                     <View style={styles.statItem}>
                         <Ionicons name="bookmark-outline" size={20} color="#007AFF" />
                         <Text style={[styles.statValue, { color: theme.text }]}>
@@ -133,8 +113,7 @@ const ContentDetailScreen = ({ route, navigation }) => {
                         <Text style={[styles.statLabel, { color: theme.accent }]}>Saves</Text>
                     </View>
                 </View>
-
-                {/* Action Buttons */}
+                {}
                 <View style={styles.actionRow}>
                     <TouchableOpacity 
                         style={[styles.actionButton, { 
@@ -154,7 +133,6 @@ const ContentDetailScreen = ({ route, navigation }) => {
                             {isLiked ? 'Disukai' : 'Suka'}
                         </Text>
                     </TouchableOpacity>
-
                     <TouchableOpacity 
                         style={[styles.actionButton, { 
                             backgroundColor: isSaved ? '#007AFF' : (isDark ? COLORS.dark : '#FFF'),
@@ -174,8 +152,7 @@ const ContentDetailScreen = ({ route, navigation }) => {
                         </Text>
                     </TouchableOpacity>
                 </View>
-
-                {/* Metadata */}
+                {}
                 <View style={[styles.metadataSection, { 
                     backgroundColor: isDark ? COLORS.dark : '#F5F5F5' 
                 }]}>
@@ -194,12 +171,10 @@ const ContentDetailScreen = ({ route, navigation }) => {
                         </View>
                     )}
                 </View>
-
-                {/* Content */}
+                {}
                 <View style={styles.contentSection}>
                     <Text style={[styles.sectionTitle, { color: COLORS.primary }]}>📖 Isi Karya</Text>
-                    
-                    {/* Render HTML content using WebView */}
+                    {}
                     <View style={[styles.contentWebView, { 
                         backgroundColor: isDark ? COLORS.dark : '#FFF',
                         borderColor: isDark ? COLORS.primary : '#E0E0E0'
@@ -250,18 +225,15 @@ const ContentDetailScreen = ({ route, navigation }) => {
                         />
                     </View>
                 </View>
-
                 <View style={{ height: 30 }} />
             </ScrollView>
         </View>
     );
 };
-
 const COLORS_CONST = {
     primary: '#A53860',
     dark: '#2C2C2C',
 };
-
 const styles = StyleSheet.create({
     container: {
         flex: 1,
@@ -397,5 +369,4 @@ const styles = StyleSheet.create({
         minHeight: 500,
     },
 });
-
 export default ContentDetailScreen;

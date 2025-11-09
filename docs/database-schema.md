@@ -1132,3 +1132,74 @@ FROM pg_policies
 WHERE tablename IN ('content_likes', 'content_saves')
 ORDER BY tablename, policyname;
 ```
+
+-- Hubungkan Promotion sama Users
+```
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 
+        FROM information_schema.columns 
+        WHERE table_schema = 'public' 
+        AND table_name = 'promotion' 
+        AND column_name = 'id_author'
+    ) THEN
+        -- Jika belum ada, tambah kolom id_author
+        ALTER TABLE public.promotion 
+        ADD COLUMN id_author UUID;
+        
+        RAISE NOTICE 'Kolom id_author berhasil ditambahkan ke tabel promotion';
+    ELSE
+        RAISE NOTICE 'Kolom id_author sudah ada di tabel promotion';
+    END IF;
+END $$;
+
+-- STEP 2: Hapus FK constraint lama jika ada (untuk avoid conflict)
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 
+        FROM pg_constraint 
+        WHERE conname = 'promotion_id_author_fkey'
+    ) THEN
+        ALTER TABLE public.promotion 
+        DROP CONSTRAINT promotion_id_author_fkey;
+        
+        RAISE NOTICE 'FK constraint lama berhasil dihapus';
+    END IF;
+END $$;
+
+-- STEP 3: Tambah Foreign Key Constraint
+-- Menghubungkan promotion.id_author → users.user_id
+ALTER TABLE public.promotion
+ADD CONSTRAINT promotion_id_author_fkey
+FOREIGN KEY (id_author)
+REFERENCES public.users (user_id)
+ON DELETE CASCADE;
+
+-- STEP 4: Buat index untuk performa query
+CREATE INDEX IF NOT EXISTS idx_promotion_id_author 
+ON public.promotion(id_author);
+
+-- =============================================
+-- VERIFIKASI
+-- =============================================
+
+-- Cek FK constraint berhasil dibuat
+SELECT
+    tc.constraint_name,
+    tc.table_name,
+    kcu.column_name,
+    ccu.table_name AS foreign_table_name,
+    ccu.column_name AS foreign_column_name
+FROM information_schema.table_constraints AS tc
+JOIN information_schema.key_column_usage AS kcu
+    ON tc.constraint_name = kcu.constraint_name
+    AND tc.table_schema = kcu.table_schema
+JOIN information_schema.constraint_column_usage AS ccu
+    ON ccu.constraint_name = tc.constraint_name
+    AND ccu.table_schema = tc.table_schema
+WHERE tc.constraint_type = 'FOREIGN KEY'
+AND tc.table_name = 'promotion'
+AND tc.constraint_name = 'promotion_id_author_fkey';
+```

@@ -4,19 +4,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { signOut } from '../../services/AuthService';
 import { supabase } from '../../services/supabase';
 import { useTheme } from '../../context/ThemeContext';
-
 const SettingScreen = ({ navigation }) => {
   const {
     theme = { background: '#ffffff', text: '#000000', accent: '#A53860' },
     toggleTheme = () => {},
     COLORS = { darkest: '#3A0519', dark: '#670D2F', light: '#EF88AD', white: '#FFFFFF' },
   } = useTheme() || {};
-
   const isDarkMode = theme.background === COLORS.darkest;
-
   const [userEmail, setUserEmail] = useState('Memuat...');
   const [loading, setLoading] = useState(false);
-
   useEffect(() => {
     let mounted = true;
     const fetchSession = async () => {
@@ -37,7 +33,6 @@ const SettingScreen = ({ navigation }) => {
       mounted = false;
     };
   }, []);
-
   const performLogout = async () => {
     console.log('[SettingScreen] performLogout called');
     setLoading(true);
@@ -49,7 +44,6 @@ const SettingScreen = ({ navigation }) => {
         const { error } = await supabase.auth.signOut();
         if (error) throw error;
       }
-
       navigation.replace('ReaderTabs');
       console.log('[SettingScreen] navigation.replace ReaderTabs executed');
     } catch (err) {
@@ -59,12 +53,10 @@ const SettingScreen = ({ navigation }) => {
       setLoading(false);
     }
   };
-
   const handleReportBug = () => {
     const emailUrl = 'mailto:support@scripto.com?subject=Laporan Kendala Aplikasi Scripto';
     Linking.openURL(emailUrl).catch(err => console.error('Gagal membuka email:', err));
   };
-
   const handleDeleteAccount = () => {
     Alert.alert(
       'HAPUS AKUN PERMANEN',
@@ -79,7 +71,6 @@ const SettingScreen = ({ navigation }) => {
       ]
     );
   };
-
   const dynamicStyles = {
     container: { backgroundColor: theme.background },
     sectionTitle: { color: theme.accent },
@@ -89,31 +80,26 @@ const SettingScreen = ({ navigation }) => {
       borderBottomColor: isDarkMode ? COLORS.dark : COLORS.light,
     },
   };
-
   return (
     <View style={[styles.container, dynamicStyles.container]}>
-      {/* Header Konsisten dengan Beranda */}
+      {}
       <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
         <View style={{ width: 28 }} />
         <Text style={styles.headerTitle}>Pengaturan</Text>
         <View style={{ width: 28 }} />
       </View>
-
       <ScrollView
         style={styles.scrollContent}
         contentContainerStyle={{ flexGrow: 1, padding: 20 }}
         keyboardShouldPersistTaps="handled"
       >
-
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>STATUS AKUN</Text>
         <Text style={[styles.statusText, dynamicStyles.settingLabel]}>Masuk sebagai: {userEmail}</Text>
         <Text style={[styles.statusText, dynamicStyles.settingLabel]}>Peran: Pengarang</Text>
       </View>
-
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>TAMPILAN & KEAMANAN</Text>
-
         <View style={[styles.settingRow, dynamicStyles.settingRow]}>
           <Text style={dynamicStyles.settingLabel}>Mode Gelap (Dark Mode)</Text>
           <Switch
@@ -123,7 +109,6 @@ const SettingScreen = ({ navigation }) => {
             value={isDarkMode}
           />
         </View>
-
         <TouchableOpacity
           style={[styles.settingRow, dynamicStyles.settingRow]}
           onPress={() => Alert.alert('Fitur', 'Navigasi ke Ganti Password')}
@@ -132,28 +117,23 @@ const SettingScreen = ({ navigation }) => {
           <Ionicons name="chevron-forward" size={24} color={theme.text} />
         </TouchableOpacity>
       </View>
-
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>BANTUAN & INFO</Text>
-
         <TouchableOpacity style={[styles.settingRow, dynamicStyles.settingRow]} onPress={handleReportBug}>
           <Text style={dynamicStyles.settingLabel}>Laporkan Kendala & Saran</Text>
           <Ionicons name="mail" size={24} color={theme.text} />
         </TouchableOpacity>
-
         <TouchableOpacity
           style={[styles.settingRow, dynamicStyles.settingRow]}
-          onPress={() => Linking.openURL('https://link-kebijakan-anda.com')}
+          onPress={() => Linking.openURL('https:
         >
           <Text style={dynamicStyles.settingLabel}>Kebijakan Privasi</Text>
           <Ionicons name="document-text" size={24} color={theme.text} />
         </TouchableOpacity>
-
         <View style={[styles.appInfo, { backgroundColor: 'transparent' }]}>
           <Text style={[styles.versionText, dynamicStyles.settingLabel]}>Versi Aplikasi: 1.0.0</Text>
         </View>
       </View>
-
       <View style={styles.section}>
         <Text style={styles.sectionTitleDanger}>PENGHAPUSAN</Text>
         <TouchableOpacity style={[styles.settingRowDanger, dynamicStyles.settingRow]} onPress={handleDeleteAccount}>
@@ -161,7 +141,6 @@ const SettingScreen = ({ navigation }) => {
           <Ionicons name="trash" size={24} color={'red'} />
         </TouchableOpacity>
       </View>
-
       <View style={styles.logoutButtonContainer}>
         {loading ? (
           <ActivityIndicator size="small" color={COLORS.dark} />
@@ -173,7 +152,6 @@ const SettingScreen = ({ navigation }) => {
     </View>
   );
 };
-
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
@@ -196,7 +174,6 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 10, paddingHorizontal: 5 },
   sectionTitleDanger: { fontSize: 18, fontWeight: 'bold', color: 'red', marginBottom: 10, paddingHorizontal: 5 },
   statusText: { fontSize: 14, marginBottom: 5, paddingHorizontal: 5 },
-
   settingRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -216,10 +193,8 @@ const styles = StyleSheet.create({
   },
   settingLabel: { fontSize: 16 },
   settingLabelDanger: { fontSize: 16, color: 'red' },
-
   appInfo: { marginTop: 15, alignItems: 'center' },
   versionText: { fontSize: 12, color: '#670D2F' },
-
   logoutButtonContainer: {
     marginTop: 30,
     borderRadius: 8,
@@ -227,5 +202,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
   },
 });
-
 export default SettingScreen;

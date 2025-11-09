@@ -3,7 +3,6 @@ import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet } from 'r
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../context/ThemeContext';
-
 interface SearchWithHistoryProps {
     placeholder: string;
     value: string;
@@ -11,7 +10,6 @@ interface SearchWithHistoryProps {
     storageKey: string; 
     isDark?: boolean;
 }
-
 const SearchWithHistory: React.FC<SearchWithHistoryProps> = ({
     placeholder,
     value,
@@ -22,12 +20,9 @@ const SearchWithHistory: React.FC<SearchWithHistoryProps> = ({
     const { theme, COLORS } = useTheme();
     const [searchHistory, setSearchHistory] = useState<string[]>([]);
     const [showHistory, setShowHistory] = useState(false);
-
-    // Load search history from AsyncStorage
     useEffect(() => {
         loadHistory();
     }, []);
-
     const loadHistory = async () => {
         try {
             const history = await AsyncStorage.getItem(storageKey);
@@ -38,26 +33,19 @@ const SearchWithHistory: React.FC<SearchWithHistoryProps> = ({
             console.error('Error loading search history:', error);
         }
     };
-
-    // Save search query to history
     const saveToHistory = async (query: string) => {
         if (!query.trim()) return;
-
         try {
-            // Remove duplicates and add to front
             const updatedHistory = [
                 query,
                 ...searchHistory.filter(item => item !== query)
-            ].slice(0, 10); // Keep only last 10 searches
-
+            ].slice(0, 10); 
             setSearchHistory(updatedHistory);
             await AsyncStorage.setItem(storageKey, JSON.stringify(updatedHistory));
         } catch (error) {
             console.error('Error saving search history:', error);
         }
     };
-
-    // Remove individual history item
     const removeHistoryItem = async (item: string) => {
         try {
             const updatedHistory = searchHistory.filter(h => h !== item);
@@ -67,8 +55,6 @@ const SearchWithHistory: React.FC<SearchWithHistoryProps> = ({
             console.error('Error removing history item:', error);
         }
     };
-
-    // Clear all history
     const clearAllHistory = async () => {
         try {
             setSearchHistory([]);
@@ -77,36 +63,27 @@ const SearchWithHistory: React.FC<SearchWithHistoryProps> = ({
             console.error('Error clearing history:', error);
         }
     };
-
-    // Handle search input change
     const handleChangeText = (text: string) => {
         onChangeText(text);
-        
-        // Show history when input is focused and empty
         if (text.length === 0 && searchHistory.length > 0) {
             setShowHistory(true);
         } else {
             setShowHistory(false);
         }
     };
-
-    // Handle search submit
     const handleSearchSubmit = () => {
         if (value.trim()) {
             saveToHistory(value);
             setShowHistory(false);
         }
     };
-
-    // Handle history item click
     const handleHistoryItemClick = (item: string) => {
         onChangeText(item);
         setShowHistory(false);
     };
-
     return (
         <View style={styles.container}>
-            {/* Search Input */}
+            {}
             <View style={[
                 styles.searchContainer,
                 {
@@ -140,8 +117,7 @@ const SearchWithHistory: React.FC<SearchWithHistoryProps> = ({
                     </TouchableOpacity>
                 )}
             </View>
-
-            {/* Search History Dropdown */}
+            {}
             {showHistory && searchHistory.length > 0 && (
                 <View style={[
                     styles.historyContainer,
@@ -160,7 +136,6 @@ const SearchWithHistory: React.FC<SearchWithHistoryProps> = ({
                             </Text>
                         </TouchableOpacity>
                     </View>
-
                     <FlatList
                         data={searchHistory}
                         keyExtractor={(item, index) => `${item}-${index}`}
@@ -192,7 +167,6 @@ const SearchWithHistory: React.FC<SearchWithHistoryProps> = ({
         </View>
     );
 };
-
 const styles = StyleSheet.create({
     container: {
         marginBottom: 8,
@@ -268,5 +242,4 @@ const styles = StyleSheet.create({
         padding: 4,
     },
 });
-
 export default SearchWithHistory;

@@ -7,59 +7,44 @@ import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from './../../context/ThemeContext';
 import { createContent } from '../../services/dataService'; 
 import { supabase } from '../../services/supabase'; 
-
-// Definisikan opsi kategori
 const CATEGORIES = ['Novel', 'Cerpen', 'Prosa', 'Puisi', 'Pantun', 'Syair', 'Umum'];
-
-// Definisikan opsi genre dengan warna pastel selaras color palette Scripto
 const GENRES = [
-    { name: 'Horor', color: '#A0522D' },           // Sienna gelap (coklat)
-    { name: 'Romansa', color: '#FFB6C1' },         // Light pink
-    { name: 'Fiksi', color: '#DDA0DD' },           // Plum pastel
-    { name: 'Fiksi Ilmiah', color: '#87CEEB' },    // Sky blue
-    { name: 'Misteri', color: '#7B68EE' },         // Medium slate blue
-    { name: 'Aksi Petualangan', color: '#90EE90' },// Light green
-    { name: 'Komedi', color: '#FFD700' },          // Gold
-    { name: 'Biografi', color: '#BC8F8F' },        // Rosy brown
+    { name: 'Horor', color: '#A0522D' },           
+    { name: 'Romansa', color: '#FFB6C1' },         
+    { name: 'Fiksi', color: '#DDA0DD' },           
+    { name: 'Fiksi Ilmiah', color: '#87CEEB' },    
+    { name: 'Misteri', color: '#7B68EE' },         
+    { name: 'Aksi Petualangan', color: '#90EE90' },
+    { name: 'Komedi', color: '#FFD700' },          
+    { name: 'Biografi', color: '#BC8F8F' },        
 ];
-
-// Fungsi untuk hitung kata dari HTML
 const countWordsFromHTML = (html) => {
     if (!html) return 0;
-    // Strip HTML tags dan hitung kata
     const text = html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim();
     const words = text.split(/\s+/).filter(Boolean);
     return words.length;
 };
-
 const WritingScreen = ({ navigation }) => {
     const { theme, COLORS } = useTheme();
-    const richText = useRef(null); // Ref untuk Rich Editor
-    
-    // State untuk input data konten
+    const richText = useRef(null); 
     const [title, setTitle] = useState('');
     const [content, setContent] = useState('');
-    const [category, setCategory] = useState(CATEGORIES[0]); // Default ke Novel
-    const [selectedGenres, setSelectedGenres] = useState([]); // Array genre yang dipilih (min 1, max 3)
-    const [coverImage, setCoverImage] = useState(null); // URI gambar sampul
+    const [category, setCategory] = useState(CATEGORIES[0]); 
+    const [selectedGenres, setSelectedGenres] = useState([]); 
+    const [coverImage, setCoverImage] = useState(null); 
     const [loading, setLoading] = useState(false);
-    const [wordCount, setWordCount] = useState(0); // Word counter
-    const [writingMode, setWritingMode] = useState(null); // 'single' atau 'chapters'
-    const [chapters, setChapters] = useState([]); // Array of chapters untuk mode chapters
-
+    const [wordCount, setWordCount] = useState(0); 
+    const [writingMode, setWritingMode] = useState(null); 
+    const [chapters, setChapters] = useState([]); 
     const isDark = theme.background === COLORS.darkest;
-
-    // Fungsi toggle genre (min 1, max 3)
     const toggleGenre = (genre) => {
         if (selectedGenres.includes(genre)) {
-            // Jangan izinkan hapus jika cuma 1 genre tersisa
             if (selectedGenres.length === 1) {
                 Alert.alert('Minimal 1 Genre', 'Karya harus memiliki minimal 1 genre.');
                 return;
             }
             setSelectedGenres(selectedGenres.filter(g => g !== genre));
         } else {
-            // Jangan izinkan tambah jika sudah 3 genre
             if (selectedGenres.length >= 3) {
                 Alert.alert('Maksimal 3 Genre', 'Anda hanya bisa memilih maksimal 3 genre.');
                 return;
@@ -67,65 +52,44 @@ const WritingScreen = ({ navigation }) => {
             setSelectedGenres([...selectedGenres, genre]);
         }
     };
-
-    // Semua kategori bisa pilih mode chapters atau single (removed restriction)
-
-    // --- FUNGSI PILIH GAMBAR SAMPUL ---
     const pickImage = async () => {
-        // Minta permission untuk akses galeri
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (status !== 'granted') {
             Alert.alert('Permission Denied', 'Kami membutuhkan akses ke galeri untuk memilih gambar sampul.');
             return;
         }
-
-        // Buka image picker
         const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ['images'], // Fix: Update deprecated MediaTypeOptions
+            mediaTypes: ['images'], 
             allowsEditing: true,
-            aspect: [3, 4], // Rasio cover buku
+            aspect: [3, 4], 
             quality: 0.8,
         });
-
         if (!result.canceled) {
             setCoverImage(result.assets[0].uri);
         }
     };
-
-    // --- FUNGSI UPLOAD GAMBAR KE SUPABASE STORAGE ---
     const uploadImage = async (imageUri) => {
         try {
-            // Generate unique filename
             const fileName = `cover_${Date.now()}.jpg`;
             const filePath = `covers/${fileName}`;
-            
-            // Konversi URI ke ArrayBuffer untuk React Native
             const fileData = await fetch(imageUri);
             const fileBlob = await fileData.arrayBuffer();
-            
-            // Upload ke Supabase Storage
             const { data, error } = await supabase.storage
-                .from('content-covers') // Nama bucket di Supabase
+                .from('content-covers') 
                 .upload(filePath, fileBlob, {
                     contentType: 'image/jpeg',
                     upsert: false
                 });
-            
             if (error) throw error;
-            
-            // Get public URL
             const { data: urlData } = supabase.storage
                 .from('content-covers')
                 .getPublicUrl(filePath);
-            
             return urlData.publicUrl;
         } catch (error) {
             console.error("Upload Image Error:", error);
             throw new Error('Gagal upload gambar: ' + error.message);
         }
     };
-
-    // --- FUNGSI CREATE (CRUD) ---
     const handlePublish = async () => {
         if (!title.trim() || !content.trim()) {
             Alert.alert("Error", "Judul dan konten wajib diisi.");
@@ -139,34 +103,24 @@ const WritingScreen = ({ navigation }) => {
             Alert.alert("Error", "Pilih minimal 1 genre untuk karya Anda.");
             return;
         }
-
         setLoading(true);
         try {
             const { data: { session } } = await supabase.auth.getSession();
-            
             if (!session || !session.user) {
                 Alert.alert("Error", "Anda belum login. Silakan login terlebih dahulu.");
                 return;
             }
-            
             const author_id = session.user.id;
-            
-            // Upload gambar sampul jika ada
             let coverImageUrl = null;
             if (coverImage) {
                 coverImageUrl = await uploadImage(coverImage);
             }
-            
             console.log("🔍 DEBUG - User ID:", author_id);
             console.log("🔍 DEBUG - Data:", { title: title.trim(), content: content.trim(), category, status: 'published', coverImageUrl });
-
-            // Panggil service CREATE dengan status 'published'
             const result = await createContent(title.trim(), content.trim(), author_id, category, 'published', coverImageUrl); 
-            
             console.log("✅ SUCCESS - Created:", result);
             Alert.alert("Sukses!", `Karya "${title}" berhasil dipublikasikan sebagai ${category}!`);
             navigation.goBack(); 
-
         } catch (error) {
             console.error("❌ ERROR Publish:", error);
             Alert.alert("Gagal Publikasi", error.message || JSON.stringify(error));
@@ -174,8 +128,6 @@ const WritingScreen = ({ navigation }) => {
             setLoading(false);
         }
     };
-
-    // --- FUNGSI SIMPAN DRAF ---
     const handleSaveDraft = async () => {
         if (!title.trim() || !content.trim()) {
             Alert.alert("Error", "Judul dan konten wajib diisi.");
@@ -189,33 +141,23 @@ const WritingScreen = ({ navigation }) => {
             Alert.alert("Error", "Pilih minimal 1 genre untuk karya Anda.");
             return;
         }
-
         setLoading(true);
         try {
             const { data: { session } } = await supabase.auth.getSession();
-            
             if (!session || !session.user) {
                 Alert.alert("Error", "Anda belum login. Silakan login terlebih dahulu.");
                 return;
             }
-            
             const author_id = session.user.id;
-            
-            // Upload gambar sampul jika ada
             let coverImageUrl = null;
             if (coverImage) {
                 coverImageUrl = await uploadImage(coverImage);
             }
-            
             console.log("🔍 DEBUG DRAFT - User ID:", author_id);
-
-            // Panggil service CREATE dengan status 'draft'
             const result = await createContent(title.trim(), content.trim(), author_id, category, 'draft', coverImageUrl); 
-            
             console.log("✅ SUCCESS DRAFT - Created:", result);
             Alert.alert("Tersimpan!", `Draf "${title}" berhasil disimpan. Anda bisa mengeditnya nanti.`);
             navigation.goBack(); 
-
         } catch (error) {
             console.error("❌ ERROR Draft:", error);
             Alert.alert("Gagal Menyimpan Draf", error.message);
@@ -223,23 +165,20 @@ const WritingScreen = ({ navigation }) => {
             setLoading(false);
         }
     };
-
     const inputStyle = [styles.input, { 
         backgroundColor: isDark ? COLORS.dark : COLORS.white, 
         color: theme.text, 
         borderColor: theme.accent 
     }];
     const pickerStyle = isDark ? { color: COLORS.light, backgroundColor: COLORS.dark } : { color: COLORS.darkest, backgroundColor: COLORS.white };
-
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
-            {/* Header Konsisten dengan Beranda */}
+            {}
             <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
                 <View style={{ width: 28 }} />
                 <Text style={styles.headerTitle}>Tulis Karya Baru</Text>
                 <View style={{ width: 28 }} />
             </View>
-
             <KeyboardAvoidingView 
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 style={{ flex: 1 }}
@@ -251,7 +190,7 @@ const WritingScreen = ({ navigation }) => {
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={true}
             >
-                {/* Input Judul */}
+                {}
                 <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>📝 JUDUL KARYA</Text>
                 <TextInput 
                     style={[inputStyle, styles.titleInput, {color: theme.text}]} 
@@ -270,8 +209,7 @@ const WritingScreen = ({ navigation }) => {
                 <Text style={[styles.wordCounter, { color: theme.accent }]}>
                     {title.trim().split(/\s+/).filter(Boolean).length}/20 kata
                 </Text>
-                
-                {/* UPLOAD GAMBAR SAMPUL */}
+                {}
                 <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>🖼️ GAMBAR SAMPUL (Opsional)</Text>
                 <TouchableOpacity 
                     style={[styles.imagePickerButton, { 
@@ -283,7 +221,7 @@ const WritingScreen = ({ navigation }) => {
                     {coverImage ? (
                         <>
                             <Image source={{ uri: coverImage }} style={styles.coverPreview} />
-                            {/* Tombol Hapus Gambar */}
+                            {}
                             <TouchableOpacity 
                                 style={styles.removeImageButton}
                                 onPress={(e) => {
@@ -303,13 +241,12 @@ const WritingScreen = ({ navigation }) => {
                         </View>
                     )}
                 </TouchableOpacity>
-                
-                {/* DROPDOWN PEMILIHAN KATEGORI */}
+                {}
                 <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>📚 JENIS KARYA SASTRA</Text>
                 <View style={[styles.pickerContainer, { 
                     borderColor: COLORS.primary,
                     backgroundColor: isDark ? COLORS.dark : COLORS.white,
-                    opacity: writingMode ? 0.5 : 1 // Disabled appearance when mode selected
+                    opacity: writingMode ? 0.5 : 1 
                 }]}>
                     <Picker
                         selectedValue={category}
@@ -326,7 +263,7 @@ const WritingScreen = ({ navigation }) => {
                         }}
                         style={[styles.picker, pickerStyle]}
                         dropdownIconColor={theme.text}
-                        enabled={!writingMode} // Disable picker when mode is selected
+                        enabled={!writingMode} 
                     >
                         {CATEGORIES.map(cat => (
                             <Picker.Item key={cat} label={cat} value={cat} />
@@ -338,8 +275,7 @@ const WritingScreen = ({ navigation }) => {
                         💡 Kategori terkunci setelah memilih mode menulis
                     </Text>
                 )}
-                
-                {/* GENRE SELECTOR */}
+                {}
                 <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>🎭 GENRE (Pilih 1-3)</Text>
                 <View style={styles.genreContainer}>
                     {GENRES.map((genre) => {
@@ -368,12 +304,9 @@ const WritingScreen = ({ navigation }) => {
                 <Text style={[styles.helperText, { color: theme.accent }]}>
                     {selectedGenres.length}/3 genre dipilih {selectedGenres.length === 0 && '(Minimal 1 genre)'}
                 </Text>
-                
-                {/* MODE SELECTION & WRITING AREA */}
+                {}
                 <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>✍️ ISI KARYA</Text>
-                
                 {!writingMode ? (
-                    /* Mode Selection Buttons */
                     <View style={styles.modeSelectionContainer}>
                         <TouchableOpacity
                             style={[styles.modeButton, { 
@@ -390,7 +323,6 @@ const WritingScreen = ({ navigation }) => {
                                 Tulis langsung dalam satu halaman
                             </Text>
                         </TouchableOpacity>
-
                         <TouchableOpacity
                             style={[styles.modeButton, { 
                                 backgroundColor: isDark ? COLORS.dark : COLORS.white,
@@ -403,7 +335,6 @@ const WritingScreen = ({ navigation }) => {
                                     onSaveChapters: (savedChapters) => {
                                         setChapters(savedChapters);
                                         setWritingMode('chapters');
-                                        // Gabungkan semua chapters jadi satu content
                                         const combinedContent = savedChapters.map((ch, idx) => 
                                             `<h2>Bab ${idx + 1}: ${ch.title}</h2>${ch.content}`
                                         ).join('<br/>');
@@ -422,9 +353,8 @@ const WritingScreen = ({ navigation }) => {
                         </TouchableOpacity>
                     </View>
                 ) : writingMode === 'single' ? (
-                    /* Single Writing Mode - Original Rich Editor */
                     <>
-                        {/* TOOLBAR: Bold, Italic, Underline, List, dll */}
+                        {}
                         <RichToolbar
                             editor={richText}
                             actions={[
@@ -446,8 +376,7 @@ const WritingScreen = ({ navigation }) => {
                                 borderColor: COLORS.primary
                             }]}
                         />
-                        
-                        {/* RICH TEXT EDITOR */}
+                        {}
                         <RichEditor
                             ref={richText}
                             onChange={(html) => {
@@ -478,12 +407,10 @@ const WritingScreen = ({ navigation }) => {
                                 `
                             }}
                         />
-                        
-                        {/* Word Counter Display */}
+                        {}
                         <Text style={[styles.wordCounter, { color: wordCount > 5000 ? 'red' : theme.text }]}>
                             {wordCount}/5000 kata
                         </Text>
-
                         <TouchableOpacity
                             style={[styles.changeModeButton, { borderColor: COLORS.primary }]}
                             onPress={() => {
@@ -510,7 +437,6 @@ const WritingScreen = ({ navigation }) => {
                         </TouchableOpacity>
                     </>
                 ) : (
-                    /* Chapters Mode - Show chapter summary */
                     <View style={styles.chaptersSummary}>
                         <View style={[styles.chaptersSummaryCard, { 
                             backgroundColor: isDark ? COLORS.dark : '#F5F5F5',
@@ -541,7 +467,6 @@ const WritingScreen = ({ navigation }) => {
                             >
                                 <Text style={styles.editChaptersButtonText}>Kelola Bab</Text>
                             </TouchableOpacity>
-
                             <TouchableOpacity
                                 style={[styles.changeModeButton, { borderColor: COLORS.primary, marginTop: 10 }]}
                                 onPress={() => {
@@ -569,8 +494,7 @@ const WritingScreen = ({ navigation }) => {
                         </View>
                     </View>
                 )}
-                
-                {/* Tombol Aksi - hanya tampil jika sudah pilih mode dan ada content */}
+                {}
                 {writingMode && content && (
                     <View style={styles.buttonContainer}>
                         <TouchableOpacity 
@@ -587,7 +511,6 @@ const WritingScreen = ({ navigation }) => {
                                 </View>
                             )}
                         </TouchableOpacity>
-                        
                         <TouchableOpacity 
                             style={[styles.button, styles.draftButton]} 
                             onPress={handleSaveDraft}
@@ -600,14 +523,11 @@ const WritingScreen = ({ navigation }) => {
                         </TouchableOpacity>
                     </View>
                 )}
-                
             </ScrollView>
             </KeyboardAvoidingView>
         </View>
     );
 };
-
-// --- STYLESHEET ---
 const COLORS_CONST = { 
     primary: '#A53860', 
     darkest: '#3A0519', 
@@ -616,7 +536,6 @@ const COLORS_CONST = {
     white: '#FFFFFF', 
     gray: '#CCCCCC' 
 };
-
 const styles = StyleSheet.create({
     header: {
         flexDirection: 'row',
@@ -633,11 +552,9 @@ const styles = StyleSheet.create({
     },
     scrollContent: {
         padding: 20,
-        paddingBottom: 100, // Tambah padding bawah besar agar tombol terlihat
+        paddingBottom: 100, 
         flexGrow: 1,
     },
-    
-    // Section labels
     sectionLabel: {
         fontSize: 16,
         fontWeight: 'bold',
@@ -645,8 +562,6 @@ const styles = StyleSheet.create({
         marginTop: 5,
         letterSpacing: 0.5,
     },
-    
-    // Input Judul
     titleInput: {
         fontSize: 18,
         fontWeight: '600',
@@ -660,8 +575,6 @@ const styles = StyleSheet.create({
         borderRadius: 10,
         fontSize: 16,
     },
-    
-    // Dropdown Picker Styles
     pickerContainer: {
         borderWidth: 2,
         borderRadius: 10,
@@ -679,8 +592,6 @@ const styles = StyleSheet.create({
         marginBottom: 12,
         fontStyle: 'italic',
     },
-    
-    // Genre Selector Styles
     genreContainer: {
         flexDirection: 'row',
         flexWrap: 'wrap',
@@ -697,12 +608,10 @@ const styles = StyleSheet.create({
         fontSize: 14,
         fontWeight: '600',
     },
-    
-    // Image Picker Styles dengan border putus-putus
     imagePickerButton: {
         borderWidth: 2,
         borderRadius: 10,
-        borderStyle: 'dashed', // Border putus-putus
+        borderStyle: 'dashed', 
         marginBottom: 20,
         height: 200,
         justifyContent: 'center',
@@ -734,8 +643,6 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.25,
         shadowRadius: 3,
     },
-    
-    // Rich Text Editor Styles
     richToolbar: {
         borderTopLeftRadius: 10,
         borderTopRightRadius: 10,
@@ -745,7 +652,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 8,
     },
     richEditor: {
-        height: 200, // Fix: Height tetap 200px agar tombol terlihat
+        height: 200, 
         borderWidth: 2,
         borderTopWidth: 0,
         borderBottomLeftRadius: 10,
@@ -759,8 +666,6 @@ const styles = StyleSheet.create({
         marginTop: 4,
         marginRight: 8,
     },
-
-    // Mode Selection Styles
     modeSelectionContainer: {
         gap: 15,
         marginTop: 10,
@@ -793,8 +698,6 @@ const styles = StyleSheet.create({
         fontSize: 14,
         fontWeight: '600',
     },
-
-    // Chapters Summary Styles
     chaptersSummary: {
         marginTop: 10,
     },
@@ -825,8 +728,6 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: 'bold',
     },
-
-    // Button Container
     buttonContainer: {
         marginTop: 25,
         gap: 12,
@@ -861,5 +762,4 @@ const styles = StyleSheet.create({
         opacity: 0.6,
     },
 });
-
 export default WritingScreen;

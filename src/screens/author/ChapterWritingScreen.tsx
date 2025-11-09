@@ -3,34 +3,25 @@ import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Alert,
 import { RichEditor, RichToolbar, actions } from 'react-native-pell-rich-editor';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
-
-// Fungsi untuk hitung kata dari HTML
 const countWordsFromHTML = (html) => {
     if (!html) return 0;
     const text = html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim();
     const words = text.split(/\s+/).filter(Boolean);
     return words.length;
 };
-
 const ChapterWritingScreen = ({ route, navigation }) => {
     const { mode, category, onSave, initialContent, chapterIndex } = route.params;
-    // mode: 'single' atau 'chapters'
-    // category: untuk cek apakah Novel/Puisi/Pantun
-    
     const { theme, COLORS } = useTheme();
     const isDark = theme.background === COLORS.darkest;
     const richText = useRef(null);
-    
     const [chapterTitle, setChapterTitle] = useState(initialContent?.title || '');
     const [content, setContent] = useState(initialContent?.content || '');
     const [wordCount, setWordCount] = useState(0);
     const [loading, setLoading] = useState(false);
-
     useEffect(() => {
         if (initialContent?.content) {
             const words = countWordsFromHTML(initialContent.content);
             setWordCount(words);
-            // Load content ke editor
             setTimeout(() => {
                 if (richText.current) {
                     richText.current.setContentHTML(initialContent.content);
@@ -38,35 +29,29 @@ const ChapterWritingScreen = ({ route, navigation }) => {
             }, 500);
         }
     }, [initialContent]);
-
     const handleSave = () => {
         if (mode === 'chapters' && !chapterTitle.trim()) {
             Alert.alert('Error', 'Judul bab wajib diisi!');
             return;
         }
-
         if (!content || content === '<p></p>' || content === '<br>') {
             Alert.alert('Error', 'Konten tidak boleh kosong!');
             return;
         }
-
-        // Callback ke parent screen
         onSave({
             title: chapterTitle,
             content: content,
             wordCount: wordCount,
             chapterIndex: chapterIndex
         });
-
         navigation.goBack();
     };
-
     return (
         <KeyboardAvoidingView
             style={[styles.container, { backgroundColor: theme.background }]}
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-            {/* Header */}
+            {}
             <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
                 <TouchableOpacity onPress={() => navigation.goBack()}>
                     <Ionicons name="arrow-back" size={24} color="#FFF" />
@@ -78,13 +63,12 @@ const ChapterWritingScreen = ({ route, navigation }) => {
                     <Ionicons name="checkmark" size={28} color="#FFF" />
                 </TouchableOpacity>
             </View>
-
             <ScrollView 
                 style={styles.content}
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={true}
             >
-                {/* Chapter Title (only for chapters mode) */}
+                {}
                 {mode === 'chapters' && (
                     <>
                         <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>
@@ -103,13 +87,11 @@ const ChapterWritingScreen = ({ route, navigation }) => {
                         />
                     </>
                 )}
-
-                {/* Rich Text Editor Label */}
+                {}
                 <Text style={[styles.sectionLabel, { color: COLORS.primary, marginTop: 15 }]}>
                     ✍️ ISI {mode === 'chapters' ? 'BAB' : 'KARYA'}
                 </Text>
-
-                {/* Rich Toolbar */}
+                {}
                 <RichToolbar
                     editor={richText}
                     actions={[
@@ -133,8 +115,7 @@ const ChapterWritingScreen = ({ route, navigation }) => {
                         borderColor: COLORS.primary
                     }]}
                 />
-
-                {/* Rich Editor - FULL SCREEN HEIGHT */}
+                {}
                 <RichEditor
                     ref={richText}
                     onChange={(html) => {
@@ -166,25 +147,21 @@ const ChapterWritingScreen = ({ route, navigation }) => {
                         `
                     }}
                 />
-
-                {/* Word Counter */}
+                {}
                 <Text style={[styles.wordCounter, { color: wordCount > 5000 ? 'red' : theme.text }]}>
                     {wordCount}/5000 kata
                 </Text>
-
                 <View style={{ height: 50 }} />
             </ScrollView>
         </KeyboardAvoidingView>
     );
 };
-
 const COLORS_CONST = {
     primary: '#A53860',
     dark: '#2C2C2C',
     white: '#FFFFFF',
     light: '#D3D3D3',
 };
-
 const styles = StyleSheet.create({
     container: {
         flex: 1,
@@ -232,7 +209,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 8,
     },
     richEditor: {
-        minHeight: 400, // Lebih tinggi untuk menulis yang nyaman
+        minHeight: 400, 
         borderWidth: 2,
         borderTopWidth: 0,
         borderBottomLeftRadius: 10,
@@ -248,5 +225,4 @@ const styles = StyleSheet.create({
         fontWeight: '600',
     },
 });
-
 export default ChapterWritingScreen;

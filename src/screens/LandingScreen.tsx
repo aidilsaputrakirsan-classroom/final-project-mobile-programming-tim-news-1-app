@@ -2,21 +2,18 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, StatusBar } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-
 interface LandingScreenProps {
     navigation: any;
 }
-
 const LandingScreen: React.FC<LandingScreenProps> = ({ navigation }) => {
     return (
         <View style={styles.container}>
             <StatusBar barStyle="light-content" backgroundColor="#A53860" />
-            
             <LinearGradient
                 colors={['#A53860', '#670D2F', '#3A0519']}
                 style={styles.gradient}
             >
-                {/* Logo & Branding */}
+                {}
                 <View style={styles.brandingContainer}>
                     <View style={styles.logoContainer}>
                         <Ionicons name="book-sharp" size={70} color="#FFF" />
@@ -26,8 +23,7 @@ const LandingScreen: React.FC<LandingScreenProps> = ({ navigation }) => {
                         Aplikasi Literasi & Kreasi{'\n'}Karya Sastra
                     </Text>
                 </View>
-
-                {/* Call to Action Button */}
+                {}
                 <View style={styles.ctaContainer}>
                     <TouchableOpacity
                         style={styles.ctaButton}
@@ -36,7 +32,6 @@ const LandingScreen: React.FC<LandingScreenProps> = ({ navigation }) => {
                     >
                         <Text style={styles.ctaButtonText}>Lanjutkan ke Autentikasi</Text>
                     </TouchableOpacity>
-                    
                     <Text style={styles.footerText}>
                         Mulai perjalanan literasimu hari ini
                     </Text>
@@ -45,7 +40,6 @@ const LandingScreen: React.FC<LandingScreenProps> = ({ navigation }) => {
         </View>
     );
 };
-
 const styles = StyleSheet.create({
     container: {
         flex: 1,
@@ -120,5 +114,4 @@ const styles = StyleSheet.create({
         textAlign: 'center',
     },
 });
-
 export default LandingScreen;

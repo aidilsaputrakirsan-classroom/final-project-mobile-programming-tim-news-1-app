@@ -1,23 +1,24 @@
 import React, { useState, useContext } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  Dimensions,
-  Alert,
-} from 'react-native';
+import {View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, Alert,} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeContext } from '../../context/ThemeContext';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-
+import type { LibraryStackParamList } from '../../navigation/LibraryStackNavigator';
 const { width } = Dimensions.get('window');
-const GENRE_CARD_SIZE = (width - 60) / 2;
-
-// 8 Genres dengan warna pastel Scripto
+const CATEGORY_CARD_WIDTH = (width - 48) / 2;
+const GENRE_CARD_WIDTH = (width - 60) / 3;
+const CATEGORIES = [
+  { name: 'Semua', color: '#FFF0F5' }, 
+  { name: 'Novel', color: '#FFE4E1' }, 
+  { name: 'Cerpen', color: '#E6F3FF' }, 
+  { name: 'Prosa', color: '#F0E6FF' }, 
+  { name: 'Puisi', color: '#FFE6F0' }, 
+  { name: 'Pantun', color: '#E6FFF5' }, 
+  { name: 'Syair', color: '#FFF9E6' }, 
+  { name: 'Umum', color: '#F5F0FF' }, 
+];
 const GENRES = [
+  { id: 'Semua', name: 'Semua', color: '#FFF0F5', icon: 'apps' },
   { id: 'Horor', name: 'Horor', color: '#A0522D', icon: 'skull' },
   { id: 'Romansa', name: 'Romansa', color: '#FFB6C1', icon: 'heart' },
   { id: 'Fiksi', name: 'Fiksi', color: '#DDA0DD', icon: 'planet' },
@@ -27,223 +28,287 @@ const GENRES = [
   { id: 'Komedi', name: 'Komedi', color: '#FFD700', icon: 'happy' },
   { id: 'Biografi', name: 'Biografi', color: '#BC8F8F', icon: 'person' },
 ];
-
-type RootStackParamList = {
-  Landing: undefined;
-  Login: undefined;
-  GenreCategory: { genreName: string };
-};
-
-type LibraryNavigationProp = NativeStackNavigationProp<RootStackParamList>;
-
+type LibraryNavigationProp = NativeStackNavigationProp<LibraryStackParamList, 'LibraryHome'>;
 interface LibraryReaderScreenProps {
   navigation: LibraryNavigationProp;
 }
-
 const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation }) => {
-  const { COLORS } = useContext(ThemeContext);
-  const [searchQuery, setSearchQuery] = useState('');
-
-  const handleGenreClick = (genreName: string) => {
-    // Show category selection dialog
-    Alert.alert(
-      `Pilih Kategori ${genreName}`,
-      'Pilih jenis konten yang ingin Anda baca:',
-      [
-        { text: 'Novel', onPress: () => navigateToContent(genreName, 'Novel') },
-        { text: 'Cerpen', onPress: () => navigateToContent(genreName, 'Cerpen') },
-        { text: 'Puisi', onPress: () => navigateToContent(genreName, 'Puisi') },
-        { text: 'Artikel', onPress: () => navigateToContent(genreName, 'Artikel') },
-        { text: 'Esai', onPress: () => navigateToContent(genreName, 'Esai') },
-        { text: 'Opini', onPress: () => navigateToContent(genreName, 'Opini') },
-        { text: 'Batal', style: 'cancel' },
-      ]
-    );
+  const { theme, COLORS } = useContext(ThemeContext) || {};
+  const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
+  const handleCategorySelect = (categoryName: string) => {
+    setSelectedCategory(categoryName);
   };
-
-  const navigateToContent = (genre: string, category: string) => {
-    // This will navigate to content list screen (to be implemented)
-    Alert.alert(
-      'Navigasi',
-      `Anda memilih ${category} dalam genre ${genre}.\n\nFitur daftar konten akan segera tersedia!`,
-      [{ text: 'OK' }]
-    );
-    // navigation.navigate('ContentList', { genre, category });
+  const handleGenreSelect = (genreId: string) => {
+    if (genreId === 'Semua') {
+      if (selectedGenres.includes('Semua')) {
+        setSelectedGenres([]);
+      } else {
+        setSelectedGenres(['Semua']);
+      }
+    } else {
+      if (selectedGenres.includes('Semua')) {
+        Alert.alert(
+          'Genre "Semua" Aktif', 
+          'Hapus pilihan "Semua" terlebih dahulu untuk memilih genre spesifik'
+        );
+        return;
+      }
+      if (selectedGenres.includes(genreId)) {
+        setSelectedGenres(selectedGenres.filter((g) => g !== genreId));
+      } else {
+        if (selectedGenres.length < 3) {
+          setSelectedGenres([...selectedGenres, genreId]);
+        } else {
+          Alert.alert('Maksimal 3 Genre', 'Anda hanya bisa memilih maksimal 3 genre');
+        }
+      }
+    }
   };
-
   const handleSearch = () => {
-    if (searchQuery.trim() === '') {
-      Alert.alert('Search', 'Please enter a search term');
+    if (!selectedCategory) {
+      Alert.alert('Pilih Kategori', 'Silakan pilih minimal 1 kategori terlebih dahulu');
       return;
     }
-    Alert.alert('Search', `Searching for: ${searchQuery}`);
+    if (selectedGenres.length === 0) {
+      Alert.alert('Pilih Genre', 'Silakan pilih minimal 1 genre');
+      return;
+    }
+    navigation.navigate('LibrarySearch', {
+      category: selectedCategory,
+      genres: selectedGenres,
+    });
   };
-
-  const filteredGenres = GENRES.filter((genre) =>
-    genre.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
   return (
     <View style={[styles.container, { backgroundColor: COLORS.background }]}>
-      {/* Header */}
+      {}
       <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+        <View style={{ width: 28 }} />
         <Text style={styles.headerTitle}>Perpustakaan</Text>
+        <View style={{ width: 28 }} />
       </View>
-
-      {/* Search Bar */}
-      <View style={[styles.searchSection, { backgroundColor: COLORS.background }]}>
-        <View style={[styles.searchContainer, { backgroundColor: COLORS.card, borderColor: COLORS.primary + '30' }]}>
-          <Ionicons name="search" size={20} color={COLORS.primary} />
-          <TextInput
-            style={[styles.searchInput, { color: COLORS.text }]}
-            placeholder="Cari judul konten..."
-            placeholderTextColor={COLORS.lightText}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            onSubmitEditing={handleSearch}
-          />
-          {searchQuery.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <Ionicons name="close-circle" size={20} color={COLORS.lightText} />
-            </TouchableOpacity>
-          )}
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: COLORS.text }]}>
+            Pilih Kategori <Text style={{ color: COLORS.primary }}>(1 pilihan)</Text>
+          </Text>
+          <View style={styles.categoryGrid}>
+            {CATEGORIES.map((category) => {
+              const isSelected = selectedCategory === category.name;
+              return (
+                <TouchableOpacity
+                  key={category.name}
+                  style={[
+                    styles.categoryCard,
+                    { 
+                      backgroundColor: category.color,
+                      borderWidth: isSelected ? 3 : 0,
+                      borderColor: isSelected ? COLORS.primary : 'transparent',
+                    },
+                  ]}
+                  onPress={() => handleCategorySelect(category.name)}
+                  activeOpacity={0.7}
+                >
+                  {isSelected && (
+                    <View style={[styles.checkIcon, { backgroundColor: COLORS.primary }]}>
+                      <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+                    </View>
+                  )}
+                  <Text style={[styles.categoryName, { color: '#333' }]}>{category.name}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         </View>
-      </View>
-
-      {/* Genre Grid (Spotify-style) */}
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Text style={[styles.sectionTitle, { color: COLORS.text }]}>
-          Jelajahi Berdasarkan Genre
-        </Text>
-
-        <View style={styles.genreGrid}>
-          {filteredGenres.map((genre) => (
-            <TouchableOpacity
-              key={genre.id}
-              style={[styles.genreCard, { backgroundColor: genre.color }]}
-              onPress={() => handleGenreClick(genre.name)}
-              activeOpacity={0.8}
-            >
-              <View style={styles.genreContent}>
-                <Text style={styles.genreName}>{genre.name}</Text>
-                <View style={styles.iconContainer}>
+        {}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: COLORS.text }]}>
+            Pilih Genre <Text style={{ color: COLORS.primary }}>(1-3 pilihan)</Text>
+          </Text>
+          <Text style={[styles.sectionSubtitle, { color: COLORS.lightText }]}>
+            {selectedGenres.length}/3 genre dipilih
+          </Text>
+          <View style={styles.genreGrid}>
+            {GENRES.map((genre) => {
+              const isSelected = selectedGenres.includes(genre.id);
+              return (
+                <TouchableOpacity
+                  key={genre.id}
+                  style={[
+                    styles.genreCard,
+                    { 
+                      backgroundColor: genre.color,
+                      borderWidth: isSelected ? 3 : 0,
+                      borderColor: isSelected ? COLORS.primary : 'transparent',
+                      opacity: isSelected ? 1 : 0.85,
+                    },
+                  ]}
+                  onPress={() => handleGenreSelect(genre.id)}
+                  activeOpacity={0.7}
+                >
+                  {isSelected && (
+                    <View style={[styles.checkIconSmall, { backgroundColor: COLORS.primary }]}>
+                      <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+                    </View>
+                  )}
                   <Ionicons
                     name={genre.icon as any}
-                    size={40}
+                    size={28}
                     color="rgba(255, 255, 255, 0.9)"
+                    style={styles.genreIcon}
                   />
-                </View>
-              </View>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {filteredGenres.length === 0 && (
-          <View style={styles.emptyState}>
-            <Ionicons name="search" size={60} color={COLORS.lightText} />
-            <Text style={[styles.emptyText, { color: COLORS.lightText }]}>
-              Tidak ada genre yang cocok dengan pencarian
-            </Text>
+                  <Text style={styles.genreName}>{genre.name}</Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
-        )}
+        </View>
+        {}
+        <TouchableOpacity
+          style={[
+            styles.searchButton,
+            { 
+              backgroundColor: (selectedCategory && selectedGenres.length > 0) 
+                ? COLORS.primary 
+                : COLORS.lightText,
+            },
+          ]}
+          onPress={handleSearch}
+          disabled={!selectedCategory || selectedGenres.length === 0}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="search" size={20} color="#FFFFFF" />
+          <Text style={styles.searchButtonText}>
+            Cari Karya ({selectedCategory || '?'} • {selectedGenres.length} genre)
+          </Text>
+        </TouchableOpacity>
       </ScrollView>
     </View>
   );
 };
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
   header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingTop: 50,
     paddingBottom: 15,
-    paddingHorizontal: 20,
-    alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#FFF',
-  },
-  searchSection: {
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 28,
-    borderWidth: 1.5,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 12,
-    fontSize: 16,
-    paddingVertical: 0,
-  },
-  scrollContent: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-  sectionTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    marginBottom: 18,
-    marginLeft: 4,
+    color: '#FFFFFF',
+  },
+  scrollContent: {
+    padding: 16,
+    paddingBottom: 100,
+  },
+  section: {
+    marginBottom: 32,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 4,
+  },
+  sectionSubtitle: {
+    fontSize: 13,
+    marginBottom: 12,
+  },
+  categoryGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  categoryCard: {
+    width: CATEGORY_CARD_WIDTH,
+    height: 80,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    position: 'relative',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+  },
+  categoryName: {
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  checkIcon: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   genreGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    gap: 10,
   },
   genreCard: {
-    width: GENRE_CARD_SIZE,
-    height: GENRE_CARD_SIZE,
-    borderRadius: 16,
-    marginBottom: 20,
-    overflow: 'hidden',
-    elevation: 5,
+    width: GENRE_CARD_WIDTH,
+    height: 100,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    position: 'relative',
+    elevation: 2,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
   },
-  genreContent: {
-    flex: 1,
-    padding: 18,
-    justifyContent: 'space-between',
+  genreIcon: {
+    marginBottom: 4,
   },
   genreName: {
-    fontSize: 19,
+    fontSize: 11,
     fontWeight: 'bold',
-    color: '#FFF',
-    textShadowColor: 'rgba(0, 0, 0, 0.4)',
+    color: '#FFFFFF',
+    textAlign: 'center',
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
     textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
+    textShadowRadius: 2,
   },
-  iconContainer: {
-    alignSelf: 'flex-end',
-    opacity: 0.95,
+  checkIconSmall: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  emptyState: {
+  searchButton: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 80,
+    paddingVertical: 16,
+    borderRadius: 12,
+    gap: 10,
+    marginTop: 8,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
   },
-  emptyText: {
-    marginTop: 20,
+  searchButtonText: {
     fontSize: 16,
-    textAlign: 'center',
-    paddingHorizontal: 40,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
   },
 });
-
 export default LibraryReaderScreen;

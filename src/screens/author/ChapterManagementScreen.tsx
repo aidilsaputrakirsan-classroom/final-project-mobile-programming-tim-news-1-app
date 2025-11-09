@@ -2,14 +2,11 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
-
 const ChapterManagementScreen = ({ route, navigation }) => {
     const { initialChapters, category, onSaveChapters } = route.params;
     const { theme, COLORS } = useTheme();
     const isDark = theme.background === COLORS.darkest;
-    
     const [chapters, setChapters] = useState(initialChapters || []);
-
     const handleAddChapter = () => {
         navigation.navigate('ChapterWritingScreen', {
             mode: 'chapters',
@@ -20,7 +17,6 @@ const ChapterManagementScreen = ({ route, navigation }) => {
             }
         });
     };
-
     const handleEditChapter = (index) => {
         navigation.navigate('ChapterWritingScreen', {
             mode: 'chapters',
@@ -34,7 +30,6 @@ const ChapterManagementScreen = ({ route, navigation }) => {
             }
         });
     };
-
     const handleDeleteChapter = (index) => {
         Alert.alert(
             'Hapus Bab',
@@ -52,24 +47,20 @@ const ChapterManagementScreen = ({ route, navigation }) => {
             ]
         );
     };
-
     const handleSaveAll = () => {
         if (chapters.length === 0) {
             Alert.alert('Error', 'Minimal harus ada 1 bab!');
             return;
         }
-
         onSaveChapters(chapters);
         navigation.goBack();
     };
-
     const getTotalWords = () => {
         return chapters.reduce((sum, chapter) => sum + (chapter.wordCount || 0), 0);
     };
-
     return (
         <View style={[styles.container, { backgroundColor: theme.background }]}>
-            {/* Header */}
+            {}
             <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
                 <TouchableOpacity onPress={() => navigation.goBack()}>
                     <Ionicons name="arrow-back" size={24} color="#FFF" />
@@ -79,8 +70,7 @@ const ChapterManagementScreen = ({ route, navigation }) => {
                     <Ionicons name="checkmark" size={28} color="#FFF" />
                 </TouchableOpacity>
             </View>
-
-            {/* Stats */}
+            {}
             <View style={[styles.statsContainer, { backgroundColor: isDark ? COLORS.dark : '#F5F5F5' }]}>
                 <View style={styles.statItem}>
                     <Text style={[styles.statValue, { color: COLORS.primary }]}>{chapters.length}</Text>
@@ -92,8 +82,7 @@ const ChapterManagementScreen = ({ route, navigation }) => {
                     <Text style={[styles.statLabel, { color: theme.text }]}>Total Kata</Text>
                 </View>
             </View>
-
-            {/* Chapter List */}
+            {}
             <ScrollView style={styles.content} contentContainerStyle={styles.scrollContent}>
                 {chapters.length === 0 ? (
                     <View style={styles.emptyContainer}>
@@ -124,7 +113,6 @@ const ChapterManagementScreen = ({ route, navigation }) => {
                                     </Text>
                                 </View>
                             </View>
-                            
                             <View style={styles.chapterActions}>
                                 <TouchableOpacity
                                     style={styles.actionButton}
@@ -143,8 +131,7 @@ const ChapterManagementScreen = ({ route, navigation }) => {
                     ))
                 )}
             </ScrollView>
-
-            {/* Add Chapter FAB */}
+            {}
             <TouchableOpacity
                 style={[styles.fab, { backgroundColor: COLORS.primary }]}
                 onPress={handleAddChapter}
@@ -154,13 +141,11 @@ const ChapterManagementScreen = ({ route, navigation }) => {
         </View>
     );
 };
-
 const COLORS_CONST = {
     primary: '#A53860',
     dark: '#2C2C2C',
     white: '#FFFFFF',
 };
-
 const styles = StyleSheet.create({
     container: {
         flex: 1,
@@ -282,5 +267,4 @@ const styles = StyleSheet.create({
         elevation: 5,
     },
 });
-
 export default ChapterManagementScreen;

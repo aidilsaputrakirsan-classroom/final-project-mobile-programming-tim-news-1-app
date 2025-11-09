@@ -5,42 +5,33 @@ import { useTheme } from '../../context/ThemeContext';
 import { fetchAuthorContent, deleteContent, updateContent } from '../../services/dataService';
 import { supabase } from '../../services/supabase';
 import SearchWithHistory from '../../components/SearchWithHistory';
-
-// Definisikan opsi kategori untuk warna pastel soft & harmonis
 const CATEGORIES = [
-    { name: 'Semua', color: '#FFF0F5' }, // Lavender Blush - Soft Pink
-    { name: 'Novel', color: '#FFE4E1' }, // Misty Rose - Soft Peachy Pink
-    { name: 'Cerpen', color: '#E6F3FF' }, // Alice Blue - Soft Sky Blue
-    { name: 'Prosa', color: '#F0E6FF' }, // Lavender Mist - Soft Purple
-    { name: 'Puisi', color: '#FFE6F0' }, // Soft Rose - Light Pink
-    { name: 'Pantun', color: '#E6FFF5' }, // Mint Cream - Soft Mint
-    { name: 'Syair', color: '#FFF9E6' }, // Cream - Soft Yellow
-    { name: 'Umum', color: '#F5F0FF' }, // Magnolia - Soft Violet
+    { name: 'Semua', color: '#FFF0F5' }, 
+    { name: 'Novel', color: '#FFE4E1' }, 
+    { name: 'Cerpen', color: '#E6F3FF' }, 
+    { name: 'Prosa', color: '#F0E6FF' }, 
+    { name: 'Puisi', color: '#FFE6F0' }, 
+    { name: 'Pantun', color: '#E6FFF5' }, 
+    { name: 'Syair', color: '#FFF9E6' }, 
+    { name: 'Umum', color: '#F5F0FF' }, 
 ];
-
 const ArchiveScreen = ({ navigation }) => {
     const { theme, COLORS } = useTheme();
     const isDark = theme.background === COLORS.darkest;
-
-    // Helper function untuk get warna kategori
     const getCategoryColor = (category) => {
         const cat = CATEGORIES.find(c => c.name === category);
         return cat ? cat.color : '#FFB6C1';
     };
-
     const [archivedWorks, setArchivedWorks] = useState([]);
     const [filteredArchived, setFilteredArchived] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [loading, setLoading] = useState(true);
-
-    // Load archived content
     useEffect(() => {
         const loadArchived = async () => {
             setLoading(true);
             try {
                 const { data: { session } } = await supabase.auth.getSession();
                 const author_id = session?.user?.id;
-
                 if (author_id) {
                     const allContent = await fetchAuthorContent(author_id);
                     const archived = allContent.filter(work => work.status === 'archived');
@@ -54,13 +45,9 @@ const ArchiveScreen = ({ navigation }) => {
             }
         };
         loadArchived();
-
-        // Refresh saat screen di-focus
         const unsubscribe = navigation.addListener('focus', loadArchived);
         return unsubscribe;
     }, [navigation]);
-
-    // Filter search
     useEffect(() => {
         if (searchQuery.trim() === '') {
             setFilteredArchived(archivedWorks);
@@ -72,8 +59,6 @@ const ArchiveScreen = ({ navigation }) => {
             setFilteredArchived(filtered);
         }
     }, [searchQuery, archivedWorks]);
-
-    // Fungsi Unarchive (kembali ke published)
     const handleUnarchive = async (item) => {
         Alert.alert(
             "Pulihkan Karya",
@@ -86,7 +71,6 @@ const ArchiveScreen = ({ navigation }) => {
                         try {
                             await updateContent(item.id_content, { status: 'published' });
                             Alert.alert("Berhasil", "Karya berhasil dipulihkan!");
-                            // Reload data
                             const { data: { session } } = await supabase.auth.getSession();
                             const allContent = await fetchAuthorContent(session?.user?.id);
                             const archived = allContent.filter(work => work.status === 'archived');
@@ -99,13 +83,9 @@ const ArchiveScreen = ({ navigation }) => {
             ]
         );
     };
-
-    // Fungsi Edit - Navigate ke EditScreen
     const handleEdit = (item) => {
         navigation.navigate('EditScreen', { content: item });
     };
-
-    // Fungsi Hapus Permanen
     const handleDelete = async (item) => {
         Alert.alert(
             "Hapus Permanen",
@@ -119,7 +99,6 @@ const ArchiveScreen = ({ navigation }) => {
                         try {
                             await deleteContent(item.id_content);
                             Alert.alert("Berhasil", "Karya berhasil dihapus!");
-                            // Reload data
                             const { data: { session } } = await supabase.auth.getSession();
                             const allContent = await fetchAuthorContent(session?.user?.id);
                             const archived = allContent.filter(work => work.status === 'archived');
@@ -132,8 +111,6 @@ const ArchiveScreen = ({ navigation }) => {
             ]
         );
     };
-
-    // Render Item dengan Background Pastel
     const renderItem = (item) => {
         return (
             <TouchableOpacity
@@ -143,7 +120,7 @@ const ArchiveScreen = ({ navigation }) => {
                 }]}
                 activeOpacity={0.7}
             >
-                {/* Thumbnail */}
+                {}
                 <View>
                     {item.cover_image ? (
                         <Image source={{ uri: item.cover_image }} style={styles.thumbnail} />
@@ -153,8 +130,7 @@ const ArchiveScreen = ({ navigation }) => {
                         </View>
                     )}
                 </View>
-
-                {/* Info */}
+                {}
                 <View style={{ flex: 1, marginLeft: 12 }}>
                     <Text style={[styles.workTitle, { color: isDark ? theme.text : '#333' }]} numberOfLines={2}>
                         {item.title}
@@ -168,8 +144,7 @@ const ArchiveScreen = ({ navigation }) => {
                         📚 {item.category}
                     </Text>
                 </View>
-
-                {/* Action Buttons */}
+                {}
                 <View style={styles.actionButtons}>
                     <TouchableOpacity
                         onPress={() => handleEdit(item)}
@@ -196,10 +171,9 @@ const ArchiveScreen = ({ navigation }) => {
             </TouchableOpacity>
         );
     };
-
     return (
         <View style={[styles.container, { backgroundColor: theme.background }]}>
-            {/* Header */}
+            {}
             <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
                 <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
                     <Ionicons name="arrow-back" size={24} color="#FFF" />
@@ -209,8 +183,7 @@ const ArchiveScreen = ({ navigation }) => {
                 </Text>
                 <View style={{ width: 24 }} />
             </View>
-
-            {/* Search Bar dengan History */}
+            {}
             <View style={{ paddingHorizontal: 20 }}>
                 <SearchWithHistory
                     placeholder="Cari arsip karya rilis..."
@@ -220,7 +193,6 @@ const ArchiveScreen = ({ navigation }) => {
                     isDark={isDark}
                 />
             </View>
-
             {loading ? (
                 <ActivityIndicator size="large" color={theme.accent} style={{ marginTop: 50 }} />
             ) : (
@@ -247,7 +219,6 @@ const ArchiveScreen = ({ navigation }) => {
         </View>
     );
 };
-
 const styles = StyleSheet.create({
     container: {
         flex: 1,
@@ -358,5 +329,4 @@ const styles = StyleSheet.create({
         textAlign: 'center',
     },
 });
-
 export default ArchiveScreen;

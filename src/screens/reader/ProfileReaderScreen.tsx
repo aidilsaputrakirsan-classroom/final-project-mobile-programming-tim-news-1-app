@@ -1,55 +1,43 @@
 import React, { useContext } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-} from 'react-native';
+import {View, Text, StyleSheet, TouchableOpacity,} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeContext } from '../../context/ThemeContext';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-
 type RootStackParamList = {
   Landing: undefined;
   Login: undefined;
 };
-
 type ProfileNavigationProp = NativeStackNavigationProp<RootStackParamList>;
-
 interface ProfileReaderScreenProps {
   navigation: ProfileNavigationProp;
 }
-
 const ProfileReaderScreen: React.FC<ProfileReaderScreenProps> = ({ navigation }) => {
   const { COLORS } = useContext(ThemeContext);
-
   const handleLoginPress = () => {
     navigation.navigate('Login');
   };
-
   return (
     <View style={[styles.container, { backgroundColor: COLORS.background }]}>
-      {/* Header */}
+      {}
       <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        <Text style={styles.headerTitle}>Profile</Text>
+        <View style={{ width: 28 }} />
+        <Text style={styles.headerTitle}>Akun</Text>
+        <View style={{ width: 28 }} />
       </View>
-
-      {/* Locked Content */}
+      {}
       <View style={styles.content}>
-        {/* Lock Icon */}
+        {}
         <View style={[styles.lockCircle, { backgroundColor: COLORS.primary + '20' }]}>
           <Ionicons name="lock-closed" size={80} color={COLORS.primary} />
         </View>
-
-        {/* Message */}
+        {}
         <Text style={[styles.title, { color: COLORS.text }]}>
           Oops, Anda Belum Login
         </Text>
         <Text style={[styles.subtitle, { color: COLORS.lightText }]}>
           Silakan Login Untuk Menikmati Fitur Menarik Scripto
         </Text>
-
-        {/* Features List */}
+        {}
         <View style={styles.featuresList}>
           <View style={styles.featureItem}>
             <Ionicons name="bookmark" size={24} color={COLORS.primary} />
@@ -76,8 +64,7 @@ const ProfileReaderScreen: React.FC<ProfileReaderScreenProps> = ({ navigation })
             </Text>
           </View>
         </View>
-
-        {/* Login Button */}
+        {}
         <TouchableOpacity
           style={[styles.loginButton, { backgroundColor: COLORS.primary }]}
           onPress={handleLoginPress}
@@ -90,34 +77,34 @@ const ProfileReaderScreen: React.FC<ProfileReaderScreenProps> = ({ navigation })
     </View>
   );
 };
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
   header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingTop: 50,
     paddingBottom: 15,
-    paddingHorizontal: 20,
-    alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: 'bold',
-    color: '#FFF',
+    color: '#FFFFFF',
   },
   content: {
     flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
-    padding: 30,
+    justifyContent: 'center',
+    paddingHorizontal: 30,
   },
   lockCircle: {
     width: 160,
     height: 160,
     borderRadius: 80,
-    justifyContent: 'center',
     alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 30,
   },
   title: {
@@ -127,10 +114,10 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   subtitle: {
-    fontSize: 16,
+    fontSize: 15,
     textAlign: 'center',
     marginBottom: 40,
-    paddingHorizontal: 20,
+    lineHeight: 22,
   },
   featuresList: {
     width: '100%',
@@ -139,31 +126,27 @@ const styles = StyleSheet.create({
   featureItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
-    paddingHorizontal: 20,
+    gap: 16,
+    paddingVertical: 12,
   },
   featureText: {
-    fontSize: 16,
-    marginLeft: 16,
+    fontSize: 15,
+    fontWeight: '500',
   },
   loginButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 15,
-    paddingHorizontal: 40,
-    borderRadius: 25,
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
+    justifyContent: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 32,
+    borderRadius: 24,
+    gap: 8,
+    width: '100%',
   },
   loginButtonText: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: 'bold',
     color: '#FFF',
-    marginRight: 10,
   },
 });
-
 export default ProfileReaderScreen;
