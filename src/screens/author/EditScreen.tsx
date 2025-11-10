@@ -7,38 +7,61 @@ import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from './../../context/ThemeContext';
 import { updateContent } from '../../services/dataService'; 
 import { supabase } from '../../services/supabase';
+
+
+// Daftar kategori konten
 const CATEGORIES = ['Novel', 'Cerpen', 'Prosa', 'Puisi', 'Pantun', 'Syair', 'Umum'];
+
+// FUNGSI: Hitung jumlah kata dari HTML
 const countWordsFromHTML = (html) => {
     if (!html) return 0;
+
+    // Hapus tag HTML
     const text = html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim();
+
+    // Split jadi array kata
     const words = text.split(/\s+/).filter(Boolean);
+
     return words.length;
 };
+
+
 const EditScreen = ({ route, navigation }) => {
-    const { content: initialContent } = route.params; 
+    const { content: initialContent } = route.params;  // Data konten yang mau diedit
     const { theme, COLORS } = useTheme();
-    const richText = useRef(null);
+    const richText = useRef(null);  // Referensi Rich Text Editor
+
+    // State untuk data konten
     const [title, setTitle] = useState(initialContent.title || '');
     const [content, setContent] = useState(initialContent.fill || '');
     const [category, setCategory] = useState(initialContent.category || CATEGORIES[0]);
     const [coverImage, setCoverImage] = useState(initialContent.cover_image || null);
     const [loading, setLoading] = useState(false);
     const [wordCount, setWordCount] = useState(0); 
+
     const isDark = theme.background === COLORS.darkest;
+
+    // HOOK: Load konten ke editor saat pertama buka
     useEffect(() => {
         console.log("=== USEEFFECT TRIGGERED ===");
         console.log("📦 Initial Content ID:", initialContent.id_content);
         console.log("📝 Initial Content Fill Length:", initialContent.fill?.length || 0);
         console.log("📄 Initial Content Fill Preview:", initialContent.fill?.substring(0, 100));
+
+        // Delay 500ms untuk pastikan editor sudah siap
         const timer = setTimeout(() => {
             if (richText.current) {
                 if (initialContent.fill && initialContent.fill.trim() !== '') {
                     console.log("✅ Setting content to editor...");
                     try {
+                        // Set konten HTML ke editor
                         richText.current.setContentHTML(initialContent.fill);
                         setContent(initialContent.fill);
+
+                        // Hitung jumlah kata
                         const words = countWordsFromHTML(initialContent.fill);
                         setWordCount(words);
+
                         console.log("✅ Content loaded successfully! Word count:", words);
                     } catch (error) {
                         console.error("❌ Error loading content:", error);
@@ -50,52 +73,76 @@ const EditScreen = ({ route, navigation }) => {
                 console.log("❌ richText.current is null!");
             }
         }, 500); 
+
         return () => clearTimeout(timer);
     }, [initialContent.id_content]); 
+
+    // FUNGSI: Pilih gambar cover baru dari galeri
     const pickImage = async () => {
+        // Minta izin akses galeri
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (status !== 'granted') {
             Alert.alert('Permission Denied', 'Kami membutuhkan akses ke galeri untuk memilih gambar sampul.');
             return;
         }
+
+        // Buka galeri
         const result = await ImagePicker.launchImageLibraryAsync({
             mediaTypes: ['images'], 
             allowsEditing: true,
             aspect: [16, 9],
             quality: 0.7,
         });
+
+        // Kalau gambar dipilih, simpan URI-nya
         if (!result.canceled) {
             setCoverImage(result.assets[0].uri);
         }
     };
+
+    // FUNGSI: Upload gambar ke Supabase Storage
     const uploadImage = async (imageUri) => {
         try {
+            // Buat nama file unik
             const fileName = `cover_${Date.now()}.jpg`;
             const filePath = `covers/${fileName}`;
+
+            // Convert image URI jadi blob
             const fileData = await fetch(imageUri);
             const fileBlob = await fileData.arrayBuffer();
+
+            // Upload ke Supabase
             const { data, error } = await supabase.storage
                 .from('content-covers')
                 .upload(filePath, fileBlob, {
                     contentType: 'image/jpeg',
                     upsert: false
                 });
+
             if (error) throw error;
+
+            // Ambil URL publik gambar
             const { data: urlData } = supabase.storage
                 .from('content-covers')
                 .getPublicUrl(filePath);
+
             return urlData.publicUrl;
         } catch (error) {
             console.error("Upload Image Error:", error);
             throw new Error('Gagal upload gambar: ' + error.message);
         }
     };
+
+    // HANDLER: Update konten
     const handleUpdate = async (newStatus = null) => {
+        // Ambil konten terbaru dari editor
         let finalContent = content;
         if (richText.current) {
             finalContent = await richText.current.getContentHtml();
             console.log("📝 Content from RichEditor.getContentHtml():", finalContent?.substring(0, 100) + "...");
         }
+
+        // Validasi judul dan konten
         if (!title.trim() || !finalContent.trim()) {
             Alert.alert("Error", "Judul dan konten wajib diisi.");
             return;
@@ -104,34 +151,47 @@ const EditScreen = ({ route, navigation }) => {
             Alert.alert("Error", "Jenis Karya Sastra (Kategori) wajib dipilih.");
             return;
         }
+
         setLoading(true);
+
         try {
             console.log("🔄 EditScreen - Starting update...");
             console.log("📝 Content to save:", finalContent.substring(0, 100) + "...");
             console.log("📄 Title:", title);
             console.log("📚 Category:", category);
             console.log("🆔 Content ID:", initialContent.id_content);
+
+            // Upload gambar sampul baru (kalau ada)
             let coverImageUrl = coverImage;
-            if (coverImage && coverImage.startsWith('file:
+            if (coverImage && coverImage.startsWith('file://')) {
                 console.log("📤 Uploading new cover image...");
                 coverImageUrl = await uploadImage(coverImage);
             }
+
+            // Siapkan data update
             const updates: any = {
                 title: title.trim(),
                 fill: finalContent.trim(), 
                 category,
                 cover_image: coverImageUrl,
             };
+
+            // Kalau ada perubahan status (publish/draft)
             if (newStatus) {
                 updates.status = newStatus;
                 console.log("📌 Updating status to:", newStatus);
             }
+
             console.log("📦 Updates object:", updates);
+
+            // Kirim update ke database
             const result = await updateContent(initialContent.id_content, updates);
             console.log("✅ Update successful!", result);
+
             const statusMsg = newStatus === 'published' ? 'dan dipublikasikan' : '';
             Alert.alert("Berhasil!", `Karya "${title}" berhasil diperbarui ${statusMsg}!`);
             navigation.goBack();
+
         } catch (error) {
             console.error("❌ ERROR Update:", error);
             console.error("❌ Error details:", JSON.stringify(error, null, 2));
@@ -140,6 +200,8 @@ const EditScreen = ({ route, navigation }) => {
             setLoading(false);
         }
     };
+
+    // HANDLER: Publikasikan karya
     const handlePublish = () => {
         Alert.alert(
             "Publikasikan Karya",
@@ -153,15 +215,22 @@ const EditScreen = ({ route, navigation }) => {
             ]
         );
     };
+
+    // STYLING DINAMIS (sesuai tema)
     const inputStyle = [styles.input, { 
         backgroundColor: isDark ? COLORS.dark : COLORS.white, 
         color: theme.text, 
         borderColor: theme.accent 
     }];
-    const pickerStyle = isDark ? { color: COLORS.light, backgroundColor: COLORS.dark } : { color: COLORS.darkest, backgroundColor: COLORS.white };
+
+    const pickerStyle = isDark 
+        ? { color: COLORS.light, backgroundColor: COLORS.dark } 
+        : { color: COLORS.darkest, backgroundColor: COLORS.white };
+
+    // RENDER: Main UI
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
-            {}
+            {/* Header */}
             <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
                 <TouchableOpacity onPress={() => navigation.goBack()}>
                     <Ionicons name="arrow-back" size={24} color="#FFF" />
@@ -169,184 +238,200 @@ const EditScreen = ({ route, navigation }) => {
                 <Text style={styles.headerTitle}>Edit Karya</Text>
                 <View style={{ width: 24 }} />
             </View>
+
             <KeyboardAvoidingView 
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 style={{ flex: 1 }}
                 keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
             >
-            <ScrollView 
-                contentContainerStyle={styles.scrollContent} 
-                style={[styles.container, { backgroundColor: theme.background }]}
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={true}
-            >
-                {}
-                <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>📝 JUDUL KARYA</Text>
-                <TextInput 
-                    style={[inputStyle, styles.titleInput, {color: theme.text}]} 
-                    placeholder="Contoh: Laskar Pelangi" 
-                    value={title} 
-                    onChangeText={(text) => {
-                        const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
-                        if (wordCount <= 20 || text.length < title.length) {
-                            setTitle(text);
-                        } else {
-                            Alert.alert("Batas Judul", "Judul maksimal 20 kata!");
-                        }
-                    }}
-                    placeholderTextColor={isDark ? COLORS.light : '#999'}
-                />
-                <Text style={[styles.wordCounter, { color: theme.text }]}>
-                    {title.trim().split(/\s+/).filter(Boolean).length}/20 kata
-                </Text>
-                {}
-                <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>🖼️ GAMBAR SAMPUL (Opsional)</Text>
-                <TouchableOpacity 
-                    style={[styles.imagePickerButton, { 
-                        borderColor: COLORS.primary,
-                        backgroundColor: isDark ? COLORS.dark : COLORS.white 
-                    }]}
-                    onPress={pickImage}
+                <ScrollView 
+                    contentContainerStyle={styles.scrollContent} 
+                    style={[styles.container, { backgroundColor: theme.background }]}
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={true}
                 >
-                    {coverImage ? (
-                        <>
-                            <Image source={{ uri: coverImage }} style={styles.coverPreview} />
-                            <TouchableOpacity 
-                                style={styles.removeImageButton}
-                                onPress={(e) => {
-                                    e.stopPropagation();
-                                    setCoverImage(null);
-                                }}
-                            >
-                                <Ionicons name="close-circle" size={32} color="#FF3B30" />
-                            </TouchableOpacity>
-                        </>
-                    ) : (
-                        <View style={styles.imagePickerPlaceholder}>
-                            <Ionicons name="image-outline" size={40} color={COLORS.primary} />
-                            <Text style={[styles.imagePickerText, { color: theme.text }]}>
-                                Tap untuk pilih gambar sampul
-                            </Text>
-                        </View>
-                    )}
-                </TouchableOpacity>
-                {}
-                <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>📚 JENIS KARYA SASTRA</Text>
-                <View style={[styles.pickerContainer, { 
-                    borderColor: COLORS.primary,
-                    backgroundColor: isDark ? COLORS.dark : COLORS.white 
-                }]}>
-                    <Picker
-                        selectedValue={category}
-                        onValueChange={(itemValue) => setCategory(itemValue)}
-                        style={[styles.picker, pickerStyle]}
-                        dropdownIconColor={theme.text}
-                    >
-                        {CATEGORIES.map(cat => (
-                            <Picker.Item key={cat} label={cat} value={cat} />
-                        ))}
-                    </Picker>
-                </View>
-                {}
-                <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>✍️ ISI KARYA (Editor Teks)</Text>
-                <RichToolbar
-                    editor={richText}
-                    actions={[
-                        actions.setBold,
-                        actions.setItalic,
-                        actions.setUnderline,
-                        actions.insertBulletsList,
-                        actions.insertOrderedList,
-                        actions.alignLeft,
-                        actions.alignCenter,
-                        actions.alignRight,
-                        actions.undo,
-                        actions.redo,
-                    ]}
-                    iconTint={isDark ? COLORS.light : COLORS.dark}
-                    selectedIconTint={COLORS.primary}
-                    style={[styles.richToolbar, { 
-                        backgroundColor: isDark ? COLORS.dark : COLORS.white,
-                        borderColor: COLORS.primary
-                    }]}
-                />
-                <RichEditor
-                    ref={richText}
-                    onChange={(html) => {
-                        console.log("📝 RichEditor onChange triggered, length:", html?.length || 0);
-                        const words = countWordsFromHTML(html);
-                        if (words <= 5000) {
-                            setContent(html);
-                            setWordCount(words);
-                        } else {
-                            Alert.alert("Batas Konten", "Konten maksimal 5000 kata!");
-                        }
-                    }}
-                    placeholder="Mulai menulis karya Anda di sini..."
-                    style={[styles.richEditor, { 
-                        backgroundColor: isDark ? COLORS.dark : COLORS.white,
-                        borderColor: COLORS.primary
-                    }]}
-                    initialContentHTML={content}
-                    editorStyle={{
-                        backgroundColor: isDark ? COLORS.dark : COLORS.white,
-                        color: theme.text,
-                        placeholderColor: isDark ? COLORS.light : '#999',
-                        contentCSSText: `
-                            font-size: 16px; 
-                            line-height: 1.8; 
-                            padding: 15px;
-                            color: ${theme.text};
-                            font-family: system-ui;
-                        `
-                    }}
-                />
-                {}
-                <Text style={[styles.wordCounter, { color: wordCount > 5000 ? 'red' : theme.text }]}>
-                    {wordCount}/5000 kata
-                </Text>
-                {}
-                <View style={styles.buttonContainer}>
+                    {/* Input Judul */}
+                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>📝 JUDUL KARYA</Text>
+                    <TextInput 
+                        style={[inputStyle, styles.titleInput, {color: theme.text}]} 
+                        placeholder="Contoh: Laskar Pelangi" 
+                        value={title} 
+                        onChangeText={(text) => {
+                            const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
+                            if (wordCount <= 20 || text.length < title.length) {
+                                setTitle(text);
+                            } else {
+                                Alert.alert("Batas Judul", "Judul maksimal 20 kata!");
+                            }
+                        }}
+                        placeholderTextColor={isDark ? COLORS.light : '#999'}
+                    />
+                    <Text style={[styles.wordCounter, { color: theme.text }]}>
+                        {title.trim().split(/\s+/).filter(Boolean).length}/20 kata
+                    </Text>
+
+                    {/* Upload Gambar Sampul */}
+                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>🖼️ GAMBAR SAMPUL (Opsional)</Text>
                     <TouchableOpacity 
-                        style={[styles.button, styles.updateButton, loading && styles.buttonDisabled]} 
-                        onPress={() => handleUpdate()}
-                        disabled={loading}
+                        style={[styles.imagePickerButton, { 
+                            borderColor: COLORS.primary,
+                            backgroundColor: isDark ? COLORS.dark : COLORS.white 
+                        }]}
+                        onPress={pickImage}
                     >
-                        {loading ? (
-                            <ActivityIndicator color={COLORS.white} />
+                        {coverImage ? (
+                            <>
+                                <Image source={{ uri: coverImage }} style={styles.coverPreview} />
+                                <TouchableOpacity 
+                                    style={styles.removeImageButton}
+                                    onPress={(e) => {
+                                        e.stopPropagation();
+                                        setCoverImage(null);
+                                    }}
+                                >
+                                    <Ionicons name="close-circle" size={32} color="#FF3B30" />
+                                </TouchableOpacity>
+                            </>
                         ) : (
-                            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                                <Ionicons name="save" size={20} color={COLORS.white} />
-                                <Text style={styles.buttonText}>  Simpan Perubahan</Text>
+                            <View style={styles.imagePickerPlaceholder}>
+                                <Ionicons name="image-outline" size={40} color={COLORS.primary} />
+                                <Text style={[styles.imagePickerText, { color: theme.text }]}>
+                                    Tap untuk pilih gambar sampul
+                                </Text>
                             </View>
                         )}
                     </TouchableOpacity>
-                    {initialContent.status === 'draft' && (
+
+                    {/* Pilih Kategori */}
+                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>📚 JENIS KARYA SASTRA</Text>
+                    <View style={[styles.pickerContainer, { 
+                        borderColor: COLORS.primary,
+                        backgroundColor: isDark ? COLORS.dark : COLORS.white 
+                    }]}>
+                        <Picker
+                            selectedValue={category}
+                            onValueChange={(itemValue) => setCategory(itemValue)}
+                            style={[styles.picker, pickerStyle]}
+                            dropdownIconColor={theme.text}
+                        >
+                            {CATEGORIES.map(cat => (
+                                <Picker.Item key={cat} label={cat} value={cat} />
+                            ))}
+                        </Picker>
+                    </View>
+
+                    {/* Rich Text Editor untuk Konten */}
+                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>✍️ ISI KARYA (Editor Teks)</Text>
+                    
+                    {/* Toolbar untuk formatting */}
+                    <RichToolbar
+                        editor={richText}
+                        actions={[
+                            actions.setBold,
+                            actions.setItalic,
+                            actions.setUnderline,
+                            actions.insertBulletsList,
+                            actions.insertOrderedList,
+                            actions.alignLeft,
+                            actions.alignCenter,
+                            actions.alignRight,
+                            actions.undo,
+                            actions.redo,
+                        ]}
+                        iconTint={isDark ? COLORS.light : COLORS.dark}
+                        selectedIconTint={COLORS.primary}
+                        style={[styles.richToolbar, { 
+                            backgroundColor: isDark ? COLORS.dark : COLORS.white,
+                            borderColor: COLORS.primary
+                        }]}
+                    />
+
+                    {/* Editor konten */}
+                    <RichEditor
+                        ref={richText}
+                        onChange={(html) => {
+                            console.log("📝 RichEditor onChange triggered, length:", html?.length || 0);
+                            // Hitung jumlah kata dari HTML
+                            const words = countWordsFromHTML(html);
+                            if (words <= 5000) {
+                                setContent(html);
+                                setWordCount(words);
+                            } else {
+                                Alert.alert("Batas Konten", "Konten maksimal 5000 kata!");
+                            }
+                        }}
+                        placeholder="Mulai menulis karya Anda di sini..."
+                        style={[styles.richEditor, { 
+                            backgroundColor: isDark ? COLORS.dark : COLORS.white,
+                            borderColor: COLORS.primary
+                        }]}
+                        initialContentHTML={content}
+                        editorStyle={{
+                            backgroundColor: isDark ? COLORS.dark : COLORS.white,
+                            color: theme.text,
+                            placeholderColor: isDark ? COLORS.light : '#999',
+                            contentCSSText: `
+                                font-size: 16px; 
+                                line-height: 1.8; 
+                                padding: 15px;
+                                color: ${theme.text};
+                                font-family: system-ui;
+                            `
+                        }}
+                    />
+
+                    {/* Counter kata */}
+                    <Text style={[styles.wordCounter, { color: wordCount > 5000 ? 'red' : theme.text }]}>
+                        {wordCount}/5000 kata
+                    </Text>
+
+                    {/* Tombol Aksi */}
+                    <View style={styles.buttonContainer}>
+                        {/* Tombol Simpan */}
                         <TouchableOpacity 
-                            style={[styles.button, styles.publishButton]} 
-                            onPress={handlePublish}
+                            style={[styles.button, styles.updateButton, loading && styles.buttonDisabled]} 
+                            onPress={() => handleUpdate()}
                             disabled={loading}
                         >
-                            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                                <Ionicons name="cloud-upload" size={20} color={COLORS.white} />
-                                <Text style={styles.buttonText}>  Simpan & Publikasikan</Text>
-                            </View>
+                            {loading ? (
+                                <ActivityIndicator color={COLORS.white} />
+                            ) : (
+                                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                    <Ionicons name="save" size={20} color={COLORS.white} />
+                                    <Text style={styles.buttonText}>  Simpan Perubahan</Text>
+                                </View>
+                            )}
                         </TouchableOpacity>
-                    )}
-                    {initialContent.status === 'archived' && (
-                        <TouchableOpacity 
-                            style={[styles.button, styles.publishButton]} 
-                            onPress={handlePublish}
-                            disabled={loading}
-                        >
-                            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                                <Ionicons name="cloud-upload" size={20} color={COLORS.white} />
-                                <Text style={styles.buttonText}>  Pulihkan & Publikasikan</Text>
-                            </View>
-                        </TouchableOpacity>
-                    )}
-                </View>
-            </ScrollView>
+
+                        {/* Tombol Publikasikan (hanya untuk draft) */}
+                        {initialContent.status === 'draft' && (
+                            <TouchableOpacity 
+                                style={[styles.button, styles.publishButton]} 
+                                onPress={handlePublish}
+                                disabled={loading}
+                            >
+                                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                    <Ionicons name="cloud-upload" size={20} color={COLORS.white} />
+                                    <Text style={styles.buttonText}>  Simpan & Publikasikan</Text>
+                                </View>
+                            </TouchableOpacity>
+                        )}
+
+                        {/* Tombol Pulihkan & Publikasikan (untuk archived) */}
+                        {initialContent.status === 'archived' && (
+                            <TouchableOpacity 
+                                style={[styles.button, styles.publishButton]} 
+                                onPress={handlePublish}
+                                disabled={loading}
+                            >
+                                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                    <Ionicons name="cloud-upload" size={20} color={COLORS.white} />
+                                    <Text style={styles.buttonText}>  Pulihkan & Publikasikan</Text>
+                                </View>
+                            </TouchableOpacity>
+                        )}
+                    </View>
+                </ScrollView>
             </KeyboardAvoidingView>
         </View>
     );

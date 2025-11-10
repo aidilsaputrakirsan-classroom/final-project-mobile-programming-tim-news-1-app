@@ -6,6 +6,8 @@ import { useTheme } from '../../context/ThemeContext';
 import { fetchAuthorContent, deleteContent, updateContent } from '../../services/dataService'; 
 import { supabase } from '../../services/supabase';
 import SearchWithHistory from '../../components/SearchWithHistory';
+
+// Daftar kategori karya sastra
 const CATEGORIES = [
     { name: 'Semua', color: '#FFF0F5' }, 
     { name: 'Novel', color: '#FFE4E1' }, 
@@ -16,13 +18,18 @@ const CATEGORIES = [
     { name: 'Syair', color: '#FFF9E6' }, 
     { name: 'Umum', color: '#F5F0FF' }, 
 ];
+
 const CreativeScreen = ({ navigation }) => {
     const { theme, COLORS } = useTheme(); 
     const isDark = theme.background === COLORS.darkest;
+
+    // Fungsi untuk mendapatkan warna kategori
     const getCategoryColor = (category) => {
         const cat = CATEGORIES.find(c => c.name === category);
         return cat ? cat.color : '#FFB6C1';
     };
+
+    // State untuk menyimpan data karya
     const [allWorks, setAllWorks] = useState([]); 
     const [publishedWorks, setPublishedWorks] = useState([]); 
     const [draftWorks, setDraftWorks] = useState([]); 
@@ -31,12 +38,15 @@ const CreativeScreen = ({ navigation }) => {
     const [searchQueryPublished, setSearchQueryPublished] = useState(''); 
     const [searchQueryDraft, setSearchQueryDraft] = useState(''); 
     const [loading, setLoading] = useState(true);
+
+    // Ambil data karya dari database saat pertama kali dibuka
     useEffect(() => {
         const loadContent = async () => {
             setLoading(true);
             try {
                 const { data: { session } } = await supabase.auth.getSession();
                 const author_id = session?.user?.id;
+                
                 if (author_id) {
                     const content = await fetchAuthorContent(author_id);
                     setAllWorks(content);
@@ -47,33 +57,47 @@ const CreativeScreen = ({ navigation }) => {
                 setLoading(false);
             }
         };
+
         loadContent();
+        
+        // Refresh data setiap kali screen ini dibuka
         const unsubscribe = navigation.addListener('focus', loadContent);
         return unsubscribe;
     }, [navigation]);
+
+    // Filter karya berdasarkan kategori dan pencarian
     useEffect(() => {
         let published = allWorks.filter(work => work.status === 'published');
         let drafts = allWorks.filter(work => work.status === 'draft');
         let archived = allWorks.filter(work => work.status === 'archived');
+
+        // Filter berdasarkan kategori yang dipilih
         if (selectedCategory !== 'Semua') {
             published = published.filter(work => work.category === selectedCategory);
             drafts = drafts.filter(work => work.category === selectedCategory);
             archived = archived.filter(work => work.category === selectedCategory);
         }
+
+        // Filter berdasarkan pencarian (karya rilis)
         if (searchQueryPublished.trim()) {
             published = published.filter(work => 
                 work.title.toLowerCase().includes(searchQueryPublished.toLowerCase())
             );
         }
+
+        // Filter berdasarkan pencarian (rancangan)
         if (searchQueryDraft.trim()) {
             drafts = drafts.filter(work => 
                 work.title.toLowerCase().includes(searchQueryDraft.toLowerCase())
             );
         }
+
         setPublishedWorks(published);
         setDraftWorks(drafts);
         setArchivedWorks(archived);
     }, [selectedCategory, allWorks, searchQueryPublished, searchQueryDraft]); 
+
+    // Fungsi untuk hapus karya
     const handleDelete = async (item) => {
         Alert.alert(
             "Konfirmasi Hapus",
@@ -87,6 +111,8 @@ const CreativeScreen = ({ navigation }) => {
                         try {
                             await deleteContent(item.id_content);
                             Alert.alert("Berhasil", "Karya berhasil dihapus!");
+                            
+                            // Refresh data setelah hapus
                             const { data: { session } } = await supabase.auth.getSession();
                             const content = await fetchAuthorContent(session?.user?.id);
                             setAllWorks(content);
@@ -98,6 +124,8 @@ const CreativeScreen = ({ navigation }) => {
             ]
         );
     };
+
+    // Fungsi untuk arsipkan karya
     const handleArchive = async (item) => {
         Alert.alert(
             "Arsipkan Karya",
@@ -110,6 +138,8 @@ const CreativeScreen = ({ navigation }) => {
                         try {
                             await updateContent(item.id_content, { status: 'archived' });
                             Alert.alert("Berhasil", "Karya berhasil diarsipkan!");
+                            
+                            // Refresh data setelah arsip
                             const { data: { session } } = await supabase.auth.getSession();
                             const content = await fetchAuthorContent(session?.user?.id);
                             setAllWorks(content);
@@ -121,12 +151,18 @@ const CreativeScreen = ({ navigation }) => {
             ]
         );
     };
+
+    // Fungsi untuk edit karya
     const handleEdit = (item) => {
         navigation.navigate('EditScreen', { content: item });
     };
+
+    // Fungsi untuk lihat detail karya
     const handleView = (item) => {
         navigation.navigate('ContentDetailScreen', { content: item });
     };
+
+    // Tampilan kartu untuk karya yang sudah rilis
     const renderPublishedCard = ({ item }) => {
         return (
             <TouchableOpacity 
@@ -136,7 +172,7 @@ const CreativeScreen = ({ navigation }) => {
                 onPress={() => handleView(item)}
                 activeOpacity={0.7}
             >
-                {}
+                {/* Gambar cover */}
                 {item.cover_image ? (
                     <Image source={{ uri: item.cover_image }} style={styles.publishedCover} />
                 ) : (
@@ -144,31 +180,53 @@ const CreativeScreen = ({ navigation }) => {
                         <Ionicons name="book-outline" size={40} color="#ccc" />
                     </View>
                 )}
-                {}
+
+                {/* Info karya */}
                 <View style={[styles.publishedInfo, { 
                     backgroundColor: isDark ? COLORS.dark : '#FFFFFF'
                 }]}>
                     <Text style={[styles.publishedTitle, { color: isDark ? theme.text : '#333' }]} numberOfLines={2}>
                         {item.title}
                     </Text>
+                    
+                    {/* Nama pena dengan foto profil */}
                     {item.pen_name && (
-                        <Text style={[styles.publishedAuthor, { color: isDark ? theme.accent : '#555' }]} numberOfLines={1}>
-                            ✍️ {item.pen_name}
-                        </Text>
+                        <View style={styles.authorInfoRow}>
+                            {item.author_profile_image ? (
+                                <Image 
+                                    source={{ uri: item.author_profile_image }} 
+                                    style={styles.authorProfileImage} 
+                                />
+                            ) : (
+                                <View style={styles.authorProfilePlaceholder}>
+                                    <Ionicons name="person" size={12} color="#999" />
+                                </View>
+                            )}
+                            <Text style={[styles.publishedAuthor, { color: isDark ? theme.accent : '#555' }]} numberOfLines={1}>
+                                {item.pen_name}
+                            </Text>
+                        </View>
                     )}
-                    {}
+
+                    {/* Badge kategori */}
                     <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(item.category) }]}>
                         <Text style={[styles.categoryBadgeText, { color: '#333' }]}>
                             {item.category}
                         </Text>
                     </View>
-                    {}
+
+                    {/* Tanggal rilis */}
                     {item.created_at && (
                         <Text style={[styles.publishedDate, { color: isDark ? theme.accent : '#999' }]}>
-                            📅 {new Date(item.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            📅 {new Date(item.created_at).toLocaleDateString('id-ID', { 
+                                day: 'numeric', 
+                                month: 'short', 
+                                year: 'numeric' 
+                            })}
                         </Text>
                     )}
-                    {}
+
+                    {/* Statistik like dan save */}
                     <View style={styles.publishedStats}>
                         <View style={styles.statItem}>
                             <Ionicons name="heart" size={14} color={COLORS.primary} />
@@ -184,7 +242,8 @@ const CreativeScreen = ({ navigation }) => {
                         </View>
                     </View>
                 </View>
-                {}
+
+                {/* Tombol aksi */}
                 <View style={styles.publishedActions}>
                     <TouchableOpacity 
                         onPress={() => handleView(item)}
@@ -208,6 +267,8 @@ const CreativeScreen = ({ navigation }) => {
             </TouchableOpacity>
         );
     };
+
+    // Tampilan item untuk rancangan
     const renderDraftItem = ({ item }) => {
         return (
             <TouchableOpacity 
@@ -219,7 +280,7 @@ const CreativeScreen = ({ navigation }) => {
                 onPress={() => handleEdit(item)}
                 activeOpacity={0.7}
             >
-                {}
+                {/* Thumbnail */}
                 <View>
                     {item.cover_image ? (
                         <Image source={{ uri: item.cover_image }} style={styles.thumbnail} />
@@ -229,30 +290,52 @@ const CreativeScreen = ({ navigation }) => {
                         </View>
                     )}
                 </View>
-                {}
+
+                {/* Info rancangan */}
                 <View style={{ flex: 1, marginLeft: 12 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 5 }}>
-                        <Text style={[styles.workTitle, { color: isDark ? theme.text : '#333', flex: 1 }]} numberOfLines={2}>
-                            {item.title}
-                        </Text>
-                        {}
-                    </View>
-                    {item.pen_name && (
-                        <Text style={[styles.workAuthor, { color: isDark ? theme.accent : '#555' }]} numberOfLines={1}>
-                            ✍️ {item.pen_name}
-                        </Text>
-                    )}
-                    <Text style={[styles.workStatus, { color: isDark ? theme.accent : '#666' }]}>
-                        📚 {item.category}
+                    <Text style={[styles.workTitle, { color: isDark ? theme.text : '#333', marginBottom: 8 }]} numberOfLines={2}>
+                        {item.title}
                     </Text>
-                    {}
+                    
+                    {/* Nama pena dengan foto profil */}
+                    {item.pen_name && (
+                        <View style={styles.authorInfoRow}>
+                            {item.author_profile_image ? (
+                                <Image 
+                                    source={{ uri: item.author_profile_image }} 
+                                    style={styles.authorProfileImage} 
+                                />
+                            ) : (
+                                <View style={styles.authorProfilePlaceholder}>
+                                    <Ionicons name="person" size={12} color="#999" />
+                                </View>
+                            )}
+                            <Text style={[styles.workAuthor, { color: isDark ? theme.accent : '#555' }]} numberOfLines={1}>
+                                {item.pen_name}
+                            </Text>
+                        </View>
+                    )}
+                    
+                    {/* Badge kategori */}
+                    <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(item.category) }]}>
+                        <Text style={[styles.categoryBadgeText, { color: '#333' }]}>
+                            {item.category}
+                        </Text>
+                    </View>
+
+                    {/* Tanggal terakhir edit */}
                     {item.updated_at && (
                         <Text style={[styles.draftDate, { color: isDark ? theme.accent : '#999' }]}>
-                            ✏️ Terakhir diedit: {new Date(item.updated_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            ✏️ Terakhir diedit: {new Date(item.updated_at).toLocaleDateString('id-ID', { 
+                                day: 'numeric', 
+                                month: 'short', 
+                                year: 'numeric' 
+                            })}
                         </Text>
                     )}
                 </View>
-                {}
+
+                {/* Tombol aksi */}
                 <View style={styles.actionButtons}>
                     <TouchableOpacity 
                         onPress={() => handleEdit(item)}
@@ -272,14 +355,20 @@ const CreativeScreen = ({ navigation }) => {
             </TouchableOpacity>
         );
     };
-    const pickerStyle = isDark ? { color: COLORS.light, backgroundColor: COLORS.dark } : { color: COLORS.darkest, backgroundColor: COLORS.white };
+
+    const pickerStyle = isDark ? 
+        { color: COLORS.light, backgroundColor: COLORS.dark } : 
+        { color: COLORS.darkest, backgroundColor: COLORS.white };
+
     return (
         <View style={[styles.container, { backgroundColor: theme.background }]}>
-            {}
+            
+            {/* Header dengan tombol arsip */}
             <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
                 <View style={{ width: 28 }} />
                 <Text style={styles.headerTitle}>Karya Saya</Text>
-                {}
+                
+                {/* Tombol ke halaman arsip */}
                 <TouchableOpacity 
                     onPress={() => navigation.navigate('ArchiveScreen')}
                     style={styles.headerIconButton}
@@ -292,7 +381,8 @@ const CreativeScreen = ({ navigation }) => {
                     )}
                 </TouchableOpacity>
             </View>
-            {}
+
+            {/* Filter kategori */}
             <View style={styles.filterContainer}>
                 <Text style={[styles.filterLabel, {color: theme.text}]}>Filter Kategori:</Text>
                 <ScrollView 
@@ -306,7 +396,9 @@ const CreativeScreen = ({ navigation }) => {
                             style={[
                                 styles.chip,
                                 {
-                                    backgroundColor: selectedCategory === cat.name ? cat.color : (isDark ? COLORS.dark : '#F5F5F5'),
+                                    backgroundColor: selectedCategory === cat.name ? 
+                                        cat.color : 
+                                        (isDark ? COLORS.dark : '#F5F5F5'),
                                     borderColor: cat.color,
                                 }
                             ]}
@@ -325,6 +417,8 @@ const CreativeScreen = ({ navigation }) => {
                     ))}
                 </ScrollView>
             </View>
+
+            {/* Loading atau konten */}
             {loading ? (
                 <ActivityIndicator size="large" color={theme.accent} style={{ marginTop: 50 }} />
             ) : (
@@ -333,8 +427,11 @@ const CreativeScreen = ({ navigation }) => {
                     contentContainerStyle={styles.scrollContent}
                     showsVerticalScrollIndicator={true}
                 >
-                    {}
-                    <Text style={[styles.sectionLabel, { color: theme.text, marginTop: 5 }]}>Cari Karya Rilis</Text>
+                    
+                    {/* Pencarian karya rilis */}
+                    <Text style={[styles.sectionLabel, { color: theme.text, marginTop: 5 }]}>
+                        Cari Karya Rilis
+                    </Text>
                     <SearchWithHistory
                         placeholder="Cari judul karya rilis..."
                         value={searchQueryPublished}
@@ -342,17 +439,20 @@ const CreativeScreen = ({ navigation }) => {
                         storageKey="@creative_published_search_history"
                         isDark={isDark}
                     />
-                    {}
+
+                    {/* Section karya rilis */}
                     <View style={styles.sectionContainer}>
                         <View style={styles.sectionHeaderCentered}>
                             <Text style={[styles.sectionTitleCentered, { color: theme.text }]}>
                                 Karya Rilis
                             </Text>
-                            {}
+                            
+                            {/* Jumlah karya rilis */}
                             <View style={[styles.countBubble, { backgroundColor: COLORS.primary }]}>
                                 <Text style={styles.countBubbleText}>{publishedWorks.length}</Text>
                             </View>
                         </View>
+                        
                         {publishedWorks.length > 0 ? (
                             <FlatList
                                 data={publishedWorks}
@@ -364,12 +464,17 @@ const CreativeScreen = ({ navigation }) => {
                             />
                         ) : (
                             <Text style={[styles.emptyText, { color: theme.text }]}>
-                                {searchQueryPublished ? 'Tidak ada karya yang sesuai pencarian.' : 'Belum ada karya yang dirilis.'}
+                                {searchQueryPublished ? 
+                                    'Tidak ada karya yang sesuai pencarian.' : 
+                                    'Belum ada karya yang dirilis.'}
                             </Text>
                         )}
                     </View>
-                    {}
-                    <Text style={[styles.sectionLabel, { color: theme.text, marginTop: 10 }]}>Cari Rancangan</Text>
+
+                    {/* Pencarian rancangan */}
+                    <Text style={[styles.sectionLabel, { color: theme.text, marginTop: 10 }]}>
+                        Cari Rancangan
+                    </Text>
                     <SearchWithHistory
                         placeholder="Cari judul rancangan..."
                         value={searchQueryDraft}
@@ -377,17 +482,20 @@ const CreativeScreen = ({ navigation }) => {
                         storageKey="@creative_draft_search_history"
                         isDark={isDark}
                     />
-                    {}
+
+                    {/* Section rancangan */}
                     <View style={styles.sectionContainer}>
                         <View style={styles.sectionHeaderCentered}>
                             <Text style={[styles.sectionTitleCentered, { color: theme.text }]}>
                                 Rancangan
                             </Text>
-                            {}
+                            
+                            {/* Jumlah rancangan */}
                             <View style={[styles.countBubble, { backgroundColor: '#FFA500' }]}>
                                 <Text style={styles.countBubbleText}>{draftWorks.length}</Text>
                             </View>
                         </View>
+                        
                         {draftWorks.length > 0 ? (
                             draftWorks.map((item, index) => (
                                 <View key={item.id_content || index}>
@@ -396,16 +504,23 @@ const CreativeScreen = ({ navigation }) => {
                             ))
                         ) : (
                             <Text style={[styles.emptyText, { color: theme.text }]}>
-                                {searchQueryDraft ? 'Tidak ada rancangan yang sesuai pencarian.' : 'Tidak ada rancangan.'}
+                                {searchQueryDraft ? 
+                                    'Tidak ada rancangan yang sesuai pencarian.' : 
+                                    'Tidak ada rancangan.'}
                             </Text>
                         )}
                     </View>
-                    {}
+
+                    {/* Spacing bawah */}
                     <View style={{ height: 80 }} />
                 </ScrollView>
             )}
-            {}
-            <TouchableOpacity style={styles.fab} onPress={() => navigation.navigate('WritingScreen')}>
+
+            {/* Tombol floating untuk tulis karya baru */}
+            <TouchableOpacity 
+                style={styles.fab} 
+                onPress={() => navigation.navigate('WritingScreen')}
+            >
                 <Ionicons name="add" size={30} color={COLORS.white} />
             </TouchableOpacity>
         </View>
@@ -483,6 +598,7 @@ const styles = StyleSheet.create({
     },
     filterContainer: { 
         width: '100%', 
+        marginTop: 20,
         marginBottom: 15,
         paddingHorizontal: 20, 
     },
@@ -646,6 +762,26 @@ const styles = StyleSheet.create({
         fontSize: 11,
         marginBottom: 3,
         fontStyle: 'italic',
+    },
+    authorInfoRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 6,
+        gap: 6,
+    },
+    authorProfileImage: {
+        width: 20,
+        height: 20,
+        borderRadius: 10,
+        backgroundColor: '#f0f0f0',
+    },
+    authorProfilePlaceholder: {
+        width: 20,
+        height: 20,
+        borderRadius: 10,
+        backgroundColor: '#e0e0e0',
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     publishedCategory: {
         fontSize: 12,

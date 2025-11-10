@@ -5,22 +5,28 @@ import HomeAuthorScreen from '../screens/author/HomeAuthorScreen';
 import CreativeScreen from '../screens/author/CreativeScreen';   
 import ProfileScreen from '../screens/author/ProfileScreen'; 
 import SettingScreen from '../screens/author/SettingScreen'; 
+
 const colors = {
     primary: '#A53860', 
     dark: '#670D2F',
     light: '#EF88AD',
     darkest: '#3A0519',
 };
+
 export type AuthorTabParamList = {
   Beranda: undefined;
   Karya: undefined;
   Akun: undefined;
   Pengaturan: undefined;
 };
+
 const Tab = createBottomTabNavigator<AuthorTabParamList>();
 const AuthorTabNavigator: React.FC = () => {
   return (
+
+    // @ts-ignore
     <Tab.Navigator
+      id={undefined}
       initialRouteName="Beranda"
       screenOptions={({ route }) => ({
         tabBarIcon: ({ focused, color, size }) => {
@@ -50,4 +56,5 @@ const AuthorTabNavigator: React.FC = () => {
     </Tab.Navigator>
   );
 };
+
 export default AuthorTabNavigator;

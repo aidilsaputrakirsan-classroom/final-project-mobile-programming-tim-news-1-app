@@ -1,8 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, ActivityIndicator, Share } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, ActivityIndicator, Share, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { WebView } from 'react-native-webview';
+import { supabase } from '../../services/supabase';
+import { checkUserLikedContent, likeContent, unlikeContent, checkUserSavedContent, saveContent, unsaveContent} from '../../services/dataService';
+
+
+// Daftar kategori dengan warna masing-masing
 const CATEGORIES = [
     { name: 'Novel', color: '#FFE4E1' }, 
     { name: 'Cerpen', color: '#E6F3FF' }, 
@@ -12,21 +17,61 @@ const CATEGORIES = [
     { name: 'Syair', color: '#FFF9E6' }, 
     { name: 'Umum', color: '#F5F0FF' }, 
 ];
+
+
 const ContentDetailScreen = ({ route, navigation }) => {
-    const { content } = route.params; 
+    const { content } = route.params;  // Data konten dari screen sebelumnya
     const { theme, COLORS } = useTheme();
     const isDark = theme.background === COLORS.darkest;
+    
+    // State untuk like dan save (status tombol)
     const [isLiked, setIsLiked] = useState(false);
     const [isSaved, setIsSaved] = useState(false);
+    
+    // State untuk counter realtime (angka yang tampil)
+    const [likesCount, setLikesCount] = useState(content.likes_count || 0);
+    const [savesCount, setSavesCount] = useState(content.saves_count || 0);
+
+   // HOOK: Load status like dan save saat pertama buka
+    useEffect(() => {
+        const loadLikeSaveStatus = async () => {
+            try {
+                // Ambil user yang sedang login
+                const { data: { user } } = await supabase.auth.getUser();
+                if (!user) return;
+
+                // Cek apakah user sudah like/save content ini
+                const [liked, saved] = await Promise.all([
+                    checkUserLikedContent(content.id_content, user.id),
+                    checkUserSavedContent(content.id_content, user.id)
+                ]);
+
+                // Update state tombol
+                setIsLiked(liked);
+                setIsSaved(saved);
+            } catch (error) {
+                console.error('Error loading like/save status:', error);
+            }
+        };
+
+        loadLikeSaveStatus();
+    }, [content.id_content]);
+
+    // FUNGSI: Ambil warna kategori
     const getCategoryColor = (category) => {
         const cat = CATEGORIES.find(c => c.name === category);
         return cat ? cat.color : '#FFB6C1';
     };
+
+    // FUNGSI: Format tanggal jadi format Indonesia
     const formatDate = (dateString) => {
         if (!dateString) return 'N/A';
+
         try {
             const date = new Date(dateString);
             if (isNaN(date.getTime())) return 'N/A';
+
+            // Format tanggal Indonesia
             return date.toLocaleDateString('id-ID', {
                 day: 'numeric',
                 month: 'long',
@@ -36,6 +81,8 @@ const ContentDetailScreen = ({ route, navigation }) => {
             return 'N/A';
         }
     };
+
+    // HANDLER: Share konten
     const handleShare = async () => {
         try {
             await Share.share({
@@ -46,9 +93,65 @@ const ContentDetailScreen = ({ route, navigation }) => {
             console.error('Share error:', error);
         }
     };
+
+    // HANDLER: Like konten (dengan update realtime)
+    const handleLike = async () => {
+        try {
+            // Ambil user yang sedang login
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) {
+                Alert.alert('Error', 'Anda harus login terlebih dahulu');
+                return;
+            }
+
+            if (isLiked) {
+                // Unlike - kurangi counter dan hapus dari database
+                await unlikeContent(content.id_content, user.id);
+                setLikesCount(prev => prev - 1);
+                setIsLiked(false);
+            } else {
+                // Like - tambah counter dan simpan ke database
+                await likeContent(content.id_content, user.id);
+                setLikesCount(prev => prev + 1);
+                setIsLiked(true);
+            }
+        } catch (error) {
+            console.error('handleLike error:', error);
+            Alert.alert('Error', error.message || 'Gagal menyukai konten');
+        }
+    };
+
+    // HANDLER: Save konten (dengan update realtime)
+    const handleSave = async () => {
+        try {
+            // Ambil user yang sedang login
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) {
+                Alert.alert('Error', 'Anda harus login terlebih dahulu');
+                return;
+            }
+
+            if (isSaved) {
+                // Unsave - kurangi counter dan hapus dari database
+                await unsaveContent(content.id_content, user.id);
+                setSavesCount(prev => prev - 1);
+                setIsSaved(false);
+            } else {
+                // Save - tambah counter dan simpan ke database
+                await saveContent(content.id_content, user.id);
+                setSavesCount(prev => prev + 1);
+                setIsSaved(true);
+            }
+        } catch (error) {
+            console.error('handleSave error:', error);
+            Alert.alert('Error', error.message || 'Gagal menyimpan konten');
+        }
+    };
+
+    // RENDER: Main UI
     return (
         <View style={[styles.container, { backgroundColor: theme.background }]}>
-            {}
+            {/* Header */}
             <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
                 <TouchableOpacity onPress={() => navigation.goBack()}>
                     <Ionicons name="arrow-back" size={24} color="#FFF" />
@@ -58,8 +161,9 @@ const ContentDetailScreen = ({ route, navigation }) => {
                     <Ionicons name="share-outline" size={24} color="#FFF" />
                 </TouchableOpacity>
             </View>
+
             <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-                {}
+                {/* Cover Image */}
                 {content.cover_image ? (
                     <Image 
                         source={{ uri: content.cover_image }} 
@@ -71,56 +175,67 @@ const ContentDetailScreen = ({ route, navigation }) => {
                         <Ionicons name="image-outline" size={80} color={theme.accent} />
                     </View>
                 )}
-                {}
+
+                {/* Judul & Info Penulis */}
                 <View style={styles.titleSection}>
                     <Text style={[styles.title, { color: theme.text }]}>{content.title}</Text>
+                    
+                    {/* Nama Pena dengan Foto Profil */}
                     {content.pen_name && (
-                        <Text style={[styles.author, { color: theme.accent }]}>
-                            oleh {content.pen_name}
-                        </Text>
+                        <View style={styles.authorInfoRow}>
+                            {content.author_profile_image ? (
+                                <Image 
+                                    source={{ uri: content.author_profile_image }} 
+                                    style={styles.authorProfileImage} 
+                                />
+                            ) : (
+                                <View style={styles.authorProfilePlaceholder}>
+                                    <Ionicons name="person" size={16} color="#999" />
+                                </View>
+                            )}
+                            <Text style={[styles.author, { color: theme.accent }]}>
+                                oleh {content.pen_name}
+                            </Text>
+                        </View>
                     )}
-                    {}
+
+                    {/* Badge Kategori */}
                     <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(content.category) }]}>
                         <Text style={[styles.categoryBadgeText, { color: '#333' }]}>{content.category}</Text>
                     </View>
                 </View>
-                {}
+
+                {/* Statistik Likes & Saves */}
                 <View style={[styles.statsRow, { 
                     backgroundColor: isDark ? COLORS.dark : '#F5F5F5',
                     borderColor: isDark ? COLORS.primary : '#E0E0E0'
                 }]}>
                     <View style={styles.statItem}>
-                        <Ionicons name="eye-outline" size={20} color={COLORS.primary} />
-                        <Text style={[styles.statValue, { color: theme.text }]}>
-                            {content.views_count || 0}
-                        </Text>
-                        <Text style={[styles.statLabel, { color: theme.accent }]}>Views</Text>
-                    </View>
-                    <View style={styles.statDivider} />
-                    <View style={styles.statItem}>
                         <Ionicons name="heart-outline" size={20} color="#FF3B30" />
                         <Text style={[styles.statValue, { color: theme.text }]}>
-                            {content.likes_count || 0}
+                            {likesCount}
                         </Text>
-                        <Text style={[styles.statLabel, { color: theme.accent }]}>Likes</Text>
+                        <Text style={[styles.statLabel, { color: theme.accent }]}>Suka</Text>
                     </View>
                     <View style={styles.statDivider} />
                     <View style={styles.statItem}>
                         <Ionicons name="bookmark-outline" size={20} color="#007AFF" />
                         <Text style={[styles.statValue, { color: theme.text }]}>
-                            {content.saves_count || 0}
+                            {savesCount}
                         </Text>
-                        <Text style={[styles.statLabel, { color: theme.accent }]}>Saves</Text>
+                        <Text style={[styles.statLabel, { color: theme.accent }]}>Simpan</Text>
                     </View>
                 </View>
-                {}
+
+                {/* Tombol Aksi: Like & Save */}
                 <View style={styles.actionRow}>
+                    {/* Tombol Like */}
                     <TouchableOpacity 
                         style={[styles.actionButton, { 
                             backgroundColor: isLiked ? '#FF3B30' : (isDark ? COLORS.dark : '#FFF'),
                             borderColor: '#FF3B30'
                         }]}
-                        onPress={() => setIsLiked(!isLiked)}
+                        onPress={handleLike}
                     >
                         <Ionicons 
                             name={isLiked ? "heart" : "heart-outline"} 
@@ -133,12 +248,14 @@ const ContentDetailScreen = ({ route, navigation }) => {
                             {isLiked ? 'Disukai' : 'Suka'}
                         </Text>
                     </TouchableOpacity>
+
+                    {/* Tombol Save */}
                     <TouchableOpacity 
                         style={[styles.actionButton, { 
                             backgroundColor: isSaved ? '#007AFF' : (isDark ? COLORS.dark : '#FFF'),
                             borderColor: '#007AFF'
                         }]}
-                        onPress={() => setIsSaved(!isSaved)}
+                        onPress={handleSave}
                     >
                         <Ionicons 
                             name={isSaved ? "bookmark" : "bookmark-outline"} 
@@ -152,7 +269,8 @@ const ContentDetailScreen = ({ route, navigation }) => {
                         </Text>
                     </TouchableOpacity>
                 </View>
-                {}
+
+                {/* Metadata: Tanggal Publikasi & Update */}
                 <View style={[styles.metadataSection, { 
                     backgroundColor: isDark ? COLORS.dark : '#F5F5F5' 
                 }]}>
@@ -171,10 +289,12 @@ const ContentDetailScreen = ({ route, navigation }) => {
                         </View>
                     )}
                 </View>
-                {}
+
+                {/* Isi Karya dengan WebView */}
                 <View style={styles.contentSection}>
                     <Text style={[styles.sectionTitle, { color: COLORS.primary }]}>📖 Isi Karya</Text>
-                    {}
+                    
+                    {/* WebView untuk render HTML content */}
                     <View style={[styles.contentWebView, { 
                         backgroundColor: isDark ? COLORS.dark : '#FFF',
                         borderColor: isDark ? COLORS.primary : '#E0E0E0'
@@ -225,6 +345,8 @@ const ContentDetailScreen = ({ route, navigation }) => {
                         />
                     </View>
                 </View>
+
+                {/* Spacing bawah */}
                 <View style={{ height: 30 }} />
             </ScrollView>
         </View>
@@ -279,6 +401,26 @@ const styles = StyleSheet.create({
         fontSize: 16,
         marginBottom: 12,
         fontStyle: 'italic',
+    },
+    authorInfoRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 6,
+        gap: 6,
+    },
+    authorProfileImage: {
+        width: 20,
+        height: 20,
+        borderRadius: 10,
+        backgroundColor: '#f0f0f0',
+    },
+    authorProfilePlaceholder: {
+        width: 20,
+        height: 20,
+        borderRadius: 10,
+        backgroundColor: '#e0e0e0',
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     categoryBadge: {
         alignSelf: 'flex-start',
@@ -369,4 +511,5 @@ const styles = StyleSheet.create({
         minHeight: 500,
     },
 });
+
 export default ContentDetailScreen;

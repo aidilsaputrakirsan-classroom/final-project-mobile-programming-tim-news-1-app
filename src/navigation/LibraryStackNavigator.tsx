@@ -4,16 +4,21 @@ import LibraryReaderScreen from '../screens/reader/LibraryReaderScreen';
 import LibrarySearchScreen from '../screens/reader/LibrarySearchScreen';
 import ContentDetailReaderScreen from '../screens/reader/ContentDetailReaderScreen';
 import ChapterReaderScreen from '../screens/reader/ChapterReaderScreen';
+
 export type LibraryStackParamList = {
   LibraryHome: undefined;
   LibrarySearch: { category: string; genres: string[] };
   ContentDetailReader: { contentId: string };
   ChapterReaderScreen: { contentTitle: string; chapter: any; chapterIndex: number; totalChapters: number };
 };
+
 const Stack = createNativeStackNavigator<LibraryStackParamList>();
 const LibraryStackNavigator: React.FC = () => {
   return (
+
+    // @ts-ignore
     <Stack.Navigator
+      id={undefined}
       initialRouteName="LibraryHome"
       screenOptions={{
         headerShown: false,
@@ -42,4 +47,5 @@ const LibraryStackNavigator: React.FC = () => {
     </Stack.Navigator>
   );
 };
+
 export default LibraryStackNavigator;

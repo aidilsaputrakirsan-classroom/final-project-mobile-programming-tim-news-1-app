@@ -5,22 +5,27 @@ import HomepageReaderScreen from '../screens/reader/HomepageReaderScreen';
 import LibraryStackNavigator from './LibraryStackNavigator';
 import ProfileReaderScreen from '../screens/reader/ProfileReaderScreen';
 import SettingsReaderScreen from '../screens/reader/SettingsReaderScreen';
+
 const colors = {
   primary: '#A53860',
   dark: '#670D2F',
   light: '#EF88AD',
   darkest: '#3A0519',
 };
+
 export type ReaderTabParamList = {
   Homepage: undefined;
   Library: undefined;
   Profile: undefined;
   Settings: undefined;
 };
+
 const Tab = createBottomTabNavigator<ReaderTabParamList>();
 const ReaderTabNavigator: React.FC = () => {
   return (
+    // @ts-ignore
     <Tab.Navigator
+      id={undefined}
       initialRouteName="Homepage"
       screenOptions={({ route }) => ({
         tabBarIcon: ({ focused, color, size }) => {
@@ -50,4 +55,5 @@ const ReaderTabNavigator: React.FC = () => {
     </Tab.Navigator>
   );
 };
+
 export default ReaderTabNavigator;

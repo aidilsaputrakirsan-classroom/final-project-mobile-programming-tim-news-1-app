@@ -50,7 +50,7 @@ const HomeAuthorScreen = ({ navigation }) => {
       console.log('🔄 Fetching news from News API...');
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 8000); 
-      const apiUrl = `https:
+      const apiUrl = `https://newsapi.org/v2/everything?q=sastra+OR+literatur&language=id&sortBy=publishedAt&pageSize=10&apiKey=${NEWS_API_KEY}`;
       console.log('📡 API URL:', apiUrl.replace(NEWS_API_KEY, 'HIDDEN'));
       const response = await fetch(apiUrl, { 
         signal: controller.signal,
@@ -75,7 +75,7 @@ const HomeAuthorScreen = ({ navigation }) => {
       if (data.code) {
         console.warn('⚠️ News API error:', data.code, '-', data.message);
         if (data.code === 'apiKeyInvalid') {
-          console.error('❌ API Key tidak valid! Silakan daftar baru di https:
+          console.error('❌ API Key tidak valid! Silakan daftar baru di https://newsapi.org');
         } else if (data.code === 'rateLimited') {
           console.error('❌ API Limit habis (100 requests/day)! Tunggu 24 jam atau upgrade plan.');
         }
@@ -89,71 +89,71 @@ const HomeAuthorScreen = ({ navigation }) => {
         {
           title: '📚 Tips Menulis Cerita yang Menarik',
           description: 'Pelajari teknik storytelling dari penulis profesional Indonesia. Mulai dari membangun karakter hingga plot twist yang memukau pembaca.',
-          urlToImage: 'https:
-          url: 'https:
+          urlToImage: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?w=400',
+          url: 'https://scripto.app/tips/menulis-cerita',
           source: { name: 'Scripto Writing Tips' }
         },
         {
           title: '🏆 Tren Novel Indonesia 2025',
           description: 'Genre fantasi dan romance masih mendominasi pasar. Simak analisis lengkap tren bacaan favorit pembaca tahun ini.',
-          urlToImage: 'https:
-          url: 'https:
+          urlToImage: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=400',
+          url: 'https://scripto.app/tren/novel-2025',
           source: { name: 'Scripto Trends' }
         },
         {
           title: '✍️ Cara Menerbitkan Buku Sendiri',
           description: 'Panduan lengkap self-publishing untuk penulis pemula. Dari editing, desain cover, hingga distribusi ke toko buku online.',
-          urlToImage: 'https:
-          url: 'https:
+          urlToImage: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400',
+          url: 'https://scripto.app/publishing/self-publish',
           source: { name: 'Scripto Publishing' }
         },
         {
           title: '💡 Cara Mengatasi Writer\'s Block',
           description: 'Teknik jitu untuk mengatasi kebuntuan ide saat menulis. Tips dari penulis bestseller Indonesia.',
-          urlToImage: 'https:
-          url: 'https:
+          urlToImage: 'https://images.unsplash.com/photo-1471107340929-a87cd0f5b5f3?w=400',
+          url: 'https://scripto.app/tips/writers-block',
           source: { name: 'Scripto Productivity' }
         },
         {
           title: '🎨 Pentingnya Desain Cover Buku',
           description: 'Cover adalah kesan pertama pembaca. Pelajari prinsip desain cover yang menarik dan meningkatkan penjualan.',
-          urlToImage: 'https:
-          url: 'https:
+          urlToImage: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400',
+          url: 'https://scripto.app/design/cover-design',
           source: { name: 'Scripto Design' }
         },
         {
           title: '📖 Rekomendasi Bacaan Penulis Pemula',
           description: 'Buku-buku wajib dibaca untuk meningkatkan skill menulis. Dari On Writing karya Stephen King hingga Save The Cat.',
-          urlToImage: 'https:
-          url: 'https:
+          urlToImage: 'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=400',
+          url: 'https://scripto.app/books/recommendations',
           source: { name: 'Scripto Books' }
         },
         {
           title: '🌟 Kisah Sukses Penulis Indie Indonesia',
           description: 'Inspirasi dari penulis indie yang berhasil menjual ribuan eksemplar tanpa penerbit mayor.',
-          urlToImage: 'https:
-          url: 'https:
+          urlToImage: 'https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=400',
+          url: 'https://scripto.app/stories/indie-success',
           source: { name: 'Scripto Stories' }
         },
         {
           title: '📝 Teknik Editing Naskah Sendiri',
           description: 'Cara melakukan self-editing yang efektif sebelum mengirim naskah ke editor profesional.',
-          urlToImage: 'https:
-          url: 'https:
+          urlToImage: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=400',
+          url: 'https://scripto.app/editing/self-edit',
           source: { name: 'Scripto Editing' }
         },
         {
           title: '🚀 Platform Penerbitan Digital Terbaik',
           description: 'Perbandingan platform seperti Gramedia Digital, Google Play Books, dan Amazon Kindle untuk penulis Indonesia.',
-          urlToImage: 'https:
-          url: 'https:
+          urlToImage: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400',
+          url: 'https://scripto.app/platforms/digital-publishing',
           source: { name: 'Scripto Digital' }
         },
         {
           title: '💰 Cara Monetisasi Tulisan Online',
           description: 'Strategi menghasilkan uang dari menulis: blog, Medium, Patreon, dan membership.',
-          urlToImage: 'https:
-          url: 'https:
+          urlToImage: 'https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=400',
+          url: 'https://scripto.app/business/monetization',
           source: { name: 'Scripto Business' }
         }
       ];
@@ -198,7 +198,7 @@ const HomeAuthorScreen = ({ navigation }) => {
       <View key={item.id_promotion} style={[styles.promotionCard, { 
         backgroundColor: isDark ? COLORS.dark : COLORS.white 
       }]}>
-        {}
+
         <View style={styles.cardHeader}>
           <View style={styles.authorInfo}>
             {item.author_profile_image ? (
@@ -215,7 +215,7 @@ const HomeAuthorScreen = ({ navigation }) => {
               <Text style={[styles.authorEmail, { color: theme.accent }]}>
                 {item.category}
               </Text>
-              {}
+
               {item.created_at && (
                 <Text style={[styles.promotionDate, { color: theme.accent }]}>
                   {new Date(item.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -224,7 +224,7 @@ const HomeAuthorScreen = ({ navigation }) => {
             </View>
           </View>
         </View>
-        {}
+
         {item.cover_image && (
           <Image 
             source={{ uri: item.cover_image }} 
@@ -232,7 +232,7 @@ const HomeAuthorScreen = ({ navigation }) => {
             resizeMode="cover"
           />
         )}
-        {}
+
         <View style={styles.cardContent}>
           <Text style={[styles.promotionTitle, { color: theme.text }]} numberOfLines={2}>
             {item.title}
@@ -241,7 +241,7 @@ const HomeAuthorScreen = ({ navigation }) => {
             {item.description.replace(/<[^>]*>/g, '')} {}
           </Text>
         </View>
-        {}
+
         <View style={styles.cardActions}>
           <TouchableOpacity 
             style={styles.actionButton}
@@ -320,9 +320,9 @@ const HomeAuthorScreen = ({ navigation }) => {
   }
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      {}
+
       <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        {}
+
         <TouchableOpacity 
           style={styles.toggleButton}
           onPress={toggleNews}
@@ -333,7 +333,7 @@ const HomeAuthorScreen = ({ navigation }) => {
         <View style={{ width: 28 }} />
       </View>
       <View style={styles.mainContent}>
-        {}
+
         <Animated.View 
           style={[
             styles.sidebar,
@@ -371,7 +371,7 @@ const HomeAuthorScreen = ({ navigation }) => {
             )}
           </ScrollView>
         </Animated.View>
-        {}
+
         <ScrollView 
           style={styles.feed}
           refreshControl={
@@ -394,7 +394,7 @@ const HomeAuthorScreen = ({ navigation }) => {
           )}
         </ScrollView>
       </View>
-      {}
+
       <TouchableOpacity 
         style={styles.fab}
         onPress={() => navigation.navigate('CreatePromotionScreen')}

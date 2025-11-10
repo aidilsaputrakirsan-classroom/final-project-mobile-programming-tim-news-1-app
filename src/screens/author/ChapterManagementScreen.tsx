@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
+
 const ChapterManagementScreen = ({ route, navigation }) => {
     const { initialChapters, category, onSaveChapters } = route.params;
     const { theme, COLORS } = useTheme();
     const isDark = theme.background === COLORS.darkest;
     const [chapters, setChapters] = useState(initialChapters || []);
     const handleAddChapter = () => {
+
         navigation.navigate('ChapterWritingScreen', {
             mode: 'chapters',
             category: category,
@@ -17,6 +19,7 @@ const ChapterManagementScreen = ({ route, navigation }) => {
             }
         });
     };
+
     const handleEditChapter = (index) => {
         navigation.navigate('ChapterWritingScreen', {
             mode: 'chapters',
@@ -30,6 +33,7 @@ const ChapterManagementScreen = ({ route, navigation }) => {
             }
         });
     };
+
     const handleDeleteChapter = (index) => {
         Alert.alert(
             'Hapus Bab',
@@ -47,6 +51,7 @@ const ChapterManagementScreen = ({ route, navigation }) => {
             ]
         );
     };
+
     const handleSaveAll = () => {
         if (chapters.length === 0) {
             Alert.alert('Error', 'Minimal harus ada 1 bab!');
@@ -55,6 +60,7 @@ const ChapterManagementScreen = ({ route, navigation }) => {
         onSaveChapters(chapters);
         navigation.goBack();
     };
+    
     const getTotalWords = () => {
         return chapters.reduce((sum, chapter) => sum + (chapter.wordCount || 0), 0);
     };

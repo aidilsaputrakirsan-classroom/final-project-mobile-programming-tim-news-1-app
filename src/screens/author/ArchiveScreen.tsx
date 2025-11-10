@@ -5,6 +5,9 @@ import { useTheme } from '../../context/ThemeContext';
 import { fetchAuthorContent, deleteContent, updateContent } from '../../services/dataService';
 import { supabase } from '../../services/supabase';
 import SearchWithHistory from '../../components/SearchWithHistory';
+
+
+// Definisi Warna Jenis
 const CATEGORIES = [
     { name: 'Semua', color: '#FFF0F5' }, 
     { name: 'Novel', color: '#FFE4E1' }, 
@@ -15,26 +18,40 @@ const CATEGORIES = [
     { name: 'Syair', color: '#FFF9E6' }, 
     { name: 'Umum', color: '#F5F0FF' }, 
 ];
+
+// Tema Dark
 const ArchiveScreen = ({ navigation }) => {
     const { theme, COLORS } = useTheme();
     const isDark = theme.background === COLORS.darkest;
+
+    // Fungsi ambil warna kategori
     const getCategoryColor = (category) => {
         const cat = CATEGORIES.find(c => c.name === category);
         return cat ? cat.color : '#FFB6C1';
     };
+
+    // State untuk data dan UI
     const [archivedWorks, setArchivedWorks] = useState([]);
     const [filteredArchived, setFilteredArchived] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [loading, setLoading] = useState(true);
+
+    // Load arsip saat pertama buka & setiap focus
     useEffect(() => {
         const loadArchived = async () => {
             setLoading(true);
             try {
+                // Ambil user ID yang sedang login
                 const { data: { session } } = await supabase.auth.getSession();
                 const author_id = session?.user?.id;
+
                 if (author_id) {
+                    // Ambil semua konten author
                     const allContent = await fetchAuthorContent(author_id);
+
+                    // Filter hanya yang status 'archived'
                     const archived = allContent.filter(work => work.status === 'archived');
+
                     setArchivedWorks(archived);
                     setFilteredArchived(archived);
                 }
@@ -44,14 +61,21 @@ const ArchiveScreen = ({ navigation }) => {
                 setLoading(false);
             }
         };
+
         loadArchived();
+
+        // Reload saat screen difocus (balik dari screen lain)
         const unsubscribe = navigation.addListener('focus', loadArchived);
         return unsubscribe;
     }, [navigation]);
+
+    // Filter arsip berdasarkan search query
     useEffect(() => {
         if (searchQuery.trim() === '') {
+            // Kalau search kosong, tampilkan semua
             setFilteredArchived(archivedWorks);
         } else {
+            // Filter berdasarkan judul atau kategori
             const filtered = archivedWorks.filter(work =>
                 work.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 work.category.toLowerCase().includes(searchQuery.toLowerCase())
@@ -59,6 +83,8 @@ const ArchiveScreen = ({ navigation }) => {
             setFilteredArchived(filtered);
         }
     }, [searchQuery, archivedWorks]);
+
+    // Restore konten (archived → published)
     const handleUnarchive = async (item) => {
         Alert.alert(
             "Pulihkan Karya",
@@ -69,8 +95,11 @@ const ArchiveScreen = ({ navigation }) => {
                     text: "Pulihkan",
                     onPress: async () => {
                         try {
+                            // Update status jadi 'published'
                             await updateContent(item.id_content, { status: 'published' });
                             Alert.alert("Berhasil", "Karya berhasil dipulihkan!");
+
+                            // Reload arsip
                             const { data: { session } } = await supabase.auth.getSession();
                             const allContent = await fetchAuthorContent(session?.user?.id);
                             const archived = allContent.filter(work => work.status === 'archived');
@@ -83,9 +112,13 @@ const ArchiveScreen = ({ navigation }) => {
             ]
         );
     };
+
+    // Edit konten
     const handleEdit = (item) => {
         navigation.navigate('EditScreen', { content: item });
     };
+
+    // Hapus konten permanen
     const handleDelete = async (item) => {
         Alert.alert(
             "Hapus Permanen",
@@ -97,6 +130,7 @@ const ArchiveScreen = ({ navigation }) => {
                     style: "destructive",
                     onPress: async () => {
                         try {
+                            // Hapus dari database
                             await deleteContent(item.id_content);
                             Alert.alert("Berhasil", "Karya berhasil dihapus!");
                             const { data: { session } } = await supabase.auth.getSession();
@@ -130,19 +164,37 @@ const ArchiveScreen = ({ navigation }) => {
                         </View>
                     )}
                 </View>
-                {}
+                {/* Info karya arsip */}
                 <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text style={[styles.workTitle, { color: isDark ? theme.text : '#333' }]} numberOfLines={2}>
+                    <Text style={[styles.workTitle, { color: isDark ? theme.text : '#333', marginBottom: 8 }]} numberOfLines={2}>
                         {item.title}
                     </Text>
+                    
+                    {/* Nama pena dengan foto profil */}
                     {item.pen_name && (
-                        <Text style={[styles.workAuthor, { color: isDark ? theme.accent : '#555' }]} numberOfLines={1}>
-                            ✍️ {item.pen_name}
-                        </Text>
+                        <View style={styles.authorInfoRow}>
+                            {item.author_profile_image ? (
+                                <Image 
+                                    source={{ uri: item.author_profile_image }} 
+                                    style={styles.authorProfileImage} 
+                                />
+                            ) : (
+                                <View style={styles.authorProfilePlaceholder}>
+                                    <Ionicons name="person" size={12} color="#999" />
+                                </View>
+                            )}
+                            <Text style={[styles.workAuthor, { color: isDark ? theme.accent : '#555' }]} numberOfLines={1}>
+                                {item.pen_name}
+                            </Text>
+                        </View>
                     )}
-                    <Text style={[styles.workStatus, { color: isDark ? theme.accent : '#666' }]}>
-                        📚 {item.category}
-                    </Text>
+                    
+                    {/* Badge kategori */}
+                    <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(item.category) }]}>
+                        <Text style={[styles.categoryBadgeText, { color: '#333' }]}>
+                            {item.category}
+                        </Text>
+                    </View>
                 </View>
                 {}
                 <View style={styles.actionButtons}>
@@ -298,6 +350,37 @@ const styles = StyleSheet.create({
         marginTop: 2,
         fontStyle: 'italic',
     },
+    authorInfoRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 6,
+        gap: 6,
+    },
+    authorProfileImage: {
+        width: 20,
+        height: 20,
+        borderRadius: 10,
+        backgroundColor: '#f0f0f0',
+    },
+    authorProfilePlaceholder: {
+        width: 20,
+        height: 20,
+        borderRadius: 10,
+        backgroundColor: '#e0e0e0',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    categoryBadge: {
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 12,
+        alignSelf: 'flex-start',
+        marginTop: 6,
+    },
+    categoryBadgeText: {
+        fontSize: 11,
+        fontWeight: '600',
+    },
     workStatus: {
         fontSize: 13,
         marginTop: 4,
@@ -329,4 +412,5 @@ const styles = StyleSheet.create({
         textAlign: 'center',
     },
 });
+
 export default ArchiveScreen;

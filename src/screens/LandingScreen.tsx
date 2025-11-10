@@ -20,7 +20,8 @@ const LandingScreen: React.FC<LandingScreenProps> = ({ navigation }) => {
                     </View>
                     <Text style={styles.appName}>Scripto</Text>
                     <Text style={styles.tagline}>
-                        Aplikasi Literasi & Kreasi{'\n'}Karya Sastra
+                        Aplikasi Literasi {'\n'}
+                        Kreasi Karya Sastra
                     </Text>
                 </View>
                 {}
