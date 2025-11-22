@@ -86,7 +86,7 @@ const ContentDetailScreen = ({ route, navigation }) => {
     const handleShare = async () => {
         try {
             await Share.share({
-                message: `Baca "${content.title}" karya ${content.pen_name || 'Anonim'} di Scripto!`,
+                message: `Baca "${content.title}" karya ${content.pen_name || 'Anonim'} di Karsastra!`,
                 title: content.title,
             });
         } catch (error) {

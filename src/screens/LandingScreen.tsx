@@ -18,7 +18,7 @@ const LandingScreen: React.FC<LandingScreenProps> = ({ navigation }) => {
                     <View style={styles.logoContainer}>
                         <Ionicons name="book-sharp" size={70} color="#FFF" />
                     </View>
-                    <Text style={styles.appName}>Scripto</Text>
+                    <Text style={styles.appName}>Karsastra</Text>
                     <Text style={styles.tagline}>
                         Aplikasi Literasi {'\n'}
                         Kreasi Karya Sastra

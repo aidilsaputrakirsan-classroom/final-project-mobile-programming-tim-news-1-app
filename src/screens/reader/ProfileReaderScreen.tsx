@@ -35,7 +35,7 @@ const ProfileReaderScreen: React.FC<ProfileReaderScreenProps> = ({ navigation })
           Oops, Anda Belum Login
         </Text>
         <Text style={[styles.subtitle, { color: COLORS.lightText }]}>
-          Silakan Login Untuk Menikmati Fitur Menarik Scripto
+          Silakan Login Untuk Menikmati Fitur Menarik Karsastra
         </Text>
         {}
         <View style={styles.featuresList}>

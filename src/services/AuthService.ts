@@ -2,11 +2,11 @@
 import { supabase } from './supabase';
 
 // Domain khusus untuk Super Admin
-const SUPER_ADMIN_DOMAIN = '@scriptomin.ac.id';
+const SUPER_ADMIN_DOMAIN = '@karsastramin.ac.id';
 
 // FUNGSI: Mengecek role user (super admin / author)
 export const getUserRole = async (userId, userEmail) => {
-    // Kalau email pakai domain scriptomin.ac.id, langsung jadi super admin
+    // Kalau email pakai domain karsastramin.ac.id, langsung jadi super admin
     if (userEmail.endsWith(SUPER_ADMIN_DOMAIN)) {
         return 'super admin';
     }
@@ -91,7 +91,7 @@ export const signUp = async (email, password, username) => {
 export const resetPassword = async (email) => {
     // Kirim email reset password ke user
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: 'exp://scripto-app/reset-password', // Link untuk buka app
+        redirectTo: 'exp://karsastra-app/reset-password', // Link untuk buka app
     });
 
     // Kalau gagal kirim email, lempar error

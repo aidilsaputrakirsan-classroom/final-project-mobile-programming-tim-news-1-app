@@ -49,14 +49,14 @@ const SettingsReaderScreen: React.FC<SettingsReaderScreenProps> = ({ navigation 
   const handleHelp = () => {
     Alert.alert(
       'Report Issues & Suggestions',
-      'Please send an email to support@scripto.com to report issues or provide suggestions.',
+      'Please send an email to support@karsastra.com to report issues or provide suggestions.',
       [{ text: 'OK' }]
     );
   };
   const handlePrivacy = () => {
     Alert.alert(
       'Privacy Policy',
-      'Scripto respects your privacy. For more information, visit our website.',
+      'Karsastra respects your privacy. For more information, visit our website.',
       [{ text: 'OK' }]
     );
   };

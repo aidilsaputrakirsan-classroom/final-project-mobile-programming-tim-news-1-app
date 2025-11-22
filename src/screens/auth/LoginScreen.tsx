@@ -324,9 +324,9 @@ const LoginScreen = ({ navigation }) => {
             <View style={styles.headerContainer}>
                 <Ionicons name="book-sharp" size={60} color={styles.colors.primary} />
                 <Text style={styles.title}>
-                    {isLoginMode ? 'Scripto' : 'Scripto'}
+                    {isLoginMode ? 'Karsastra' : 'Karsastra'}
                 </Text>
-                <Text style={styles.tagline}>Platform Literasi & Kreasi Karya Sastra</Text>
+                <Text style={styles.tagline}>Aplikasi Kreasi Literasi Karya Sastra</Text>
             </View>
 
             {/* Form Login atau Register */}

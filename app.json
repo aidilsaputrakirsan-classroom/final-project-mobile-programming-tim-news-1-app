@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Scripto - Platform Penulis",
-    "slug": "scripto-app",
+    "name": "Karsastra - Aplikasi Kreasi Literasi Karya Sastra",
+    "slug": "karsastra-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -12,10 +12,10 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.scripto.app"
+      "bundleIdentifier": "com.karsastra.app"
     },
     "android": {
-      "package": "com.scripto.app"
+      "package": "com.karsastra.app"
     }
   }
 }

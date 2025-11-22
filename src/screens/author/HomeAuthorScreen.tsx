@@ -90,71 +90,71 @@ const HomeAuthorScreen = ({ navigation }) => {
           title: '📚 Tips Menulis Cerita yang Menarik',
           description: 'Pelajari teknik storytelling dari penulis profesional Indonesia. Mulai dari membangun karakter hingga plot twist yang memukau pembaca.',
           urlToImage: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?w=400',
-          url: 'https://scripto.app/tips/menulis-cerita',
-          source: { name: 'Scripto Writing Tips' }
+          url: 'https://karsastra.app/tips/menulis-cerita',
+          source: { name: 'Karsastra Writing Tips' }
         },
         {
           title: '🏆 Tren Novel Indonesia 2025',
           description: 'Genre fantasi dan romance masih mendominasi pasar. Simak analisis lengkap tren bacaan favorit pembaca tahun ini.',
           urlToImage: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=400',
-          url: 'https://scripto.app/tren/novel-2025',
-          source: { name: 'Scripto Trends' }
+          url: 'https://karsastra.app/tren/novel-2025',
+          source: { name: 'Karsastra Trends' }
         },
         {
           title: '✍️ Cara Menerbitkan Buku Sendiri',
           description: 'Panduan lengkap self-publishing untuk penulis pemula. Dari editing, desain cover, hingga distribusi ke toko buku online.',
           urlToImage: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400',
-          url: 'https://scripto.app/publishing/self-publish',
-          source: { name: 'Scripto Publishing' }
+          url: 'https://karsastra.app/publishing/self-publish',
+          source: { name: 'Karsastra Publishing' }
         },
         {
           title: '💡 Cara Mengatasi Writer\'s Block',
           description: 'Teknik jitu untuk mengatasi kebuntuan ide saat menulis. Tips dari penulis bestseller Indonesia.',
           urlToImage: 'https://images.unsplash.com/photo-1471107340929-a87cd0f5b5f3?w=400',
-          url: 'https://scripto.app/tips/writers-block',
-          source: { name: 'Scripto Productivity' }
+          url: 'https://karsastra.app/tips/writers-block',
+          source: { name: 'Karsastra Productivity' }
         },
         {
           title: '🎨 Pentingnya Desain Cover Buku',
           description: 'Cover adalah kesan pertama pembaca. Pelajari prinsip desain cover yang menarik dan meningkatkan penjualan.',
           urlToImage: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400',
-          url: 'https://scripto.app/design/cover-design',
-          source: { name: 'Scripto Design' }
+          url: 'https://karsastra.app/design/cover-design',
+          source: { name: 'Karsastra Design' }
         },
         {
           title: '📖 Rekomendasi Bacaan Penulis Pemula',
           description: 'Buku-buku wajib dibaca untuk meningkatkan skill menulis. Dari On Writing karya Stephen King hingga Save The Cat.',
           urlToImage: 'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=400',
-          url: 'https://scripto.app/books/recommendations',
-          source: { name: 'Scripto Books' }
+          url: 'https://karsastra.app/books/recommendations',
+          source: { name: 'Karsastra Books' }
         },
         {
           title: '🌟 Kisah Sukses Penulis Indie Indonesia',
           description: 'Inspirasi dari penulis indie yang berhasil menjual ribuan eksemplar tanpa penerbit mayor.',
           urlToImage: 'https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=400',
-          url: 'https://scripto.app/stories/indie-success',
-          source: { name: 'Scripto Stories' }
+          url: 'https://karsastra.app/stories/indie-success',
+          source: { name: 'Karsastra Stories' }
         },
         {
           title: '📝 Teknik Editing Naskah Sendiri',
           description: 'Cara melakukan self-editing yang efektif sebelum mengirim naskah ke editor profesional.',
           urlToImage: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=400',
-          url: 'https://scripto.app/editing/self-edit',
-          source: { name: 'Scripto Editing' }
+          url: 'https://karsastra.app/editing/self-edit',
+          source: { name: 'Karsastra Editing' }
         },
         {
           title: '🚀 Platform Penerbitan Digital Terbaik',
           description: 'Perbandingan platform seperti Gramedia Digital, Google Play Books, dan Amazon Kindle untuk penulis Indonesia.',
           urlToImage: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400',
-          url: 'https://scripto.app/platforms/digital-publishing',
-          source: { name: 'Scripto Digital' }
+          url: 'https://karsastra.app/platforms/digital-publishing',
+          source: { name: 'Karsastra Digital' }
         },
         {
           title: '💰 Cara Monetisasi Tulisan Online',
           description: 'Strategi menghasilkan uang dari menulis: blog, Medium, Patreon, dan membership.',
           urlToImage: 'https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=400',
-          url: 'https://scripto.app/business/monetization',
-          source: { name: 'Scripto Business' }
+          url: 'https://karsastra.app/business/monetization',
+          source: { name: 'Karsastra Business' }
         }
       ];
       setNews(dummyNews);

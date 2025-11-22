@@ -320,7 +320,7 @@ const ProfileScreen = ({ navigation }) => {
 
                 {/* Info Member Sejak */}
                 <Text style={[styles.memberText, { color: theme.accent }]}>
-                    Member Scripto sejak {formatJoinDate(userData.created_at)} 📚
+                    Member Karsastra sejak {formatJoinDate(userData.created_at)} 📚
                 </Text>
             </ScrollView>
         </View>

@@ -79,7 +79,7 @@ const SettingScreen = ({ navigation }) => {
 
   // HANDLER: Laporkan bug via email
   const handleReportBug = () => {
-    const emailUrl = 'mailto:support@scripto.com?subject=Laporan Kendala Aplikasi Scripto';
+    const emailUrl = 'mailto:support@karsastra.com?subject=Laporan Kendala Aplikasi Karsastra';
     Linking.openURL(emailUrl).catch(err => console.error('Gagal membuka email:', err));
   };
 
@@ -173,7 +173,7 @@ const SettingScreen = ({ navigation }) => {
           {/* Privacy Policy */}
           <TouchableOpacity
             style={[styles.settingRow, dynamicStyles.settingRow]}
-            onPress={() => Linking.openURL('https://scripto.app/privacy-policy')}
+            onPress={() => Linking.openURL('https://karsastra.app/privacy-policy')}
           >
             <Text style={dynamicStyles.settingLabel}>Kebijakan Privasi</Text>
             <Ionicons name="document-text" size={24} color={theme.text} />

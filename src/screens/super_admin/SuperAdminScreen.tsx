@@ -24,7 +24,7 @@ const SuperAdminScreen = ({ navigation }) => {
         <ScrollView contentContainerStyle={styles.scrollContent} style={styles.container}>
             <Ionicons name="shield-checkmark" size={70} color={styles.colors.dark} style={{ marginBottom: 10 }} />
             <Text style={styles.title}>Dashboard Super Admin</Text>
-            <Text style={styles.subtitle}>Selamat datang, Pengelola Sistem Scripto.</Text>
+            <Text style={styles.subtitle}>Selamat datang, Pengelola Sistem Karsastra.</Text>
             {loading ? (
                 <ActivityIndicator size="large" color={styles.colors.primary} style={{ marginTop: 50 }} />
             ) : (
