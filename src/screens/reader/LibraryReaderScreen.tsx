@@ -4,34 +4,39 @@ import { Ionicons } from '@expo/vector-icons';
 import { ThemeContext } from '../../context/ThemeContext';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { LibraryStackParamList } from '../../navigation/LibraryStackNavigator';
+
 const { width } = Dimensions.get('window');
 const CATEGORY_CARD_WIDTH = (width - 48) / 2;
 const GENRE_CARD_WIDTH = (width - 60) / 3;
+
 const CATEGORIES = [
-  { name: 'Semua', color: '#FFF0F5' }, 
-  { name: 'Novel', color: '#FFE4E1' }, 
-  { name: 'Cerpen', color: '#E6F3FF' }, 
-  { name: 'Prosa', color: '#F0E6FF' }, 
-  { name: 'Puisi', color: '#FFE6F0' }, 
-  { name: 'Pantun', color: '#E6FFF5' }, 
-  { name: 'Syair', color: '#FFF9E6' }, 
-  { name: 'Umum', color: '#F5F0FF' }, 
+  { name: 'Semua', color: '#A53860' },
+  { name: 'Novel', color: '#e95094' },
+  { name: 'Cerpen', color: '#426cb7' },
+  { name: 'Prosa', color: '#8e5dbf' },
+  { name: 'Puisi', color: '#48ae4e' },
+  { name: 'Pantun', color: '#d9bd3e' },
+  { name: 'Syair', color: '#3c9acb' },
+  { name: 'Umum', color: '#e8a4c0ff' },
 ];
+
 const GENRES = [
-  { id: 'Semua', name: 'Semua', color: '#FFF0F5', icon: 'apps' },
-  { id: 'Horor', name: 'Horor', color: '#A0522D', icon: 'skull' },
-  { id: 'Romansa', name: 'Romansa', color: '#FFB6C1', icon: 'heart' },
-  { id: 'Fiksi', name: 'Fiksi', color: '#DDA0DD', icon: 'planet' },
-  { id: 'Fiksi Ilmiah', name: 'Fiksi Ilmiah', color: '#87CEEB', icon: 'rocket' },
-  { id: 'Misteri', name: 'Misteri', color: '#7B68EE', icon: 'search' },
-  { id: 'Aksi Petualangan', name: 'Aksi Petualangan', color: '#90EE90', icon: 'bicycle' },
-  { id: 'Komedi', name: 'Komedi', color: '#FFD700', icon: 'happy' },
-  { id: 'Biografi', name: 'Biografi', color: '#BC8F8F', icon: 'person' },
+  { id: 'Semua', name: 'Semua', color: '#A53860', icon: 'apps' },
+  { id: 'Horor', name: 'Horor', color: '#fb2727ff', icon: 'skull' },
+  { id: 'Romansa', name: 'Romansa', color: '#ff1db4ff', icon: 'heart' },
+  { id: 'Fiksi', name: 'Fiksi', color: '#36fa33ff', icon: 'planet' },
+  { id: 'Fiksi Ilmiah', name: 'Fiksi Ilmiah', color: '#1f66ffff', icon: 'rocket' },
+  { id: 'Misteri', name: 'Misteri', color: '#7719f1ff', icon: 'search' },
+  { id: 'Aksi Petualangan', name: 'Aksi Petualangan', color: '#fb7814ff', icon: 'bicycle' },
+  { id: 'Komedi', name: 'Komedi', color: '#fffb13ef', icon: 'happy' },
+  { id: 'Biografi', name: 'Biografi', color: '#32f1f7ff', icon: 'person' },
 ];
+
 type LibraryNavigationProp = NativeStackNavigationProp<LibraryStackParamList, 'LibraryHome'>;
 interface LibraryReaderScreenProps {
   navigation: LibraryNavigationProp;
 }
+
 const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation }) => {
   const { theme, COLORS } = useContext(ThemeContext) || {};
   const [selectedCategory, setSelectedCategory] = useState<string>('');

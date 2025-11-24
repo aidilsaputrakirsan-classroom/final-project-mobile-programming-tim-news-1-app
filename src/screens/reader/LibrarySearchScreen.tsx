@@ -7,6 +7,7 @@ import SearchWithHistory from '../../components/SearchWithHistory';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import type { LibraryStackParamList } from '../../navigation/LibraryStackNavigator';
+
 interface Content {
   id: string;
   title: string;
@@ -28,17 +29,19 @@ interface LibrarySearchScreenProps {
   route: LibrarySearchScreenRouteProp;
   navigation: LibrarySearchNavigationProp;
 }
+
 const getCategoryColor = (category: string): string => {
   const CATEGORIES: { [key: string]: string } = {
-    'Novel': '#FFE4E1',
-    'Cerpen': '#E6F3FF',
-    'Prosa': '#F0E6FF',
-    'Puisi': '#FFE6F0',
-    'Pantun': '#E6FFF5',
-    'Syair': '#FFF9E6',
-    'Umum': '#F5F0FF',
+    'Semua': '#A53860',
+    'Novel': '#e95994',
+    'Cerpen': '#426cb7',
+    'Prosa': '#8e5dbf',
+    'Puisi': '#48ae4e',
+    'Pantun': '#d9bd3e',
+    'Syair': '#3c9acb',
+    'Umum': '#e8a4c0ff',
   };
-  return CATEGORIES[category] || '#FFB6C1';
+  return CATEGORIES[category] || '#A53860';
 };
 const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, navigation }) => {
   const { category, genres } = route.params;
@@ -307,17 +310,17 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
             <View style={styles.genreList}>
               {genres.map((genre, index) => {
                 const genreColors: { [key: string]: string } = {
-                  'Semua': '#FFF0F5',
-                  'Horor': '#A0522D',
-                  'Romansa': '#FFB6C1',
-                  'Fiksi': '#DDA0DD',
-                  'Fiksi Ilmiah': '#87CEEB',
-                  'Misteri': '#7B68EE',
-                  'Aksi Petualangan': '#90EE90',
-                  'Komedi': '#FFD700',
-                  'Biografi': '#BC8F8F',
+                  'Semua': '#A53860',
+                  'Horor': '#fb2727ff',
+                  'Romansa': '#ff1db4ff',
+                  'Fiksi': '#36fa33ff',
+                  'Fiksi Ilmiah': '#1f66ffff',
+                  'Misteri': '#7719f1ff',
+                  'Aksi Petualangan': '#fb7814ff',
+                  'Komedi': '#fffbf13ef',
+                  'Biografi': '#32f1f7ff',
                 };
-                const genreColor = genreColors[genre] || '#E0E0E0';
+                const genreColor = genreColors[genre] || '#A53860';
                 return (
                   <View key={index} style={[styles.genreTag, { backgroundColor: genreColor }]}>
                     <Ionicons name="pricetag" size={10} color="#333" />
