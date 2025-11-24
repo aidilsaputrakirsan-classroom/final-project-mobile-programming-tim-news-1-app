@@ -3,7 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import LandingScreen from '../screens/LandingScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
-import SuperAdminScreen from '../screens/super_admin/SuperAdminScreen';
+import SuperAdminTabNavigator from '../screens/super_admin/SuperAdminTabNavigator';
 import AuthorTabNavigator from './AuthorTabNavigator';
 import ReaderTabNavigator from './ReaderTabNavigator';
 import WritingScreen from '../screens/author/WritingScreen';
@@ -67,7 +67,7 @@ const AppNavigator: React.FC = () => (
       <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ReaderTabs" component={ReaderTabNavigator} options={{ headerShown: false }} />
       <Stack.Screen name="AuthorStack" component={AuthorTabNavigator} options={{ headerShown: false }} />
-      <Stack.Screen name="SuperAdminScreen" component={SuperAdminScreen} options={{ title: 'Dashboard Super Admin' }} />
+      <Stack.Screen name="SuperAdminScreen" component={SuperAdminTabNavigator} options={{ headerShown: false }} />
       <Stack.Screen name="WritingScreen" component={WritingScreen} options={{ title: 'Tulis Karya Baru' }} />
       <Stack.Screen name="ArchiveScreen" component={ArchiveScreen} options={{ headerShown: false }} />
       <Stack.Screen name="EditScreen" component={EditScreen} options={{ headerShown: false }} />
