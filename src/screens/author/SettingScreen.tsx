@@ -66,9 +66,9 @@ const SettingScreen = ({ navigation }) => {
         if (error) throw error;
       }
 
-      // Navigate ke halaman reader (public)
-      navigation.replace('ReaderTabs');
-      console.log('[SettingScreen] navigation.replace ReaderTabs executed');
+      // Navigate ke halaman autentikasi (login)
+      navigation.replace('Login');
+      console.log('[SettingScreen] navigation.replace LoginScreen executed');
     } catch (err) {
       console.error('[SettingScreen] performLogout error:', err);
       Alert.alert('Logout Gagal', 'Terjadi masalah saat logout: ' + (err?.message || String(err)));
