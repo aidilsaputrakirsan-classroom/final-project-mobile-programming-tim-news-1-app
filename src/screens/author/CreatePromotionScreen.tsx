@@ -7,6 +7,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
 import { createPromotion } from '../../services/promotionService';
+import { globalStyles } from '../../styles/globalStyles';
+
 const CATEGORIES = ['Novel', 'Cerpen', 'Prosa', 'Puisi', 'Pantun', 'Syair', 'Umum'];
 const countWordsFromHTML = (html) => {
     if (!html) return 0;

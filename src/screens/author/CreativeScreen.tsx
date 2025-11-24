@@ -6,6 +6,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { fetchAuthorContent, deleteContent, updateContent } from '../../services/dataService'; 
 import { supabase } from '../../services/supabase';
 import SearchWithHistory from '../../components/SearchWithHistory';
+import { globalStyles } from '../../styles/globalStyles';
 
 // Daftar kategori karya sastra
 const CATEGORIES = [
@@ -39,53 +40,24 @@ const CreativeScreen = ({ navigation }) => {
     const [searchQueryDraft, setSearchQueryDraft] = useState(''); 
     const [loading, setLoading] = useState(true);
 
-    // Ambil data karya dari database saat pertama kali dibuka
-    useEffect(() => {
-        const loadContent = async () => {
-            setLoading(true);
-            try {
-                const { data: { session } } = await supabase.auth.getSession();
-                const author_id = session?.user?.id;
-                
-                if (author_id) {
-                    const content = await fetchAuthorContent(author_id);
-                    setAllWorks(content);
-                }
-            } catch (error) {
-                console.error("Fetch Works Error:", error.message);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        loadContent();
-        
-        // Refresh data setiap kali screen ini dibuka
-        const unsubscribe = navigation.addListener('focus', loadContent);
-        return unsubscribe;
-    }, [navigation]);
-
-    // Filter karya berdasarkan kategori dan pencarian
+    // Filter karya setiap kali kategori atau pencarian berubah
     useEffect(() => {
         let published = allWorks.filter(work => work.status === 'published');
         let drafts = allWorks.filter(work => work.status === 'draft');
         let archived = allWorks.filter(work => work.status === 'archived');
 
-        // Filter berdasarkan kategori yang dipilih
-        if (selectedCategory !== 'Semua') {
+        if (selectedCategory && selectedCategory !== 'Semua') {
             published = published.filter(work => work.category === selectedCategory);
             drafts = drafts.filter(work => work.category === selectedCategory);
             archived = archived.filter(work => work.category === selectedCategory);
         }
 
-        // Filter berdasarkan pencarian (karya rilis)
         if (searchQueryPublished.trim()) {
             published = published.filter(work => 
                 work.title.toLowerCase().includes(searchQueryPublished.toLowerCase())
             );
         }
 
-        // Filter berdasarkan pencarian (rancangan)
         if (searchQueryDraft.trim()) {
             drafts = drafts.filter(work => 
                 work.title.toLowerCase().includes(searchQueryDraft.toLowerCase())
@@ -95,7 +67,7 @@ const CreativeScreen = ({ navigation }) => {
         setPublishedWorks(published);
         setDraftWorks(drafts);
         setArchivedWorks(archived);
-    }, [selectedCategory, allWorks, searchQueryPublished, searchQueryDraft]); 
+    }, [selectedCategory, allWorks, searchQueryPublished, searchQueryDraft]);
 
     // Fungsi untuk hapus karya
     const handleDelete = async (item) => {
@@ -364,9 +336,9 @@ const CreativeScreen = ({ navigation }) => {
         <View style={[styles.container, { backgroundColor: theme.background }]}>
             
             {/* Header dengan tombol arsip */}
-            <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+            <View style={[globalStyles.header, { backgroundColor: COLORS.primary }]}> 
                 <View style={{ width: 28 }} />
-                <Text style={styles.headerTitle}>Karya Saya</Text>
+                <Text style={globalStyles.headerTitle}>Karya Saya</Text>
                 
                 {/* Tombol ke halaman arsip */}
                 <TouchableOpacity 
@@ -529,19 +501,6 @@ const CreativeScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
     container: { 
         flex: 1,
-    },
-    header: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        paddingHorizontal: 20,
-        paddingTop: 50,
-        paddingBottom: 15,
-    },
-    headerTitle: {
-        fontSize: 20,
-        fontWeight: 'bold',
-        color: '#FFF',
     },
     headerIconButton: {
         position: 'relative',

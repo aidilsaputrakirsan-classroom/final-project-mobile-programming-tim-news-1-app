@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, Button, Alert, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { Entypo, Ionicons } from '@expo/vector-icons'; 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { globalStyles } from '../../styles/globalStyles';
 import { signIn, signUp, resetPassword } from '../../services/AuthService'; 
 
 const LoginScreen = ({ navigation }) => {
@@ -324,9 +325,9 @@ const LoginScreen = ({ navigation }) => {
             <View style={styles.headerContainer}>
                 <Ionicons name="book-sharp" size={60} color={styles.colors.primary} />
                 <Text style={styles.title}>
-                    {isLoginMode ? 'Karsastra' : 'Karsastra'}
+                    {isLoginMode ? 'Scripto' : 'Scripto'}
                 </Text>
-                <Text style={styles.tagline}>Aplikasi Kreasi Literasi Karya Sastra</Text>
+                <Text style={styles.tagline}>Platform Literasi & Kreasi Karya Sastra</Text>
             </View>
 
             {/* Form Login atau Register */}

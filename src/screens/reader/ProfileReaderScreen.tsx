@@ -2,6 +2,7 @@ import React, { useContext } from 'react';
 import {View, Text, StyleSheet, TouchableOpacity,} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeContext } from '../../context/ThemeContext';
+import { globalStyles } from '../../styles/globalStyles';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 type RootStackParamList = {
   Landing: undefined;
@@ -19,9 +20,9 @@ const ProfileReaderScreen: React.FC<ProfileReaderScreenProps> = ({ navigation })
   return (
     <View style={[styles.container, { backgroundColor: COLORS.background }]}>
       {}
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+      <View style={[globalStyles.header, { backgroundColor: COLORS.primary }]}> 
         <View style={{ width: 28 }} />
-        <Text style={styles.headerTitle}>Akun</Text>
+        <Text style={globalStyles.headerTitle}>Akun</Text>
         <View style={{ width: 28 }} />
       </View>
       {}
@@ -80,18 +81,6 @@ const ProfileReaderScreen: React.FC<ProfileReaderScreenProps> = ({ navigation })
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 50,
-    paddingBottom: 15,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
   },
   content: {
     flex: 1,

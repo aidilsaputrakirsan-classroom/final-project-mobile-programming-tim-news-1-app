@@ -2,6 +2,7 @@ import React, { useContext } from 'react';
 import {View, Text, StyleSheet, ScrollView, TouchableOpacity,} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeContext } from '../../context/ThemeContext';
+import { globalStyles } from '../../styles/globalStyles';
 const COLORS = {
   primary: '#A53860',
   white: '#FFFFFF',
@@ -37,15 +38,15 @@ const ChapterReaderScreen: React.FC<ChapterReaderProps> = ({ route, navigation }
   const cleanContent = stripHtmlTags(chapter.content || '');
   return (
     <View style={[styles.container, { backgroundColor: COLORS_THEME.background }]}>
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
-        </TouchableOpacity>
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerSubtitle} numberOfLines={1}>{contentTitle}</Text>
-          <Text style={styles.headerTitle}>Bab {chapterIndex + 1} dari {totalChapters}</Text>
-        </View>
-        <View style={{ width: 24 }} />
+      <View style={[globalStyles.header, { backgroundColor: COLORS.primary }]}> 
+        <TouchableOpacity onPress={() => navigation.goBack()} style={{ padding: 4 }}> 
+          <Ionicons name="arrow-back" size={24} color="#FFFFFF" /> 
+        </TouchableOpacity> 
+        <View style={{ flex: 1, alignItems: 'center' }}> 
+          <Text style={globalStyles.headerTitle} numberOfLines={1}>{contentTitle}</Text> 
+          <Text style={globalStyles.headerTitle}>Bab {chapterIndex + 1} dari {totalChapters}</Text> 
+        </View> 
+        <View style={{ width: 24 }} /> 
       </View>
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         <View style={[styles.chapterHeader, { backgroundColor: COLORS_THEME.card }]}>
@@ -66,11 +67,11 @@ const ChapterReaderScreen: React.FC<ChapterReaderProps> = ({ route, navigation }
             {cleanContent}
           </Text>
         </View>
-        <View style={[styles.endSection, { backgroundColor: COLORS_THEME.card }]}>
-          <Ionicons name="checkmark-circle" size={40} color={COLORS.primary} />
-          <Text style={[styles.endText, { color: COLORS_THEME.text }]}>
-            Akhir Bab {chapterIndex + 1}
-          </Text>
+        <View style={{ alignItems: 'center', padding: 32, backgroundColor: COLORS_THEME.card }}> 
+          <Ionicons name="checkmark-circle" size={40} color={COLORS.primary} /> 
+          <Text style={{ fontSize: 16, fontWeight: '600', marginTop: 12, color: COLORS_THEME.text }}> 
+            Akhir Bab {chapterIndex + 1} 
+          </Text> 
         </View>
       </ScrollView>
     </View>
@@ -79,32 +80,6 @@ const ChapterReaderScreen: React.FC<ChapterReaderProps> = ({ route, navigation }
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    paddingTop: 48,
-  },
-  backButton: {
-    padding: 4,
-  },
-  headerCenter: {
-    flex: 1,
-    alignItems: 'center',
-    marginHorizontal: 12,
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: '#FFFFFF',
-    opacity: 0.8,
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
   },
   scrollView: {
     flex: 1,
@@ -141,14 +116,6 @@ const styles = StyleSheet.create({
     lineHeight: 28,
     textAlign: 'justify',
   },
-  endSection: {
-    alignItems: 'center',
-    padding: 32,
-  },
-  endText: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginTop: 12,
-  },
+  // removed invalid style definitions
 });
 export default ChapterReaderScreen;

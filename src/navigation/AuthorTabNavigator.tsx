@@ -18,6 +18,7 @@ export type AuthorTabParamList = {
   Karya: undefined;
   Akun: undefined;
   Pengaturan: undefined;
+  UfukLiterasiScreen: undefined;
 };
 
 const Tab = createBottomTabNavigator<AuthorTabParamList>();

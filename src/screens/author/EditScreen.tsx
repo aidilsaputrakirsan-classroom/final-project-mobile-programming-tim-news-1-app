@@ -7,6 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from './../../context/ThemeContext';
 import { updateContent } from '../../services/dataService'; 
 import { supabase } from '../../services/supabase';
+import { globalStyles } from '../../styles/globalStyles';
 
 
 // Daftar kategori konten

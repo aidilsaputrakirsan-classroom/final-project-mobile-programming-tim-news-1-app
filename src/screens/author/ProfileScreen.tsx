@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
+import { globalStyles } from '../../styles/globalStyles';
 import { fetchAuthorContent } from '../../services/dataService';
 
 

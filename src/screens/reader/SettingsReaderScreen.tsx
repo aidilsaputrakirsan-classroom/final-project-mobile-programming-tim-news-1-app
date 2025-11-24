@@ -2,6 +2,7 @@ import React, { useContext } from 'react';
 import {View, Text, StyleSheet, TouchableOpacity, Switch, ScrollView, Alert, Button,} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeContext } from '../../context/ThemeContext';
+import { globalStyles } from '../../styles/globalStyles';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 type RootStackParamList = {
   Landing: undefined;
@@ -63,9 +64,9 @@ const SettingsReaderScreen: React.FC<SettingsReaderScreenProps> = ({ navigation 
   return (
     <View style={[styles.container, dynamicStyles.container]}>
       {}
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+      <View style={[globalStyles.header, { backgroundColor: COLORS.primary }]}> 
         <View style={{ width: 28 }} />
-        <Text style={styles.headerTitle}>Settings</Text>
+        <Text style={globalStyles.headerTitle}>Settings</Text>
         <View style={{ width: 28 }} />
       </View>
       <ScrollView contentContainerStyle={styles.content}>
@@ -165,19 +166,9 @@ const SettingsReaderScreen: React.FC<SettingsReaderScreenProps> = ({ navigation 
 };
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 50,
-    paddingBottom: 15,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFF',
+    paddingVertical: 16,
+    paddingHorizontal: 0,
+    borderBottomWidth: 1,
   },
   content: {
     padding: 16,

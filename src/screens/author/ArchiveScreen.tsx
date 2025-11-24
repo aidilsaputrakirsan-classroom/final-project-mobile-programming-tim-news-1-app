@@ -5,7 +5,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { fetchAuthorContent, deleteContent, updateContent } from '../../services/dataService';
 import { supabase } from '../../services/supabase';
 import SearchWithHistory from '../../components/SearchWithHistory';
-
+import { globalStyles } from '../../styles/globalStyles';
 
 // Definisi Warna Jenis
 const CATEGORIES = [

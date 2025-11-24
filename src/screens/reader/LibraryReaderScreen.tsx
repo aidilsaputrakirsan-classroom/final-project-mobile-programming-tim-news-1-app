@@ -2,6 +2,7 @@ import React, { useState, useContext } from 'react';
 import {View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, Alert,} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeContext } from '../../context/ThemeContext';
+import { globalStyles } from '../../styles/globalStyles';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { LibraryStackParamList } from '../../navigation/LibraryStackNavigator';
 const { width } = Dimensions.get('window');
@@ -80,11 +81,10 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
     });
   };
   return (
-    <View style={[styles.container, { backgroundColor: COLORS.background }]}>
-      {}
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+    <View style={[styles.container, { backgroundColor: COLORS.background }]}> 
+      <View style={[globalStyles.header, { backgroundColor: COLORS.primary }]}> 
         <View style={{ width: 28 }} />
-        <Text style={styles.headerTitle}>Perpustakaan</Text>
+        <Text style={globalStyles.headerTitle}>Perpustakaan</Text>
         <View style={{ width: 28 }} />
       </View>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -190,18 +190,6 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 50,
-    paddingBottom: 15,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
   },
   scrollContent: {
     padding: 16,

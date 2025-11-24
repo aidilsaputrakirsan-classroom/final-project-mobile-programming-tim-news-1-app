@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { WebView } from 'react-native-webview';
 import { supabase } from '../../services/supabase';
+import { globalStyles } from '../../styles/globalStyles';
 import { checkUserLikedContent, likeContent, unlikeContent, checkUserSavedContent, saveContent, unsaveContent} from '../../services/dataService';
 
 

@@ -1,175 +1,168 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, 
-  Image, ActivityIndicator, RefreshControl, Dimensions, Alert, Linking, Animated
-} from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator, RefreshControl, Dimensions, Alert, Linking, Animated} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
 import { fetchAllPromotions, toggleLikePromotion, toggleSavePromotion } from '../../services/promotionService';
+import { globalStyles } from '../../styles/globalStyles';
+
 const { width } = Dimensions.get('window');
 const NEWS_API_KEY = '926f86952eb84fb3b847264aeaf4df2d';
 const HomeAuthorScreen = ({ navigation }) => {
+    // Helper untuk top 3 promosi
+    const getTopPromotions = () => {
+      if (!promotions || promotions.length === 0) return [];
+      // Urutkan berdasarkan likes_count, ambil 3 teratas
+      const sorted = [...promotions].sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0));
+      return sorted.slice(0, 3);
+    };
+
+    const topPromotions = getTopPromotions();
   const { theme, COLORS } = useTheme();
   const isDark = theme.background === COLORS.darkest;
+  // State dan variabel yang dibutuhkan
+  const [newsExpanded, setNewsExpanded] = useState(false);
+  const [showNews, setShowNews] = useState(true);
+  const newsWidth = useRef(new Animated.Value(0)).current;
   const [promotions, setPromotions] = useState([]);
-  const [news, setNews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [userId, setUserId] = useState(null);
-  const [newsExpanded, setNewsExpanded] = useState(false);
-  const newsWidth = useRef(new Animated.Value(0)).current; 
-  useEffect(() => {
-    loadData();
-    const unsubscribe = navigation.addListener('focus', loadData);
-    return unsubscribe;
-  }, [navigation]);
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const user_id = session?.user?.id;
-      setUserId(user_id);
-      const promotionsData = await fetchAllPromotions(user_id);
-      setPromotions(promotionsData);
-      loadNews(); 
-    } catch (error) {
-      console.error('Load data error:', error);
-      Alert.alert('Error', 'Gagal memuat data');
-    } finally {
-      setLoading(false);
-    }
-  };
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await loadData();
-    setRefreshing(false);
-  };
-  const loadNews = async () => {
-    try {
-      console.log('🔄 Fetching news from News API...');
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000); 
-      const apiUrl = `https://newsapi.org/v2/everything?q=sastra+OR+literatur&language=id&sortBy=publishedAt&pageSize=10&apiKey=${NEWS_API_KEY}`;
-      console.log('📡 API URL:', apiUrl.replace(NEWS_API_KEY, 'HIDDEN'));
-      const response = await fetch(apiUrl, { 
-        signal: controller.signal,
-        headers: {
-          'Accept': 'application/json',
-        }
-      });
-      clearTimeout(timeoutId);
-      console.log('📥 Response status:', response.status);
-      const data = await response.json();
-      console.log('📊 Response data:', {
-        status: data.status,
-        totalResults: data.totalResults,
-        code: data.code,
-        message: data.message
-      });
-      if (data.status === 'ok' && data.articles && data.articles.length > 0) {
-        console.log('✅ News API berhasil! Loaded:', data.articles.length, 'articles');
-        setNews(data.articles);
-        return; 
-      }
-      if (data.code) {
-        console.warn('⚠️ News API error:', data.code, '-', data.message);
-        if (data.code === 'apiKeyInvalid') {
-          console.error('❌ API Key tidak valid! Silakan daftar baru di https://newsapi.org');
-        } else if (data.code === 'rateLimited') {
-          console.error('❌ API Limit habis (100 requests/day)! Tunggu 24 jam atau upgrade plan.');
-        }
-      } else {
-        console.log('ℹ️ News API tidak ada data, pakai dummy news');
-      }
-      throw new Error('API not available');
-    } catch (error) {
-      console.log('ℹ️ News API fallback to dummy (reason:', error.message + ')');
-      const dummyNews = [
-        {
-          title: '📚 Tips Menulis Cerita yang Menarik',
-          description: 'Pelajari teknik storytelling dari penulis profesional Indonesia. Mulai dari membangun karakter hingga plot twist yang memukau pembaca.',
-          urlToImage: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?w=400',
-          url: 'https://karsastra.app/tips/menulis-cerita',
-          source: { name: 'Karsastra Writing Tips' }
-        },
-        {
-          title: '🏆 Tren Novel Indonesia 2025',
-          description: 'Genre fantasi dan romance masih mendominasi pasar. Simak analisis lengkap tren bacaan favorit pembaca tahun ini.',
-          urlToImage: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=400',
-          url: 'https://karsastra.app/tren/novel-2025',
-          source: { name: 'Karsastra Trends' }
-        },
-        {
-          title: '✍️ Cara Menerbitkan Buku Sendiri',
-          description: 'Panduan lengkap self-publishing untuk penulis pemula. Dari editing, desain cover, hingga distribusi ke toko buku online.',
-          urlToImage: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400',
-          url: 'https://karsastra.app/publishing/self-publish',
-          source: { name: 'Karsastra Publishing' }
-        },
-        {
-          title: '💡 Cara Mengatasi Writer\'s Block',
-          description: 'Teknik jitu untuk mengatasi kebuntuan ide saat menulis. Tips dari penulis bestseller Indonesia.',
-          urlToImage: 'https://images.unsplash.com/photo-1471107340929-a87cd0f5b5f3?w=400',
-          url: 'https://karsastra.app/tips/writers-block',
-          source: { name: 'Karsastra Productivity' }
-        },
-        {
-          title: '🎨 Pentingnya Desain Cover Buku',
-          description: 'Cover adalah kesan pertama pembaca. Pelajari prinsip desain cover yang menarik dan meningkatkan penjualan.',
-          urlToImage: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400',
-          url: 'https://karsastra.app/design/cover-design',
-          source: { name: 'Karsastra Design' }
-        },
-        {
-          title: '📖 Rekomendasi Bacaan Penulis Pemula',
-          description: 'Buku-buku wajib dibaca untuk meningkatkan skill menulis. Dari On Writing karya Stephen King hingga Save The Cat.',
-          urlToImage: 'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=400',
-          url: 'https://karsastra.app/books/recommendations',
-          source: { name: 'Karsastra Books' }
-        },
-        {
-          title: '🌟 Kisah Sukses Penulis Indie Indonesia',
-          description: 'Inspirasi dari penulis indie yang berhasil menjual ribuan eksemplar tanpa penerbit mayor.',
-          urlToImage: 'https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=400',
-          url: 'https://karsastra.app/stories/indie-success',
-          source: { name: 'Karsastra Stories' }
-        },
-        {
-          title: '📝 Teknik Editing Naskah Sendiri',
-          description: 'Cara melakukan self-editing yang efektif sebelum mengirim naskah ke editor profesional.',
-          urlToImage: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=400',
-          url: 'https://karsastra.app/editing/self-edit',
-          source: { name: 'Karsastra Editing' }
-        },
-        {
-          title: '🚀 Platform Penerbitan Digital Terbaik',
-          description: 'Perbandingan platform seperti Gramedia Digital, Google Play Books, dan Amazon Kindle untuk penulis Indonesia.',
-          urlToImage: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400',
-          url: 'https://karsastra.app/platforms/digital-publishing',
-          source: { name: 'Karsastra Digital' }
-        },
-        {
-          title: '💰 Cara Monetisasi Tulisan Online',
-          description: 'Strategi menghasilkan uang dari menulis: blog, Medium, Patreon, dan membership.',
-          urlToImage: 'https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=400',
-          url: 'https://karsastra.app/business/monetization',
-          source: { name: 'Karsastra Business' }
-        }
-      ];
-      setNews(dummyNews);
-    }
-  };
+  const [news, setNews] = useState([]);
+  const [newsAnim] = useState(new Animated.Value(0));
+  const userId = null; // TODO: Ganti dengan userId dari context/auth jika ada
+
+  // Toggle sidebar berita
   const toggleNews = () => {
-    const toValue = newsExpanded ? 0 : 1;
     setNewsExpanded(!newsExpanded);
     Animated.spring(newsWidth, {
-      toValue,
+      toValue: newsExpanded ? 0 : 1,
       useNativeDriver: false,
       tension: 50,
       friction: 7
     }).start();
   };
+
+  const toggleShowNews = () => {
+    setShowNews(!showNews);
+    Animated.timing(newsAnim, {
+      toValue: showNews ? 1 : 0,
+      duration: 300,
+      useNativeDriver: false,
+    }).start();
+  };
+
+  // Refresh handler
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchPromotions();
+    setRefreshing(false);
+  };
+
+  // Fetch promotions
+  const fetchPromotions = async () => {
+    setLoading(true);
+    try {
+      const data = await fetchAllPromotions();
+      setPromotions(data);
+    } catch (error) {
+      Alert.alert('Error', error.message);
+    }
+    setLoading(false);
+  };
+
+  // Default/fallback news
+  const defaultNews = [
+    {
+      title: 'Tips Menulis Kreatif untuk Penulis Pemula',
+      description: 'Panduan singkat agar tulisanmu lebih menarik dan kreatif.',
+      url: 'https://www.kompas.com/edu/read/2023/01/10/menulis-kreatif',
+      urlToImage: 'https://asset.kompas.com/crops/menulis.jpg',
+      source: { name: 'Kompas Edu' }
+    },
+    {
+      title: 'Cara Mempromosikan Karya di Media Sosial',
+      description: 'Strategi promosi efektif untuk penulis digital.',
+      url: 'https://www.cnnindonesia.com/teknologi/2023/02/15/promosi-karya',
+      urlToImage: 'https://cdn.cnnindonesia.com/promosi.jpg',
+      source: { name: 'CNN Indonesia' }
+    },
+    {
+      title: '10 Website Inspirasi Penulis Indonesia',
+      description: 'Rekomendasi website untuk mencari ide dan referensi.',
+      url: 'https://kumparan.com/website-inspirasi',
+      urlToImage: 'https://kumparan.com/inspirasi.jpg',
+      source: { name: 'Kumparan' }
+    },
+    {
+      title: 'Pentingnya Membaca untuk Penulis',
+      description: 'Kenapa penulis harus rajin membaca buku dan artikel.',
+      url: 'https://www.tribunnews.com/edukasi/2023/03/20/membaca-penulis',
+      urlToImage: 'https://tribunnews.com/membaca.jpg',
+      source: { name: 'Tribun Edukasi' }
+    },
+    {
+      title: 'Teknik Editing Naskah yang Efektif',
+      description: 'Langkah-langkah editing agar naskah siap terbit.',
+      url: 'https://www.idntimes.com/tekno/editing-naskah',
+      urlToImage: 'https://idntimes.com/editing.jpg',
+      source: { name: 'IDN Times' }
+    },
+    {
+      title: 'Mengenal Genre Fiksi Populer di Indonesia',
+      description: 'Genre fiksi yang paling banyak diminati pembaca.',
+      url: 'https://www.kompasiana.com/genre-fiksi',
+      urlToImage: 'https://kompasiana.com/genre.jpg',
+      source: { name: 'Kompasiana' }
+    },
+    {
+      title: 'Tips Membuat Cover Buku yang Menarik',
+      description: 'Desain cover yang bisa meningkatkan penjualan buku.',
+      url: 'https://www.gramedia.com/cover-buku',
+      urlToImage: 'https://gramedia.com/cover.jpg',
+      source: { name: 'Gramedia' }
+    },
+    {
+      title: 'Cara Mengatasi Writer’s Block',
+      description: 'Solusi praktis saat ide menulis buntu.',
+      url: 'https://www.tempo.co/writers-block',
+      urlToImage: 'https://tempo.co/block.jpg',
+      source: { name: 'Tempo' }
+    },
+    {
+      title: 'Komunitas Penulis Online Terbaik',
+      description: 'Gabung komunitas untuk networking dan belajar.',
+      url: 'https://www.selasar.com/komunitas-penulis',
+      urlToImage: 'https://selasar.com/komunitas.jpg',
+      source: { name: 'Selasar' }
+    },
+    {
+      title: 'Peluang Menjadi Penulis Freelance',
+      description: 'Bagaimana memulai karir sebagai penulis lepas.',
+      url: 'https://www.liputan6.com/penulis-freelance',
+      urlToImage: 'https://liputan6.com/freelance.jpg',
+      source: { name: 'Liputan6' }
+    }
+  ];
+
+  // Fetch news dengan fallback
+  const fetchNews = async () => {
+    try {
+      const response = await fetch(`https://newsapi.org/v2/top-headlines?country=id&apiKey=${NEWS_API_KEY}`);
+      const json = await response.json();
+      if (json.articles && json.articles.length > 0) {
+        setNews(json.articles);
+      } else {
+        setNews(defaultNews);
+      }
+    } catch (error) {
+      setNews(defaultNews);
+    }
+  };
+
+  useEffect(() => {
+    fetchPromotions();
+    fetchNews();
+  }, []);
   const handleLike = async (promotionId, index) => {
     try {
       const result = await toggleLikePromotion(promotionId, userId);
@@ -319,245 +312,447 @@ const HomeAuthorScreen = ({ navigation }) => {
     );
   }
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
-
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-
-        <TouchableOpacity 
-          style={styles.toggleButton}
-          onPress={toggleNews}
-        >
-          <Ionicons name={newsExpanded ? "close" : "menu"} size={28} color="#FFF" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Beranda Promosi</Text>
-        <View style={{ width: 28 }} />
+    <View style={[styles.container, { backgroundColor: theme.background }]}> 
+      <View style={{alignItems: 'center', justifyContent: 'center', paddingTop: 44, paddingBottom: 18, backgroundColor: '#fff', borderBottomLeftRadius: 18, borderBottomRightRadius: 18, elevation: 3}}>
+        <Text style={globalStyles.header}>Beranda Promosi</Text>
       </View>
-      <View style={styles.mainContent}>
-
-        <Animated.View 
-          style={[
-            styles.sidebar,
-            { 
-              width: sidebarWidthInterpolate,
-              backgroundColor: isDark ? COLORS.dark : '#F9F9F9'
-            }
-          ]}
-        >
-          <ScrollView 
-            style={styles.sidebarScroll}
-            showsVerticalScrollIndicator={false}
-          >
-            {newsExpanded && (
-              <Text style={[styles.sidebarTitle, { color: COLORS.primary }]}>
-                📰 Berita Terkini
-              </Text>
-            )}
-            {!newsExpanded && (
-              <View style={styles.collapsedNewsIcons}>
-                <Ionicons name="newspaper-outline" size={24} color={COLORS.primary} />
-                <Text style={[styles.newsCount, { color: COLORS.primary }]}>
-                  {news.length}
-                </Text>
-              </View>
-            )}
-            {newsExpanded && (
-              news.length > 0 ? (
-                news.map((item, index) => renderNewsCard(item, index))
-              ) : (
-                <Text style={[styles.emptyText, { color: theme.accent }]}>
-                  Loading berita...
-                </Text>
-              )
-            )}
-          </ScrollView>
-        </Animated.View>
-
-        <ScrollView 
-          style={styles.feed}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-          }
-          showsVerticalScrollIndicator={false}
-        >
-          {promotions.length > 0 ? (
-            promotions.map((item, index) => renderPromotionCard(item, index))
+      {/* Tombol horizontal kecil dan estetik ala contoh */}
+      <View style={styles.menuRowDashboardSmall}>
+        <TouchableOpacity style={[styles.menuCardSmall, showNews && styles.menuCardSmallActive]} onPress={toggleShowNews}>
+          <Ionicons name="newspaper-outline" size={22} color={showNews ? '#D72660' : '#7A2946'} style={{ marginBottom: 2 }} />
+          <Text style={[styles.menuCardSmallText, showNews && { color: '#D72660' }]}>Berita Terkini</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.menuCardSmall} onPress={() => Linking.openURL('https://www.ufukliterasi.com/')}> 
+          <Ionicons name="book-outline" size={22} color="#7A2946" style={{ marginBottom: 2 }} />
+          <Text style={styles.menuCardSmallText}>Ragam Ufuk Literasi</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.menuCardSmall} onPress={() => navigation.navigate('EdukasiScreen')}>
+          <Ionicons name="school-outline" size={22} color="#7A2946" style={{ marginBottom: 2 }} />
+          <Text style={styles.menuCardSmallText}>Edukasi</Text>
+        </TouchableOpacity>
+      </View>
+      {/* Animasi berita terkini, card bisa ditekan untuk buka URL */}
+      <Animated.View style={{
+        height: newsAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 220] }),
+        overflow: 'hidden',
+        marginHorizontal: 16,
+        marginBottom: 10,
+        backgroundColor: '#FFF',
+        borderRadius: 12,
+        elevation: showNews ? 2 : 0,
+      }}>
+        <ScrollView style={{ padding: 14 }}>
+          <Text style={{ fontWeight: 'bold', color: COLORS.primary, marginBottom: 8 }}>📰 Berita Terkini</Text>
+          {news.length > 0 ? (
+            news.slice(0, 5).map((item, idx) => (
+              <TouchableOpacity
+                key={idx}
+                style={{ marginBottom: 12, borderRadius: 8, backgroundColor: '#F8F8F8', padding: 10 }}
+                activeOpacity={0.7}
+                onPress={() => item.url && Linking.openURL(item.url)}
+              >
+                <Text style={{ fontWeight: 'bold', color: theme.text }}>{item.title}</Text>
+                <Text style={{ color: theme.accent, fontSize: 12 }}>{item.description}</Text>
+              </TouchableOpacity>
+            ))
           ) : (
-            <View style={styles.emptyContainer}>
-              <Ionicons name="megaphone-outline" size={80} color="#ccc" />
-              <Text style={[styles.emptyText, { color: theme.text }]}>
-                Belum ada promosi
-              </Text>
-              <Text style={[styles.emptySubtext, { color: theme.accent }]}>
-                Mulai promosikan karya Anda!
-              </Text>
-            </View>
+            <Text style={{ color: theme.accent }}>Loading berita...</Text>
           )}
         </ScrollView>
+      </Animated.View>
+      {/* Dashboard Top 3 Kategori Promosi (rapi) */}
+      <View style={styles.topCategoryContainer}>
+        <View style={styles.topCategoryHeader}>
+          <Ionicons name="trophy" size={18} color="#D72660" style={{ marginRight: 6 }} />
+          <Text style={styles.topCategoryTitle}>Top 3 Kategori Promosi</Text>
+        </View>
+        {topPromotions.map((item, idx) => (
+          <View key={item.id_promotion} style={styles.topCategoryRowVertical}>
+            <View style={[styles.rankCircle, idx === 0 ? styles.rank1 : idx === 1 ? styles.rank2 : styles.rank3]}>
+              <Text style={styles.rankText}>{`#${idx + 1}`}</Text>
+            </View>
+            <View style={[styles.categoryBadgeSmall, idx === 0 ? styles.badge1 : idx === 1 ? styles.badge2 : styles.badge3]}>
+              <Text style={styles.categoryTextSmall}>{item.category || '-'}</Text>
+            </View>
+            <View style={styles.likeContainerSmall}>
+              <Ionicons name="heart" size={16} color="#D72660" style={{ marginRight: 2 }} />
+              <Text style={styles.likeTextSmall}>{item.likes_count || 0}</Text>
+            </View>
+          </View>
+        ))}
       </View>
-
-      <TouchableOpacity 
-        style={styles.fab}
-        onPress={() => navigation.navigate('CreatePromotionScreen')}
-      >
+      {/* Konten promosi */}
+      <ScrollView style={styles.feed} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />} showsVerticalScrollIndicator={false}>
+        {promotions.length > 0 ? (
+          promotions.map((item, index) => renderPromotionCard(item, index))
+        ) : (
+          <View style={styles.emptyContainer}>
+            <Ionicons name="megaphone-outline" size={80} color="#ccc" />
+            <Text style={[styles.emptyText, { color: theme.text }]}>Belum ada promosi</Text>
+            <Text style={[styles.emptySubtext, { color: theme.accent }]}>Mulai promosikan karya Anda!</Text>
+          </View>
+        )}
+      </ScrollView>
+      <TouchableOpacity style={styles.fab} onPress={() => navigation.navigate('CreatePromotionScreen')}>
         <Ionicons name="add" size={30} color="#FFF" />
       </TouchableOpacity>
     </View>
   );
 };
 const styles = StyleSheet.create({
+              menuRowDashboardSmall: {
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                backgroundColor: '#F8F6F8',
+                borderRadius: 12,
+                marginHorizontal: 16,
+                marginBottom: 10,
+                paddingVertical: 8,
+                gap: 8,
+              },
+              menuCardSmall: {
+                flex: 1,
+                backgroundColor: '#FFF',
+                borderRadius: 10,
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingVertical: 10,
+                marginHorizontal: 2,
+                borderWidth: 1.2,
+                borderColor: '#E5E5E5',
+                elevation: 1,
+                minWidth: 0,
+              },
+              menuCardSmallActive: {
+                borderColor: '#D72660',
+                backgroundColor: 'rgba(215,38,96,0.08)',
+              },
+              menuCardSmallText: {
+                fontSize: 13,
+                fontWeight: '600',
+                color: '#A53860',
+                textAlign: 'center',
+                marginTop: 2,
+              },
+            menuRowDashboard: {
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              paddingVertical: 10,
+              backgroundColor: '#FFF',
+              borderRadius: 12,
+              marginHorizontal: 16,
+              marginBottom: 10,
+              gap: 10,
+            },
+            menuCard: {
+              flex: 1,
+              backgroundColor: '#F8F6F8',
+              borderRadius: 12,
+              alignItems: 'center',
+              justifyContent: 'center',
+              paddingVertical: 18,
+              marginHorizontal: 2,
+              borderWidth: 1.5,
+              borderColor: '#E5E5E5',
+              elevation: 1,
+            },
+            menuCardActive: {
+              borderColor: '#D72660',
+              backgroundColor: 'rgba(215,38,96,0.08)',
+            },
+            menuCardText: {
+              fontSize: 15,
+              fontWeight: '600',
+              color: '#7A2946',
+              textAlign: 'center',
+            },
+          topCategoryRowVertical: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingVertical: 4,
+            marginBottom: 2,
+            borderBottomWidth: 0.5,
+            borderBottomColor: '#F0F0F0',
+          },
+          categoryBadgeSmall: {
+            borderRadius: 6,
+            paddingHorizontal: 10,
+            paddingVertical: 2,
+            marginRight: 8,
+            minWidth: 60,
+            alignItems: 'center',
+            justifyContent: 'center',
+          },
+          categoryTextSmall: {
+            color: '#FFF',
+            fontWeight: 'bold',
+            fontSize: 12,
+            textAlign: 'center',
+          },
+          likeContainerSmall: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            marginLeft: 'auto',
+            backgroundColor: '#F8F8F8',
+            borderRadius: 6,
+            paddingHorizontal: 6,
+            paddingVertical: 2,
+          },
+          likeTextSmall: {
+            color: '#D72660',
+            fontWeight: 'bold',
+            fontSize: 13,
+            marginLeft: 2,
+          },
+        topCategoryContainer: {
+          backgroundColor: '#FFF',
+          borderRadius: 12,
+          marginHorizontal: 16,
+          marginTop: 12,
+          marginBottom: 10,
+          padding: 14,
+          elevation: 2,
+        },
+        topCategoryHeader: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          marginBottom: 8,
+        },
+        topCategoryTitle: {
+          fontSize: 15,
+          fontWeight: 'bold',
+          color: '#D72660',
+        },
+        topCategoryRow: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          marginBottom: 8,
+        },
+        rankCircle: {
+          width: 32,
+          height: 32,
+          borderRadius: 16,
+          justifyContent: 'center',
+          alignItems: 'center',
+          marginRight: 8,
+        },
+        rank1: { backgroundColor: '#3A3A8F' },
+        rank2: { backgroundColor: '#7A2946' },
+        rank3: { backgroundColor: '#3A7A8F' },
+        rankText: {
+          color: '#FFF',
+          fontWeight: 'bold',
+          fontSize: 13,
+        },
+        categoryBadge: {
+          borderRadius: 8,
+          paddingHorizontal: 12,
+          paddingVertical: 4,
+          marginRight: 8,
+        },
+        badge1: { backgroundColor: '#3A7A8F' },
+        badge2: { backgroundColor: '#7A2946' },
+        badge3: { backgroundColor: '#3A3A8F' },
+        categoryText: {
+          color: '#FFF',
+          fontWeight: 'bold',
+          fontSize: 13,
+        },
+        likeContainer: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          marginLeft: 'auto',
+          backgroundColor: '#F8F8F8',
+          borderRadius: 8,
+          paddingHorizontal: 8,
+          paddingVertical: 2,
+        },
+        likeText: {
+          color: '#D72660',
+          fontWeight: 'bold',
+          fontSize: 14,
+          marginLeft: 2,
+        },
+      dashboardContainer: {
+        padding: 16,
+        marginBottom: 10,
+        backgroundColor: '#FFF',
+        borderRadius: 12,
+        elevation: 2,
+      },
+      dashboardTitle: {
+        fontSize: 16,
+        fontWeight: 'bold',
+        marginBottom: 8,
+      },
+      dashboardRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+      },
+      dashboardCard: {
+        flex: 1,
+        marginHorizontal: 4,
+        padding: 10,
+        borderRadius: 10,
+        alignItems: 'center',
+        elevation: 2,
+      },
+      dashboardRank: {
+        fontSize: 22,
+        fontWeight: 'bold',
+        marginBottom: 4,
+      },
+      dashboardPromoTitle: {
+        fontSize: 13,
+        fontWeight: '600',
+        textAlign: 'center',
+        marginBottom: 4,
+      },
+      dashboardLikes: {
+        fontSize: 12,
+        color: '#555',
+      },
+      gold: {
+        backgroundColor: '#FFD700',
+      },
+      silver: {
+        backgroundColor: '#C0C0C0',
+      },
+      bronze: {
+        backgroundColor: '#CD7F32',
+      },
+    promotionCard: {
+      marginBottom: 20,
+      borderRadius: 12,
+      overflow: 'hidden',
+      elevation: 3,
+      shadowColor: '#000',
+      shadowOpacity: 0.1,
+      shadowRadius: 5,
+    },
+    feed: {
+      flex: 1,
+      paddingHorizontal: 10,
+    },
+    cardHeader: {
+      padding: 12,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    authorInfo: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    authorAvatar: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      marginRight: 10,
+    },
+    avatarPlaceholder: {
+      backgroundColor: '#F0F0F0',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    authorName: {
+      fontSize: 14,
+      fontWeight: '600',
+    },
+    authorEmail: {
+      fontSize: 12,
+    },
+    promotionDate: {
+      fontSize: 10,
+      marginTop: 2,
+      fontStyle: 'italic',
+    },
+    cardContent: {
+      padding: 15,
+    },
+    promotionTitle: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      marginBottom: 8,
+    },
+    promotionDescription: {
+      fontSize: 14,
+      lineHeight: 20,
+    },
+    cardActions: {
+      flexDirection: 'row',
+      justifyContent: 'space-around',
+      padding: 15,
+      borderTopWidth: 1,
+      borderTopColor: 'rgba(0,0,0,0.1)',
+    },
+    actionButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+    },
+    actionText: {
+      fontSize: 12,
+    },
+    newsCard: {
+      marginBottom: 15,
+      borderRadius: 10,
+      overflow: 'hidden',
+      elevation: 2,
+    },
+    newsImage: {
+      width: '100%',
+      height: 120,
+    },
+    newsContent: {
+      padding: 10,
+    },
+    newsSource: {
+      fontSize: 10,
+      fontWeight: 'bold',
+      marginBottom: 4,
+      textTransform: 'uppercase',
+    },
+    newsTitle: {
+      fontSize: 13,
+      fontWeight: '600',
+      marginBottom: 6,
+      lineHeight: 18,
+    },
+    newsDescription: {
+      fontSize: 11,
+      lineHeight: 16,
+    },
+    menuRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-around',
+      paddingVertical: 10,
+      borderTopWidth: 1,
+      borderTopColor: 'rgba(0,0,0,0.1)',
+      backgroundColor: '#FFF',
+      elevation: 2,
+      borderRadius: 12,
+      marginHorizontal: 16,
+      marginBottom: 10,
+    },
+    menuButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flex: 1,
+      justifyContent: 'center',
+      paddingVertical: 12,
+      borderRadius: 10,
+    },
+    menuActive: {
+      backgroundColor: 'rgba(215, 38, 96, 0.1)',
+    },
+    menuText: {
+      fontSize: 14,
+      fontWeight: '500',
+      color: '#000000ff', // ganti dengan warna utama dari ThemeContext.js
+    },
   container: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 50,
-    paddingBottom: 15,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFF',
-  },
-  toggleButton: {
-    padding: 5,
-  },
-  mainContent: {
-    flex: 1,
-    flexDirection: 'row',
-  },
-  sidebar: {
-    borderRightWidth: 2,
-    borderRightColor: 'rgba(165, 56, 96, 0.2)',
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 5,
-  },
-  sidebarScroll: {
-    padding: 10,
-  },
-  sidebarTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 15,
-  },
-  collapsedNewsIcons: {
-    alignItems: 'center',
-    paddingVertical: 20,
-  },
-  newsCount: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    marginTop: 5,
-  },
-  newsCard: {
-    marginBottom: 15,
-    borderRadius: 10,
-    overflow: 'hidden',
-    elevation: 2,
-  },
-  newsImage: {
-    width: '100%',
-    height: 120,
-  },
-  newsContent: {
-    padding: 10,
-  },
-  newsSource: {
-    fontSize: 10,
-    fontWeight: 'bold',
-    marginBottom: 4,
-    textTransform: 'uppercase',
-  },
-  newsTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 6,
-    lineHeight: 18,
-  },
-  newsDescription: {
-    fontSize: 11,
-    lineHeight: 16,
-  },
-  feed: {
-    flex: 1,
-    padding: 10,
-  },
-  promotionCard: {
-    marginBottom: 20,
-    borderRadius: 12,
-    overflow: 'hidden',
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
-  },
-  cardHeader: {
-    padding: 12,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  authorInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  authorAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    marginRight: 10,
-  },
-  avatarPlaceholder: {
-    backgroundColor: '#F0F0F0',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  authorName: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  authorEmail: {
-    fontSize: 12,
-  },
-  promotionDate: {
-    fontSize: 10,
-    marginTop: 2,
-    fontStyle: 'italic',
-  },
-  coverImage: {
-    width: '100%',
-    height: 250,
-  },
-  cardContent: {
-    padding: 15,
-  },
-  promotionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 8,
-  },
-  promotionDescription: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  cardActions: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    padding: 15,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.1)',
-  },
-  actionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  actionText: {
-    fontSize: 12,
   },
   emptyContainer: {
     alignItems: 'center',
@@ -572,6 +767,10 @@ const styles = StyleSheet.create({
   emptySubtext: {
     fontSize: 14,
     marginTop: 8,
+  },
+  coverImage: {
+    width: '100%',
+    height: 250,
   },
   fab: {
     position: 'absolute',

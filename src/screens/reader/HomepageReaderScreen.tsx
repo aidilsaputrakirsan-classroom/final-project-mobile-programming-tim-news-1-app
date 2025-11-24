@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useContext } from 'react';
 import {View, Text, ScrollView, StyleSheet, Image, TouchableOpacity, RefreshControl, Alert, ActivityIndicator, Dimensions,} from 'react-native';
+import { globalStyles } from '../../styles/globalStyles';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeContext } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
@@ -242,9 +243,9 @@ const HomepageReaderScreen: React.FC<HomepageReaderScreenProps> = ({ navigation 
   return (
     <View style={[styles.container, { backgroundColor: COLORS.background }]}>
       {}
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+      <View style={[globalStyles.header, { backgroundColor: COLORS.primary }]}> 
         <View style={{ width: 28 }} />
-        <Text style={styles.headerTitle}>Homepage</Text>
+        <Text style={globalStyles.headerTitle}>Homepage</Text>
         <View style={{ width: 28 }} />
       </View>
       {}
@@ -390,18 +391,6 @@ const HomepageReaderScreen: React.FC<HomepageReaderScreenProps> = ({ navigation 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 50,
-    paddingBottom: 15,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
   },
   scrollContent: {
     padding: 16,

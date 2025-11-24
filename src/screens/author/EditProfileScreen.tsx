@@ -5,6 +5,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
+import { globalStyles } from '../../styles/globalStyles';
+
 const EditProfileScreen = ({ navigation }) => {
     const { theme, COLORS } = useTheme();
     const isDark = theme.background === COLORS.darkest;

@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { signOut } from '../../services/AuthService';
 import { supabase } from '../../services/supabase';
 import { useTheme } from '../../context/ThemeContext';
+import { globalStyles } from '../../styles/globalStyles';
 
 
 const SettingScreen = ({ navigation }) => {

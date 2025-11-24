@@ -3,6 +3,7 @@ import {View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator,
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeContext } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
+import { globalStyles } from '../../styles/globalStyles';
 import SearchWithHistory from '../../components/SearchWithHistory';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
@@ -266,45 +267,41 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
   };
   if (loading) {
     return (
-      <View style={[styles.container, { backgroundColor: COLORS.background, justifyContent: 'center', alignItems: 'center' }]}>
+      <View style={[styles.container, { backgroundColor: COLORS.background, justifyContent: 'center', alignItems: 'center' }]}> 
         <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={[styles.loadingText, { color: COLORS.text, marginTop: 10 }]}>
+        <Text style={{ color: COLORS.text, marginTop: 10, fontSize: 14 }}>
           Memuat karya...
         </Text>
       </View>
     );
   }
   return (
-    <View style={[styles.container, { backgroundColor: COLORS.background }]}>
-      {}
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+    <View style={[styles.container, { backgroundColor: COLORS.background }]}> 
+      <View style={[globalStyles.header, { backgroundColor: COLORS.primary }]}> 
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Hasil Pencarian</Text>
+        <Text style={globalStyles.headerTitle}>Hasil Pencarian</Text>
         <View style={{ width: 28 }} />
       </View>
       {}
-      <View style={[styles.filterInfo, { backgroundColor: COLORS.card, borderBottomColor: COLORS.border }]}>
-        <View style={styles.filterHeader}>
+      <View style={[styles.filterInfo, { backgroundColor: COLORS.card, borderBottomColor: COLORS.border }]}> 
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
           <Ionicons name="filter" size={18} color={COLORS.primary} />
-          <Text style={[styles.filterHeaderText, { color: COLORS.text }]}>Filter Aktif</Text>
+          <Text style={{ fontWeight: 'bold', fontSize: 15, marginLeft: 6, color: COLORS.text }}>Filter Aktif</Text>
         </View>
-        <View style={styles.filterContent}>
-          {}
-          <View style={styles.filterItem}>
-            <Text style={[styles.filterItemLabel, { color: COLORS.lightText }]}>KATEGORI</Text>
-            <View style={[styles.genreTag, { backgroundColor: getCategoryColor(category) }]}>
+        <View style={{ flexDirection: 'column', gap: 8 }}>
+          <View style={{ marginBottom: 8 }}>
+            <Text style={{ fontWeight: 'bold', color: COLORS.lightText, marginBottom: 4 }}>KATEGORI</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: getCategoryColor(category), borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2 }}>
               <Ionicons name="bookmark" size={10} color="#333" />
-              <Text style={[styles.genreTagText, { color: '#333' }]}>{category}</Text>
+              <Text style={{ marginLeft: 4, color: '#333', fontSize: 13 }}>{category}</Text>
             </View>
           </View>
-          {}
-          <View style={[styles.filterDivider, { backgroundColor: COLORS.border }]} />
-          {}
-          <View style={styles.filterItem}>
-            <Text style={[styles.filterItemLabel, { color: COLORS.lightText }]}>GENRE</Text>
-            <View style={styles.genreList}>
+          <View style={{ height: 1, backgroundColor: COLORS.border, marginVertical: 8 }} />
+          <View style={{ marginBottom: 8 }}>
+            <Text style={{ fontWeight: 'bold', color: COLORS.lightText, marginBottom: 4 }}>GENRE</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {genres.map((genre, index) => {
                 const genreColors: { [key: string]: string } = {
                   'Semua': '#FFF0F5',
@@ -319,9 +316,9 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
                 };
                 const genreColor = genreColors[genre] || '#E0E0E0';
                 return (
-                  <View key={index} style={[styles.genreTag, { backgroundColor: genreColor }]}>
+                  <View key={index} style={{ backgroundColor: genreColor, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2, marginRight: 6, marginBottom: 4, flexDirection: 'row', alignItems: 'center' }}>
                     <Ionicons name="pricetag" size={10} color="#333" />
-                    <Text style={[styles.genreTagText, { color: '#333' }]}>{genre}</Text>
+                    <Text style={{ color: '#333', fontSize: 13, marginLeft: 4 }}>{genre}</Text>
                   </View>
                 );
               })}
@@ -330,13 +327,13 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
         </View>
       </View>
       {}
-      <View style={styles.instructionSection}>
-        <Text style={[styles.instructionText, { color: COLORS.text }]}>
+      <View style={{ marginVertical: 12 }}>
+        <Text style={{ color: COLORS.text, fontSize: 14 }}>
           Silakan cari yang Anda inginkan
         </Text>
       </View>
       {}
-      <View style={styles.searchSection}>
+      <View style={{ marginBottom: 12 }}>
         <SearchWithHistory
           placeholder="Cari judul karya..."
           value={searchQuery}
@@ -346,7 +343,7 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
       </View>
       {}
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={{ paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -358,15 +355,15 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
         }
       >
         {filteredContents.length === 0 ? (
-          <View style={styles.emptyState}>
+          <View style={{ alignItems: 'center', marginTop: 32 }}>
             <Ionicons name="book-outline" size={64} color={COLORS.lightText} />
-            <Text style={[styles.emptyText, { color: COLORS.lightText }]}>
+            <Text style={{ color: COLORS.lightText, fontSize: 15 }}>
               {searchQuery ? 'Tidak ada karya yang cocok dengan pencarian' : 'Belum ada karya untuk filter ini'}
             </Text>
           </View>
         ) : (
           <React.Fragment>
-            <Text style={[styles.resultCount, { color: COLORS.text }]}>
+            <Text style={{ color: COLORS.text, fontWeight: 'bold', fontSize: 15 }}>
               {filteredContents.length} karya ditemukan
             </Text>
             {filteredContents.map((content) => {
@@ -374,13 +371,7 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
               return (
                 <TouchableOpacity
                   key={content.id}
-                  style={[
-                    styles.contentCard,
-                    {
-                      backgroundColor: COLORS.card,
-                      borderLeftColor: categoryColor, 
-                    },
-                  ]}
+                  style={{ backgroundColor: COLORS.card, borderRadius: 12, marginBottom: 12, padding: 12, flexDirection: 'row', gap: 12, borderLeftWidth: 4, borderLeftColor: categoryColor }}
                   activeOpacity={0.7}
                   onPress={() => navigation.navigate('ContentDetailReader', { contentId: content.id })}
                 >
@@ -389,55 +380,55 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
                     {content.cover_image_url ? (
                       <Image
                         source={{ uri: content.cover_image_url }}
-                        style={styles.thumbnail}
+                        style={{ width: 60, height: 80, borderRadius: 8, marginRight: 10, resizeMode: 'cover' }}
                         resizeMode="cover"
                       />
                     ) : (
-                      <View style={[styles.thumbnail, styles.thumbnailPlaceholder]}>
+                      <View style={{ width: 60, height: 80, borderRadius: 8, marginRight: 10, backgroundColor: COLORS.border, alignItems: 'center', justifyContent: 'center' }}>
                         <Ionicons name="book-sharp" size={40} color={COLORS.primary} />
                       </View>
                     )}
                   </View>
                   {}
-                  <View style={styles.contentInfo}>
+                  <View style={{ flex: 1, flexDirection: 'column', gap: 4 }}>
                     {}
-                    <Text style={[styles.title, { color: COLORS.text }]} numberOfLines={2}>
+                    <Text style={{ color: COLORS.text, fontWeight: 'bold', fontSize: 16 }} numberOfLines={2}>
                       {content.title}
                     </Text>
                     {}
-                    <View style={styles.authorRow}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 6 }}>
                       {content.author_profile_image ? (
                         <Image
                           source={{ uri: content.author_profile_image }}
-                          style={styles.authorAvatar}
+                          style={{ width: 22, height: 22, borderRadius: 11, marginRight: 6, resizeMode: 'cover' }}
                         />
                       ) : (
                         <Ionicons name="person-circle" size={16} color={COLORS.primary} />
                       )}
-                      <Text style={[styles.authorText, { color: COLORS.lightText }]} numberOfLines={1}>
+                      <Text style={{ color: COLORS.lightText, fontSize: 13 }} numberOfLines={1}>
                         {content.author_name}
                       </Text>
                     </View>
                     {}
-                    <View style={[styles.categoryBadge, { backgroundColor: categoryColor }]}>
-                      <Text style={styles.categoryText}>{content.category}</Text>
+                    <View style={{ backgroundColor: categoryColor, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start', marginTop: 4 }}>
+                      <Text style={{ color: '#333', fontSize: 12 }}>{content.category}</Text>
                     </View>
                     {}
-                    <View style={styles.statsRow}>
-                      <View style={styles.statItem}>
+                    <View style={{ flexDirection: 'row', gap: 12, marginTop: 4 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                         <Ionicons name="heart" size={14} color="#FF6B6B" />
-                        <Text style={[styles.statText, { color: COLORS.lightText }]}>{content.likes}</Text>
+                        <Text style={{ color: COLORS.lightText, fontSize: 12 }}>{content.likes}</Text>
                       </View>
-                      <View style={styles.statItem}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                         <Ionicons name="bookmark" size={14} color={COLORS.primary} />
-                        <Text style={[styles.statText, { color: COLORS.lightText }]}>{content.saves}</Text>
+                        <Text style={{ color: COLORS.lightText, fontSize: 12 }}>{content.saves}</Text>
                       </View>
                     </View>
                   </View>
                   {}
-                  <View style={styles.actionButtons}>
+                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
                     <TouchableOpacity
-                      style={styles.actionBtn}
+                      style={{ padding: 6, borderRadius: 8, backgroundColor: COLORS.background, marginRight: 6 }}
                       onPress={() => handleLike(content.id, content.is_liked || false)}
                     >
                       <Ionicons
@@ -447,7 +438,7 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
                       />
                     </TouchableOpacity>
                     <TouchableOpacity
-                      style={styles.actionBtn}
+                      style={{ padding: 6, borderRadius: 8, backgroundColor: COLORS.background }}
                       onPress={() => handleSave(content.id, content.is_saved || false)}
                     >
                       <Ionicons
@@ -466,239 +457,17 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
     </View>
   );
 };
+export default LibrarySearchScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 50,
-    paddingBottom: 15,
-    paddingHorizontal: 16,
-  },
   backButton: {
     width: 28,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
   },
   filterInfo: {
     padding: 12,
     borderBottomWidth: 1,
   },
-  filterHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center', 
-    gap: 8,
-    marginBottom: 10,
-  },
-  filterHeaderText: {
-    fontSize: 13,
-    fontWeight: 'bold',
-  },
-  filterContent: {
-    flexDirection: 'row',
-    alignItems: 'stretch', 
-    gap: 12,
-  },
-  filterItem: {
-    flex: 1, 
-    gap: 6,
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-  },
-  filterDivider: {
-    width: 2, 
-    alignSelf: 'stretch',
-    opacity: 0.3,
-  },
-  filterItemLabel: {
-    fontSize: 10,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-    textAlign: 'center',
-    marginBottom: 4, 
-  },
-  filterBadgeContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    width: '100%',
-  },
-  filterRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
-    flexWrap: 'wrap',
-  },
-  filterLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginRight: 8,
-  },
-  filterBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4, 
-    paddingHorizontal: 10, 
-    paddingVertical: 5, 
-    borderRadius: 14, 
-  },
-  filterBadgeText: {
-    fontSize: 12, 
-    fontWeight: 'bold',
-  },
-  genreListContainer: {
-    width: '100%',
-    alignItems: 'center',
-  },
-  genreList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 4, 
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  genreTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2, 
-    paddingHorizontal: 6, 
-    paddingVertical: 3, 
-    borderRadius: 10,
-    borderWidth: 1.5,
-  },
-  genreTagText: {
-    fontSize: 9, 
-    fontWeight: '700',
-  },
-  instructionSection: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
-  },
-  instructionText: {
-    fontSize: 14,
-    fontWeight: '500',
-    letterSpacing: 0.3,
-  },
-  searchSection: {
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-  },
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 100,
-  },
-  resultCount: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 16,
-  },
-  emptyState: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60,
-  },
-  emptyText: {
-    marginTop: 16,
-    fontSize: 16,
-    textAlign: 'center',
-    fontWeight: '500',
-  },
-  loadingText: {
-    fontSize: 14,
-  },
-  contentCard: {
-    flexDirection: 'row', 
-    borderRadius: 12,
-    marginBottom: 12,
-    padding: 12,
-    borderLeftWidth: 5, 
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 2,
-  },
-  thumbnail: {
-    width: 60,
-    height: 80,
-    borderRadius: 6,
-    backgroundColor: '#f0f0f0',
-  },
-  thumbnailPlaceholder: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#e0e0e0',
-  },
-  contentInfo: {
-    flex: 1,
-    marginLeft: 12,
-    justifyContent: 'space-between',
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 4,
-    lineHeight: 20,
-  },
-  authorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginBottom: 6,
-  },
-  authorAvatar: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#E0E0E0',
-  },
-  authorText: {
-    fontSize: 12,
-    fontStyle: 'italic',
-  },
-  categoryBadge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-    marginBottom: 6,
-  },
-  categoryText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#333',
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  statItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  statText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  actionButtons: {
-    flexDirection: 'column', 
-    gap: 8,
-    marginLeft: 8,
-    justifyContent: 'center',
-  },
-  actionBtn: {
-    padding: 8,
-    borderRadius: 6,
-    backgroundColor: 'rgba(0,0,0,0.05)',
-  },
 });
-export default LibrarySearchScreen;
+

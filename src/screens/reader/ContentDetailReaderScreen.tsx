@@ -3,6 +3,7 @@ import {View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, ActivityInd
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeContext } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
+import { globalStyles } from '../../styles/globalStyles';
 const COLORS = {
   primary: '#A53860',
   white: '#FFFFFF',
@@ -59,11 +60,9 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
       .replace(/&quot;/g, '"') 
       .trim();
   };
+
   const loadContent = async () => {
     try {
-      setLoading(true);
-      const { data: { user } } = await supabase.auth.getUser();
-      setUserId(user?.id || null);
       const { data: contentData, error } = await supabase
         .from('content')
         .select(`
@@ -83,18 +82,19 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
         .eq('id_content', contentId);
       let isLiked = false;
       let isSaved = false;
-      if (user?.id) {
+      // userId sudah di state, cek jika ada
+      if (userId) {
         const { data: likeData } = await supabase
           .from('content_likes')
           .select('id')
           .eq('id_content', contentId)
-          .eq('id_user', user.id)
+          .eq('id_user', userId)
           .single();
         const { data: saveData } = await supabase
           .from('content_saves')
           .select('id')
           .eq('id_content', contentId)
-          .eq('id_user', user.id)
+          .eq('id_user', userId)
           .single();
         isLiked = !!likeData;
         isSaved = !!saveData;
@@ -102,20 +102,15 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
       let chapters: any[] = [];
       let singleContent = '';
       const fillContent = contentData.fill || '';
-      console.log('[ContentDetailReader] Fill content:', fillContent?.substring(0, 200));
       try {
         const parsed = JSON.parse(fillContent);
-        console.log('[ContentDetailReader] Parsed JSON:', parsed);
         if (Array.isArray(parsed) && parsed.length > 0) {
           chapters = parsed;
-          console.log('[ContentDetailReader] Found chapters:', chapters.length);
           singleContent = '';
         } else {
-          console.log('[ContentDetailReader] Not an array, using as single content');
           singleContent = stripHtmlTags(fillContent);
         }
       } catch (e) {
-        console.log('[ContentDetailReader] Parse error, using as single content:', e);
         chapters = [];
         singleContent = stripHtmlTags(fillContent);
       }
@@ -237,48 +232,46 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
   };
   if (loading) {
     return (
-      <View style={[styles.container, { backgroundColor: COLORS_THEME.background }]}>
-        <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Detail Karya</Text>
-          <View style={{ width: 24 }} />
+      <View style={[styles.container, { backgroundColor: COLORS_THEME.background }]}> 
+        <View style={[globalStyles.header, { backgroundColor: COLORS.primary }]}> 
+          <TouchableOpacity onPress={() => navigation.goBack()} style={{ padding: 4 }}> 
+            <Ionicons name="arrow-back" size={24} color="#FFFFFF" /> 
+          </TouchableOpacity> 
+          <Text style={globalStyles.headerTitle}>Detail Karya</Text>  
+          <View style={{ width: 24 }} /> 
         </View>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>  
+          <ActivityIndicator size="large" color={COLORS.primary} />  
         </View>
       </View>
     );
   }
   if (!content) {
     return (
-      <View style={[styles.container, { backgroundColor: COLORS_THEME.background }]}>
-        <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Detail Karya</Text>
-          <View style={{ width: 24 }} />
+      <View style={[styles.container, { backgroundColor: COLORS_THEME.background }]}> 
+        <View style={[globalStyles.header, { backgroundColor: COLORS.primary }]}> 
+          <TouchableOpacity onPress={() => navigation.goBack()} style={{ padding: 4 }}> 
+            <Ionicons name="arrow-back" size={24} color="#FFFFFF" /> 
+          </TouchableOpacity> 
+          <Text style={globalStyles.headerTitle}>Detail Karya</Text>  
+          <View style={{ width: 24 }} /> 
         </View>
-        <View style={styles.emptyContainer}>
-          <Text style={[styles.emptyText, { color: COLORS_THEME.text }]}>Karya tidak ditemukan</Text>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>  
+          <Text style={{ textAlign: 'center', marginTop: 50, color: COLORS_THEME.text, fontSize: 16, fontWeight: '500' }}>Karya tidak ditemukan</Text>  
         </View>
       </View>
     );
   }
   return (
-    <View style={[styles.container, { backgroundColor: COLORS_THEME.background }]}>
-      {}
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Detail Karya</Text>
-        <View style={{ width: 24 }} />
+    <View style={[styles.container, { backgroundColor: COLORS_THEME.background }]}> 
+      <View style={[globalStyles.header, { backgroundColor: COLORS.primary }]}> 
+        <TouchableOpacity onPress={() => navigation.goBack()} style={{ padding: 4 }}> 
+          <Ionicons name="arrow-back" size={24} color="#FFFFFF" /> 
+        </TouchableOpacity> 
+        <Text style={globalStyles.headerTitle}>Detail Karya</Text>  
+        <View style={{ width: 24 }} /> 
       </View>
       <ScrollView style={styles.scrollView}>
-        {}
         {content.cover_image_url ? (
           <Image
             source={{ uri: content.cover_image_url }}
@@ -290,27 +283,23 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
             <Ionicons name="book-sharp" size={80} color={COLORS.primary} />
           </View>
         )}
-        {}
-        <View style={[styles.contentCard, { backgroundColor: COLORS_THEME.card }]}>
-          {}
+        <View style={[styles.contentCard, { backgroundColor: COLORS_THEME.card }]}> 
           <Text style={[styles.title, { color: COLORS_THEME.text }]}>{content.title}</Text>
-          {}
-          <View style={styles.authorRow}>
-            {content.author_profile_image ? (
-              <Image
-                source={{ uri: content.author_profile_image }}
-                style={styles.authorAvatar}
-              />
-            ) : (
-              <Ionicons name="person-circle" size={24} color={COLORS.primary} />
-            )}
-            <Text style={[styles.authorText, { color: COLORS_THEME.lightText }]}>
-              {content.author_name}
-            </Text>
+          <View style={styles.authorRow}> 
+            {content.author_profile_image ? ( 
+              <Image 
+                source={{ uri: content.author_profile_image }} 
+                style={styles.authorAvatar} 
+              /> 
+            ) : ( 
+              <Ionicons name="person-circle" size={24} color={COLORS.primary} /> 
+            )} 
+            <Text style={[styles.authorText, { color: COLORS_THEME.lightText }]}> 
+              {content.author_name} 
+            </Text> 
           </View>
-          {}
           <View style={styles.metaRow}>
-            <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(content.category) }]}>
+            <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(content.category) }]}> 
               <Text style={styles.categoryText}>{content.category}</Text>
             </View>
           </View>
@@ -326,8 +315,7 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
               ))}
             </View>
           )}
-          {}
-          <View style={styles.statsRow}>
+          <View style={{ flexDirection: 'row', gap: 20, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#E0E0E0', marginBottom: 16 }}>
             <View style={styles.statItem}>
               <Ionicons name="heart" size={20} color="#FF6B6B" />
               <Text style={[styles.statText, { color: COLORS_THEME.text }]}>{content.likes}</Text>
@@ -339,18 +327,17 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
             {content.chapters && content.chapters.length > 0 && (
               <View style={styles.statItem}>
                 <Ionicons name="book-outline" size={20} color={COLORS.primary} />
-                <Text style={[styles.statText, { color: COLORS_THEME.text }]}>
+                <Text style={[styles.statText, { color: COLORS_THEME.text }]}> 
                   {content.chapters.length} Bab
                 </Text>
               </View>
             )}
           </View>
-          {}
           <View style={styles.dateSection}>
             <View style={styles.dateItem}>
               <Ionicons name="calendar-outline" size={16} color={COLORS_THEME.lightText} />
               <Text style={[styles.dateLabel, { color: COLORS_THEME.lightText }]}>Dirilis:</Text>
-              <Text style={[styles.dateText, { color: COLORS_THEME.text }]}>
+              <Text style={[styles.dateText, { color: COLORS_THEME.text }]}> 
                 {new Date(content.created_at).toLocaleDateString('id-ID', {
                   day: 'numeric',
                   month: 'long',
@@ -361,7 +348,7 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
             <View style={styles.dateItem}>
               <Ionicons name="create-outline" size={16} color={COLORS_THEME.lightText} />
               <Text style={[styles.dateLabel, { color: COLORS_THEME.lightText }]}>Terakhir diedit:</Text>
-              <Text style={[styles.dateText, { color: COLORS_THEME.text }]}>
+              <Text style={[styles.dateText, { color: COLORS_THEME.text }]}> 
                 {new Date(content.updated_at).toLocaleDateString('id-ID', {
                   day: 'numeric',
                   month: 'long',
@@ -370,16 +357,14 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
               </Text>
             </View>
           </View>
-          {}
           {content.description && (
             <View style={styles.descriptionSection}>
               <Text style={[styles.sectionTitle, { color: COLORS_THEME.text }]}>Deskripsi</Text>
-              <Text style={[styles.description, { color: COLORS_THEME.lightText }]}>
+              <Text style={[styles.description, { color: COLORS_THEME.lightText }]}> 
                 {content.description}
               </Text>
             </View>
           )}
-          {}
           {content.chapters && content.chapters.length > 0 ? (
             <View style={styles.chaptersSection}>
               <Text style={[styles.sectionTitle, { color: COLORS_THEME.text }]}>Daftar Bab</Text>
@@ -393,7 +378,7 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
                     <Text style={[styles.chapterNumber, { color: COLORS.primary }]}>Bab {index + 1}</Text>
                     <Text style={[styles.chapterTitle, { color: COLORS_THEME.text }]}>{chapter.title}</Text>
                     {chapter.wordCount && (
-                      <Text style={[styles.chapterMeta, { color: COLORS_THEME.lightText }]}>
+                      <Text style={[styles.chapterMeta, { color: COLORS_THEME.lightText }]}> 
                         {chapter.wordCount} kata
                       </Text>
                     )}
@@ -405,12 +390,11 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
           ) : content.content ? (
             <View style={styles.contentSection}>
               <Text style={[styles.sectionTitle, { color: COLORS_THEME.text }]}>Isi Karya</Text>
-              <Text style={[styles.contentText, { color: COLORS_THEME.text }]}>
+              <Text style={[styles.contentText, { color: COLORS_THEME.text }]}> 
                 {content.content}
               </Text>
             </View>
           ) : null}
-          {}
           <View style={styles.actionRow}>
             <TouchableOpacity
               style={[
@@ -465,36 +449,6 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    paddingTop: 48,
-  },
-  backButton: {
-    padding: 4,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: 16,
-    fontWeight: '500',
   },
   scrollView: {
     flex: 1,
