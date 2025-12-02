@@ -1,43 +1,45 @@
-import React from 'react';
-import { View, Text, StyleSheet, Button, Switch } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../context/ThemeContext';
+import { supabase } from '../../services/supabase';
 import { signOut } from '../../services/AuthService';
 
-
-const colors = {
-  darkest: '#3A0519',
-  dark: '#670D2F',
-  primary: '#A53860',
-  light: '#EF88AD',
-  white: '#FFFFFF',
-};
-
 const SuperAdminProfileScreen = ({ navigation }) => {
-  const [isDarkMode, setIsDarkMode] = React.useState(false);
+  const { theme, toggleTheme, COLORS } = useTheme();
+  const [email, setEmail] = useState('');
+
+  useEffect(() => {
+    const fetchEmail = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setEmail(session?.user?.email || '');
+    };
+    fetchEmail();
+  }, []);
 
   const handleLogout = async () => {
     await signOut();
-    navigation.replace('Home');
+    navigation.replace('Login');
   };
 
   return (
-    <View style={[styles.container, isDarkMode && { backgroundColor: colors.darkest }]}>  
-      <Ionicons name="person-circle" size={80} color={isDarkMode ? colors.light : colors.primary} style={{ marginBottom: 10 }} />
-      <Text style={[styles.title, isDarkMode && { color: colors.light }]}>Profil Super Admin</Text>
-      <View style={styles.profileInfo}>
-        <Text style={[styles.label, isDarkMode && { color: colors.light }]}>Nama:</Text>
-        <Text style={[styles.value, isDarkMode && { color: colors.light }]}>Super Admin Scripto</Text>
-        <Text style={[styles.label, isDarkMode && { color: colors.light }]}>Email:</Text>
-        <Text style={[styles.value, isDarkMode && { color: colors.light }]}>superadmin@scripto.com</Text>
-      </View>
-      <View style={styles.settingsSection}>
-        <Text style={[styles.sectionTitle, isDarkMode && { color: colors.light }]}>Pengaturan</Text>
-        <View style={styles.settingRow}>
-          <Ionicons name="moon" size={24} color={isDarkMode ? colors.light : colors.primary} />
-          <Text style={[styles.settingLabel, isDarkMode && { color: colors.light }]}>Dark Mode</Text>
-          <Switch value={isDarkMode} onValueChange={setIsDarkMode} />
+    <View style={[styles.container, { backgroundColor: theme.background }]}>  
+      <View style={styles.wrapper}>
+        <View style={styles.profileCard}>
+          <Ionicons name="person" size={72} color={COLORS.primary} style={{ marginBottom: 16 }} />
+          <Text style={[styles.email, { color: theme.text }]}>{email}</Text>
         </View>
-        <Button title="Logout" onPress={handleLogout} color={isDarkMode ? colors.light : colors.darkest} />
+        <View style={styles.settingsCard}> 
+          <View style={styles.settingRow}>
+            <Ionicons name={theme.background === COLORS.darkest ? "moon" : "sunny"} size={22} color={COLORS.primary} style={{ marginRight: 8 }} />
+            <Text style={[styles.settingLabel, { color: theme.text }]}>Dark Mode</Text>
+            <Switch value={theme.background === COLORS.darkest} onValueChange={toggleTheme} />
+          </View>
+          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+            <Ionicons name="log-out" size={18} color={'#fff'} style={{ marginRight: 6 }} />
+            <Text style={styles.logoutText}>Logout</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </View>
   );
@@ -47,50 +49,88 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F8F8F8',
+    justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: 0,
   },
-  title: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    color: '#A53860',
-    marginBottom: 20,
-  },
-  profileInfo: {
+  wrapper: {
     width: '100%',
-    marginBottom: 30,
+    maxWidth: 340,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 28,
+    alignSelf: 'center',
   },
-  label: {
-    fontSize: 16,
-    color: '#670D2F',
-    fontWeight: 'bold',
-  },
-  value: {
-    fontSize: 16,
-    color: '#A53860',
-    marginBottom: 10,
-  },
-  settingsSection: {
+  profileCard: {
     width: '100%',
-    marginTop: 20,
-    alignItems: 'flex-start',
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    alignItems: 'center',
+    paddingVertical: 32,
+    paddingHorizontal: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 6,
+    elevation: 2,
+    marginBottom: 0,
   },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#A53860',
-    marginBottom: 10,
+  email: {
+    fontSize: 19,
+    fontWeight: '600',
+    marginBottom: 0,
+    letterSpacing: 0.2,
+    textAlign: 'center',
+  },
+  settingsCard: {
+    width: '100%',
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    alignItems: 'center',
+    paddingVertical: 22,
+    paddingHorizontal: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 6,
+    elevation: 1,
+    gap: 18,
   },
   settingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 15,
+    justifyContent: 'space-between',
+    width: '90%',
+    marginBottom: 10,
+    gap: 8,
   },
   settingLabel: {
-    fontSize: 16,
-    marginLeft: 10,
-    marginRight: 10,
-    color: '#670D2F',
+    fontSize: 15,
+    fontWeight: '500',
+    letterSpacing: 0.1,
+    flex: 1,
+    textAlign: 'left',
+  },
+  logoutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderRadius: 16,
+    marginTop: 8,
+    width: '90%',
+    backgroundColor: '#FF5A5F',
+    shadowColor: '#FF5A5F',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.10,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  logoutText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 15,
+    letterSpacing: 0.2,
   },
 });
 

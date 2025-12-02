@@ -1,7 +1,7 @@
+import SuperAdminScreen from '../screens/super_admin/SuperAdminScreen';
+import SuperAdminProfileScreen from '../screens/super_admin/SuperAdminProfileScreen';
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import SuperAdminScreen from './SuperAdminScreen';
-import SuperAdminProfileScreen from './SuperAdminProfileScreen';
 import { Ionicons } from '@expo/vector-icons';
 
 const Tab = createBottomTabNavigator();
@@ -9,6 +9,7 @@ const Tab = createBottomTabNavigator();
 const SuperAdminTabNavigator = () => {
   return (
     <Tab.Navigator
+      id={undefined}
       initialRouteName="Beranda"
       screenOptions={({ route }) => ({
         tabBarIcon: ({ color, size }) => {

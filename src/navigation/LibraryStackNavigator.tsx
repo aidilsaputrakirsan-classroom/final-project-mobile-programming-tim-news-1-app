@@ -7,7 +7,7 @@ import ChapterReaderScreen from '../screens/reader/ChapterReaderScreen';
 
 export type LibraryStackParamList = {
   LibraryHome: undefined;
-  LibrarySearch: { category: string; genres: string[] };
+  LibrarySearch: { jenis: string; kategori: string[] };
   ContentDetailReader: { contentId: string };
   ChapterReaderScreen: { contentTitle: string; chapter: any; chapterIndex: number; totalChapters: number };
 };

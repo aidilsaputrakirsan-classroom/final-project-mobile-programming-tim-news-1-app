@@ -1,86 +1,125 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, Button, StyleSheet, Alert, ScrollView, ActivityIndicator, TouchableOpacity } from 'react-native'; 
 import { Ionicons } from '@expo/vector-icons';
-import { signOut } from '../../services/AuthService'; 
+import { useTheme } from '../../context/ThemeContext';
+import { signOut } from '../../services/AuthService';
+import { supabase } from '../../services/supabase';
+
 const SuperAdminScreen = ({ navigation }) => {
-    const [stats, setStats] = useState({ stories: 0, promotions: 0, authors: 0 });
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [storyCount, setStoryCount] = useState(0);
+    const [promoCount, setPromoCount] = useState(0);
+    const [authorCount, setAuthorCount] = useState(0);
+    const { theme, COLORS } = useTheme();
     const handleLogout = async () => {
         try {
             await signOut(); 
-            navigation.replace('Home'); 
+            navigation.replace('Login'); 
         } catch (error) {
             Alert.alert("Logout Gagal", "Terjadi masalah saat logout: " + error.message);
         }
     };
-    const StatCard = ({ title, value, iconName }) => (
-        <View style={styles.card}>
-            <Ionicons name={iconName} size={30} color={styles.colors.primary} />
-            <Text style={styles.cardValue}>{value}</Text>
-            <Text style={styles.cardTitle}>{title}</Text>
-        </View>
+    // Card statistik yang bisa ditekan untuk navigasi ke screen detail
+    const StatCard = ({ title, value, iconName, onPress }) => (
+        <TouchableOpacity style={[styles.card, { backgroundColor: theme.background }]} activeOpacity={0.8} onPress={onPress}>
+            <Ionicons name={iconName} size={30} color={COLORS.primary} />
+            <Text style={[styles.cardValue, { color: theme.text }]}>{value}</Text>
+            <Text style={[styles.cardTitle, { color: COLORS.primary }]}>{title}</Text>
+        </TouchableOpacity>
     );
+    const fetchStats = async () => {
+        setLoading(true);
+        // Fetch uploaded (published) content by registered authors
+        const { data: authorData } = await supabase
+            .from('users')
+            .select('user_id')
+            .eq('role', 'author');
+        const authorIds = authorData ? authorData.map(a => a.user_id) : [];
+        let storyCountRes = 0;
+        if (authorIds.length > 0) {
+            const { count } = await supabase
+                .from('content')
+                .select('*', { count: 'exact', head: true })
+                .eq('status', 'published')
+                .in('id_author', authorIds);
+            storyCountRes = count ?? 0;
+        }
+        setStoryCount(storyCountRes);
+
+        // Fetch promotions count by registered authors
+        let promoCountRes = 0;
+        if (authorIds.length > 0) {
+            const { count } = await supabase
+                .from('promotion')
+                .select('*', { count: 'exact', head: true })
+                .in('id_author', authorIds);
+            promoCountRes = count ?? 0;
+        }
+        setPromoCount(promoCountRes);
+
+        // Fetch registered authors count
+        const { count: authorCountRes } = await supabase
+            .from('users')
+            .select('*', { count: 'exact', head: true })
+            .eq('role', 'author');
+        setAuthorCount(authorCountRes ?? 0);
+
+        setLoading(false);
+    };
+
+    useEffect(() => {
+        fetchStats();
+    }, []);
+
     return (
-        <ScrollView contentContainerStyle={styles.scrollContent} style={styles.container}>
-            <Ionicons name="shield-checkmark" size={70} color={styles.colors.dark} style={{ marginBottom: 10 }} />
-            <Text style={styles.title}>Dashboard Super Admin</Text>
-            <Text style={styles.subtitle}>Selamat datang, Pengelola Sistem Scripto.</Text>
+        <ScrollView contentContainerStyle={[styles.scrollContent, { paddingTop: 50 }]} style={[styles.container, { backgroundColor: theme.background }] }>
+            {/* Restore original shield-checkmark icon for header */}
+            <Ionicons name="shield-checkmark" size={70} color={COLORS.dark} style={{ marginBottom: 10 }} />
+            <Text style={[styles.title, { color: theme.text }]}>Dashboard Super Admin</Text>
+            <Text style={[styles.subtitle, { color: COLORS.primary }]}>Selamat datang, Pengelola Sistem Scripto.</Text>
             {loading ? (
-                <ActivityIndicator size="large" color={styles.colors.primary} style={{ marginTop: 50 }} />
+                <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 50 }} />
             ) : (
-                <View style={styles.statsGrid}>
-                    {}
-                    <StatCard 
-                        title="Konten Cerita" 
-                        value={stats.stories} 
-                        iconName="book-sharp" 
-                    />
-                    {}
-                    <StatCard 
-                        title="Post Promosi" 
-                        value={stats.promotions} 
-                        iconName="megaphone" 
-                    />
-                    {}
-                    <StatCard 
-                        title="Pengguna Penulis" 
-                        value={stats.authors} 
-                        iconName="person" 
-                    />
-                </View>
+                <>
+                                <View style={styles.statsWrapper}>
+                                    <StatCard
+                                        title="Karya Terunggah"
+                                        value={storyCount}
+                                        iconName="book"
+                                        onPress={() => navigation.navigate('SuperAdminAllWorksScreen')}
+                                    />
+                                    <StatCard
+                                        title="Promosi Terunggah"
+                                        value={promoCount}
+                                        iconName="megaphone"
+                                        onPress={() => navigation.navigate('SuperAdminAllPromotionsScreen')}
+                                    />
+                                    <StatCard
+                                        title="Jumlah Akun Pengarang"
+                                        value={authorCount}
+                                        iconName="person"
+                                        onPress={() => navigation.navigate('SuperAdminAllAuthorsScreen')}
+                                    />
+                                </View>
+                <TouchableOpacity style={styles.refreshButton} onPress={fetchStats}>
+                    <Ionicons name="refresh" size={20} color={COLORS.primary} style={{ marginRight: 6 }} />
+                    <Text style={{ color: COLORS.primary, fontWeight: 'bold', fontSize: 15 }}>Refresh</Text>
+                </TouchableOpacity>
+                </>
             )}
-            {}
             <View style={styles.sectionHeader}>
-                <Text style={styles.sectionHeaderText}>Manajemen & Akses</Text>
+                <Text style={[styles.sectionHeaderText, { color: theme.text }]}>Manajemen & Akses</Text>
             </View>
             <View style={styles.buttonList}>
-                <TouchableOpacity style={styles.actionButton}>
-                    <Text style={styles.actionButtonText}>Kelola Pengguna</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.actionButton}>
-                    <Text style={styles.actionButtonText}>Moderasi Konten</Text>
+                <TouchableOpacity style={[styles.actionButton, { backgroundColor: COLORS.primary }] } onPress={() => navigation.navigate('SuperAdminEducationScreen')}>
+                    <Text style={[styles.actionButtonText, { color: theme.background }]}>Moderasi Konten Edukasi</Text>
                 </TouchableOpacity>
             </View>
-            {}
-            <View style={styles.logoutButtonContainer}>
-                <Button 
-                    title="Logout dan Kembali ke Homepage" 
-                    onPress={handleLogout} 
-                    color={styles.colors.darkest} 
-                />
-            </View>
+            {/* Tombol logout dihapus, hanya tersedia di tab Profil */}
         </ScrollView>
     );
 };
-const styles = StyleSheet.create<any>({
-    colors: {
-        darkest: '#3A0519', 
-        dark: '#670D2F',   
-        primary: '#A53860', 
-        light: '#EF88AD',  
-        white: '#FFFFFF',
-        gray: '#CCCCCC',
-    },
+const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: '#F8F8F8',
@@ -102,38 +141,23 @@ const styles = StyleSheet.create<any>({
         marginBottom: 30,
         textAlign: 'center',
     },
-    statsGrid: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        justifyContent: 'space-between',
+    statsWrapper: {
         width: '100%',
-        marginVertical: 20,
-    },
-    card: {
-        width: '48%', 
-        backgroundColor: '#FFFFFF',
-        borderRadius: 12,
-        padding: 15,
+        maxWidth: 340,
+        gap: 18,
         alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 15,
-        shadowColor: '#A53860',
-        shadowOffset: { width: 0, height: 3 },
-        shadowOpacity: 0.15,
-        shadowRadius: 4,
-        elevation: 6,
     },
-    cardValue: {
-        fontSize: 32,
+    statLabel: {
+        fontSize: 15,
+        color: '#555',
+        marginBottom: 6,
+        fontWeight: '500',
+        letterSpacing: 0.2,
+    },
+    statValue: {
+        fontSize: 28,
         fontWeight: 'bold',
-        color: '#670D2F', 
-        marginTop: 5,
-    },
-    cardTitle: {
-        fontSize: 14,
-        color: '#A53860', 
-        marginTop: 5,
-        textAlign: 'center',
+        letterSpacing: 0.5,
     },
     sectionHeader: {
         marginTop: 30,
@@ -168,6 +192,60 @@ const styles = StyleSheet.create<any>({
         width: '100%',
         borderRadius: 8,
         overflow: 'hidden',
-    }
+    },
+    card: {
+        backgroundColor: '#fff',
+        borderRadius: 16,
+        paddingVertical: 18,
+        paddingHorizontal: 16,
+        alignItems: 'center',
+        marginBottom: 16,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.07,
+        shadowRadius: 6,
+        elevation: 2,
+    },
+    cardValue: {
+        fontSize: 24,
+        fontWeight: 'bold',
+        color: '#007AFF',
+        marginVertical: 4,
+    },
+    cardTitle: {
+        fontSize: 15,
+        color: '#A53860',
+        fontWeight: '500',
+        letterSpacing: 0.2,
+    },
+    refreshButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginTop: 18,
+        paddingVertical: 8,
+        paddingHorizontal: 18,
+        borderRadius: 8,
+        backgroundColor: '#F8F8F8',
+        alignSelf: 'center',
+        borderWidth: 1,
+        borderColor: '#E0E0E0',
+    },
+    statCard: {
+        backgroundColor: '#fff',
+        borderRadius: 16,
+        paddingVertical: 22,
+        paddingHorizontal: 18,
+        alignItems: 'center',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.07,
+        shadowRadius: 6,
+        elevation: 2,
+        marginBottom: 0,
+        width: '90%',
+        alignSelf: 'center',
+        maxWidth: 400,
+    },
 });
 export default SuperAdminScreen;

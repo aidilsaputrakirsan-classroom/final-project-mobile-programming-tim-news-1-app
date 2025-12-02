@@ -5,7 +5,6 @@ import { supabase } from './supabase';
 export const createPromotion = async (title, category, description, author_id, cover_image = null) => {
   console.log("📤 promotionService.createPromotion called with:", { 
     title, 
-    category, 
     description: description.substring(0, 50) + "...", 
     author_id, 
     cover_image 
@@ -17,7 +16,6 @@ export const createPromotion = async (title, category, description, author_id, c
     .insert([
       { 
         title, 
-        category,
         description,
         id_author: author_id,
         cover_image

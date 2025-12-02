@@ -6,11 +6,10 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { LibraryStackParamList } from '../../navigation/LibraryStackNavigator';
 
 const { width } = Dimensions.get('window');
-const CATEGORY_CARD_WIDTH = (width - 48) / 2;
-const GENRE_CARD_WIDTH = (width - 60) / 3;
+const JENIS_CARD_WIDTH = (width - 48) / 2;
+const KATEGORI_CARD_WIDTH = (width - 60) / 3;
 
-const CATEGORIES = [
-  { name: 'Semua', color: '#A53860' },
+const JENIS_LIST = [
   { name: 'Novel', color: '#e95094' },
   { name: 'Cerpen', color: '#426cb7' },
   { name: 'Prosa', color: '#8e5dbf' },
@@ -20,7 +19,7 @@ const CATEGORIES = [
   { name: 'Umum', color: '#e8a4c0ff' },
 ];
 
-const GENRES = [
+const KATEGORI_LIST = [
   { id: 'Semua', name: 'Semua', color: '#A53860', icon: 'apps' },
   { id: 'Horor', name: 'Horor', color: '#fb2727ff', icon: 'skull' },
   { id: 'Romansa', name: 'Romansa', color: '#ff1db4ff', icon: 'heart' },
@@ -39,153 +38,153 @@ interface LibraryReaderScreenProps {
 
 const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation }) => {
   const { theme, COLORS } = useContext(ThemeContext) || {};
-  const [selectedCategory, setSelectedCategory] = useState<string>('');
-  const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
-  const handleCategorySelect = (categoryName: string) => {
-    setSelectedCategory(categoryName);
+  const [selectedJenis, setSelectedJenis] = useState<string>('');
+  const [selectedKategori, setSelectedKategori] = useState<string[]>([]);
+
+  const handleJenisSelect = (jenisName: string) => {
+    setSelectedJenis(jenisName);
   };
-  const handleGenreSelect = (genreId: string) => {
-    if (genreId === 'Semua') {
-      if (selectedGenres.includes('Semua')) {
-        setSelectedGenres([]);
+
+  const handleKategoriSelect = (kategoriId: string) => {
+    if (kategoriId === 'Semua') {
+      if (selectedKategori.includes('Semua')) {
+        setSelectedKategori([]);
       } else {
-        setSelectedGenres(['Semua']);
+        setSelectedKategori(['Semua']);
       }
     } else {
-      if (selectedGenres.includes('Semua')) {
+      if (selectedKategori.includes('Semua')) {
         Alert.alert(
-          'Genre "Semua" Aktif', 
-          'Hapus pilihan "Semua" terlebih dahulu untuk memilih genre spesifik'
+          'Kategori "Semua" Aktif',
+          'Hapus pilihan "Semua" terlebih dahulu untuk memilih kategori spesifik'
         );
         return;
       }
-      if (selectedGenres.includes(genreId)) {
-        setSelectedGenres(selectedGenres.filter((g) => g !== genreId));
+      if (selectedKategori.includes(kategoriId)) {
+        setSelectedKategori(selectedKategori.filter((g) => g !== kategoriId));
       } else {
-        if (selectedGenres.length < 3) {
-          setSelectedGenres([...selectedGenres, genreId]);
+        if (selectedKategori.length < 3) {
+          setSelectedKategori([...selectedKategori, kategoriId]);
         } else {
-          Alert.alert('Maksimal 3 Genre', 'Anda hanya bisa memilih maksimal 3 genre');
+          Alert.alert('Maksimal 3 Kategori', 'Anda hanya bisa memilih maksimal 3 kategori');
         }
       }
     }
   };
+
   const handleSearch = () => {
-    if (!selectedCategory) {
-      Alert.alert('Pilih Kategori', 'Silakan pilih minimal 1 kategori terlebih dahulu');
+    if (!selectedJenis) {
+      Alert.alert('Pilih Jenis', 'Silakan pilih minimal 1 jenis terlebih dahulu');
       return;
     }
-    if (selectedGenres.length === 0) {
-      Alert.alert('Pilih Genre', 'Silakan pilih minimal 1 genre');
+    if (selectedKategori.length === 0) {
+      Alert.alert('Pilih Kategori', 'Silakan pilih minimal 1 kategori');
       return;
     }
     navigation.navigate('LibrarySearch', {
-      category: selectedCategory,
-      genres: selectedGenres,
+      jenis: selectedJenis,
+      kategori: selectedKategori,
     });
   };
+
   return (
-    <View style={[styles.container, { backgroundColor: COLORS.background }]}>
-      {}
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+    <View style={[styles.container, { backgroundColor: COLORS.background }]}> 
+      <View style={[styles.header, { backgroundColor: COLORS.primary }]}> 
         <View style={{ width: 28 }} />
         <Text style={styles.headerTitle}>Perpustakaan</Text>
         <View style={{ width: 28 }} />
       </View>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: COLORS.text }]}>
-            Pilih Kategori <Text style={{ color: COLORS.primary }}>(1 pilihan)</Text>
+          <Text style={[styles.sectionTitle, { color: COLORS.text }]}> 
+            Pilih Jenis <Text style={{ color: COLORS.primary }}>(1 pilihan)</Text>
           </Text>
           <View style={styles.categoryGrid}>
-            {CATEGORIES.map((category) => {
-              const isSelected = selectedCategory === category.name;
+            {JENIS_LIST.map((jenis) => {
+              const isSelected = selectedJenis === jenis.name;
               return (
                 <TouchableOpacity
-                  key={category.name}
-                  style={[
+                  key={jenis.name}
+                  style={[ 
                     styles.categoryCard,
                     { 
-                      backgroundColor: category.color,
+                      backgroundColor: jenis.color,
                       borderWidth: isSelected ? 3 : 0,
                       borderColor: isSelected ? COLORS.primary : 'transparent',
                     },
                   ]}
-                  onPress={() => handleCategorySelect(category.name)}
+                  onPress={() => handleJenisSelect(jenis.name)}
                   activeOpacity={0.7}
                 >
                   {isSelected && (
-                    <View style={[styles.checkIcon, { backgroundColor: COLORS.primary }]}>
+                    <View style={[styles.checkIcon, { backgroundColor: COLORS.primary }]}> 
                       <Ionicons name="checkmark" size={16} color="#FFFFFF" />
                     </View>
                   )}
-                  <Text style={[styles.categoryName, { color: '#333' }]}>{category.name}</Text>
+                  <Text style={[styles.categoryName, { color: '#333' }]}>{jenis.name}</Text>
                 </TouchableOpacity>
               );
             })}
           </View>
         </View>
-        {}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: COLORS.text }]}>
-            Pilih Genre <Text style={{ color: COLORS.primary }}>(1-3 pilihan)</Text>
+          <Text style={[styles.sectionTitle, { color: COLORS.text }]}> 
+            Pilih Kategori <Text style={{ color: COLORS.primary }}>(1-3 pilihan)</Text>
           </Text>
-          <Text style={[styles.sectionSubtitle, { color: COLORS.lightText }]}>
-            {selectedGenres.length}/3 genre dipilih
+          <Text style={[styles.sectionSubtitle, { color: COLORS.lightText }]}> 
+            {selectedKategori.length}/3 kategori dipilih
           </Text>
           <View style={styles.genreGrid}>
-            {GENRES.map((genre) => {
-              const isSelected = selectedGenres.includes(genre.id);
+            {KATEGORI_LIST.map((kategori) => {
+              const isSelected = selectedKategori.includes(kategori.id);
               return (
                 <TouchableOpacity
-                  key={genre.id}
-                  style={[
+                  key={kategori.id}
+                  style={[ 
                     styles.genreCard,
                     { 
-                      backgroundColor: genre.color,
+                      backgroundColor: kategori.color,
                       borderWidth: isSelected ? 3 : 0,
                       borderColor: isSelected ? COLORS.primary : 'transparent',
                       opacity: isSelected ? 1 : 0.85,
                     },
                   ]}
-                  onPress={() => handleGenreSelect(genre.id)}
+                  onPress={() => handleKategoriSelect(kategori.id)}
                   activeOpacity={0.7}
                 >
                   {isSelected && (
-                    <View style={[styles.checkIconSmall, { backgroundColor: COLORS.primary }]}>
+                    <View style={[styles.checkIconSmall, { backgroundColor: COLORS.primary }]}> 
                       <Ionicons name="checkmark" size={12} color="#FFFFFF" />
                     </View>
                   )}
                   <Ionicons
-                    name={genre.icon as any}
+                    name={kategori.icon as any}
                     size={28}
                     color="rgba(255, 255, 255, 0.9)"
                     style={styles.genreIcon}
                   />
-                  <Text style={styles.genreName}>{genre.name}</Text>
+                  <Text style={styles.genreName}>{kategori.name}</Text>
                 </TouchableOpacity>
               );
             })}
           </View>
         </View>
-        {}
         <TouchableOpacity
-          style={[
+          style={[ 
             styles.searchButton,
             { 
-              backgroundColor: (selectedCategory && selectedGenres.length > 0) 
+              backgroundColor: (selectedJenis && selectedKategori.length > 0) 
                 ? COLORS.primary 
                 : COLORS.lightText,
             },
           ]}
           onPress={handleSearch}
-          disabled={!selectedCategory || selectedGenres.length === 0}
+          disabled={!selectedJenis || selectedKategori.length === 0}
           activeOpacity={0.8}
         >
           <Ionicons name="search" size={20} color="#FFFFFF" />
-          <Text style={styles.searchButtonText}>
-            Cari Karya ({selectedCategory || '?'} • {selectedGenres.length} genre)
+          <Text style={styles.searchButtonText}> 
+            Cari Karya ({selectedJenis || '?'} • {selectedKategori.length} kategori)
           </Text>
         </TouchableOpacity>
       </ScrollView>
@@ -230,7 +229,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   categoryCard: {
-    width: CATEGORY_CARD_WIDTH,
+    width: JENIS_CARD_WIDTH,
     height: 80,
     borderRadius: 12,
     justifyContent: 'center',
@@ -262,7 +261,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   genreCard: {
-    width: GENRE_CARD_WIDTH,
+    width: KATEGORI_CARD_WIDTH,
     height: 100,
     borderRadius: 12,
     justifyContent: 'center',

@@ -759,9 +759,7 @@ FOR DELETE
 TO authenticated
 USING (auth.uid() = id_user);
 
--- =============================================
 -- FUNCTION: Update likes_count otomatis
--- =============================================
 
 CREATE OR REPLACE FUNCTION update_content_likes_count()
 RETURNS TRIGGER AS $$
@@ -1203,3 +1201,11 @@ WHERE tc.constraint_type = 'FOREIGN KEY'
 AND tc.table_name = 'promotion'
 AND tc.constraint_name = 'promotion_id_author_fkey';
 ```
+
+-- Membuat Tabel Edukasi
+create table public.education (
+  id bigint generated always as identity primary key,
+  title text not null,
+  content text not null,
+  created_at timestamp with time zone default now()
+);

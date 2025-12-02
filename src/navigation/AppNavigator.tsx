@@ -3,7 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import LandingScreen from '../screens/LandingScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
-import SuperAdminTabNavigator from '../screens/super_admin/SuperAdminTabNavigator';
+import SuperAdminTabNavigator from './SuperAdminTabNavigator';
 import AuthorTabNavigator from './AuthorTabNavigator';
 import ReaderTabNavigator from './ReaderTabNavigator';
 import WritingScreen from '../screens/author/WritingScreen';
@@ -14,6 +14,14 @@ import CreatePromotionScreen from '../screens/author/CreatePromotionScreen';
 import ChapterWritingScreen from '../screens/author/ChapterWritingScreen';
 import ChapterManagementScreen from '../screens/author/ChapterManagementScreen';
 import ContentDetailScreen from '../screens/author/ContentDetailScreen';
+import SuperAdminAllWorksScreen from '../screens/super_admin/SuperAdminAllWorksScreen';
+import SuperAdminAllPromotionsScreen from '../screens/super_admin/SuperAdminAllPromotionsScreen';
+import SuperAdminAllAuthorsScreen from '../screens/super_admin/SuperAdminAllAuthorsScreen';
+import SuperAdminEducationScreen from '../screens/super_admin/SuperAdminEducationScreen';
+import GamificationScreen from '../screens/author/GamificationScreen';
+import EducationListScreen from '../screens/author/EducationListScreen';
+import EducationDetailScreen from '../screens/author/EducationDetailScreen';
+
 
 export type RootStackParamList = {
   Landing: undefined;
@@ -26,6 +34,13 @@ export type RootStackParamList = {
   EditScreen: { content: any };
   EditProfileScreen: undefined;
   CreatePromotionScreen: undefined;
+  SuperAdminAllWorksScreen: undefined;
+  SuperAdminAllPromotionsScreen: undefined;
+  SuperAdminAllAuthorsScreen: undefined;
+  SuperAdminEducationScreen: undefined;
+  Gamification: { userPoints: number; userLevel: number };
+  EducationList: undefined;
+  EducationDetail: { education: any };
 
   ChapterWritingScreen: { 
     mode: 'single' | 'chapters'; 
@@ -76,6 +91,13 @@ const AppNavigator: React.FC = () => (
       <Stack.Screen name="ChapterWritingScreen" component={ChapterWritingScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ChapterManagementScreen" component={ChapterManagementScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ContentDetailScreen" component={ContentDetailScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="SuperAdminAllWorksScreen" component={SuperAdminAllWorksScreen} options={{ headerTitle: '' }} />
+      <Stack.Screen name="SuperAdminAllPromotionsScreen" component={SuperAdminAllPromotionsScreen} options={{ headerTitle: '' }} />
+      <Stack.Screen name="SuperAdminAllAuthorsScreen" component={SuperAdminAllAuthorsScreen} options={{ headerTitle: '' }} />
+      <Stack.Screen name="SuperAdminEducationScreen" component={SuperAdminEducationScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Gamification" component={GamificationScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="EducationList" component={EducationListScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="EducationDetail" component={EducationDetailScreen} options={{ headerShown: false }} />
     </Stack.Navigator>
   </NavigationContainer>
 );

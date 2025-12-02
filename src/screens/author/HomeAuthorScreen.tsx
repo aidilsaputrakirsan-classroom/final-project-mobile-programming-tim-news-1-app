@@ -1,592 +1,851 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { 
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, 
-  Image, ActivityIndicator, RefreshControl, Dimensions, Alert, Linking, Animated
-} from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, ActivityIndicator, RefreshControl, Dimensions, Linking, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
-import { fetchAllPromotions, toggleLikePromotion, toggleSavePromotion } from '../../services/promotionService';
+import SearchWithHistory from '../../components/SearchWithHistory';
+
 const { width } = Dimensions.get('window');
+const CARD_WIDTH = (width - 60) / 3;
 const NEWS_API_KEY = '926f86952eb84fb3b847264aeaf4df2d';
+
 const HomeAuthorScreen = ({ navigation }) => {
   const { theme, COLORS } = useTheme();
-  const isDark = theme.background === COLORS.darkest;
-  const [promotions, setPromotions] = useState([]);
-  const [news, setNews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [userPoints, setUserPoints] = useState(60);
+  const [userLevel, setUserLevel] = useState(2);
+  const [topPromotions, setTopPromotions] = useState([]);
+  const [promotions, setPromotions] = useState([]);
+  const [filteredPromotions, setFilteredPromotions] = useState([]);
+  const [news, setNews] = useState([]);
   const [userId, setUserId] = useState(null);
+  const [userName, setUserName] = useState('Intniaaa20');
+  const [notifications, setNotifications] = useState(2);
   const [newsExpanded, setNewsExpanded] = useState(false);
-  const newsWidth = useRef(new Animated.Value(0)).current; 
+  const [selectedFilter, setSelectedFilter] = useState('Semua');
+  const [searchQuery, setSearchQuery] = useState('');
+  const newsHeight = React.useRef(new Animated.Value(0)).current;
+
+  // Scripto Color Palette - ONLY THESE COLORS!
+  const SCRIPTO_COLORS = {
+    darkest: '#EF88AD',
+    dark: '#A53860',
+    primary: '#000000ff',
+    light: '#3A0519',
+  };
+
+  const JENIS_COLORS = {
+    'Novel': '#e95094',
+    'Cerpen': '#426cb7',
+    'Prosa': '#8e5dbf',
+    'Puisi': '#48ae4e',
+    'Pantun': '#d9bd3e',
+    'Syair': '#3c9acb',
+    'Umum': '#e8a4c0ff',
+  };
+
   useEffect(() => {
     loadData();
-    const unsubscribe = navigation.addListener('focus', loadData);
+    loadNews();
+    const unsubscribe = navigation.addListener('focus', () => {
+      loadData();
+    });
     return unsubscribe;
   }, [navigation]);
+
+  useEffect(() => {
+    filterPromotions();
+  }, [selectedFilter, promotions, searchQuery]);
+
   const loadData = async () => {
     setLoading(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const user_id = session?.user?.id;
       setUserId(user_id);
-      const promotionsData = await fetchAllPromotions(user_id);
-      setPromotions(promotionsData);
-      loadNews(); 
+
+      // Fetch user info
+      const { data: userData } = await supabase
+        .from('users')
+        .select('pen_name, profile_image')
+        .eq('user_id', user_id)
+        .single();
+
+      if (userData) {
+        setUserName(userData.pen_name || 'Author');
+      }
+
+      // Fetch ALL promotions
+      const { data: allPromo } = await supabase
+        .from('promotion')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (allPromo) {
+        setPromotions(allPromo);
+        
+        // Get top 3 by likes
+        const sorted = [...allPromo].sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0));
+        setTopPromotions(sorted.slice(0, 3));
+      }
+
+      // Calculate user level based on points (50 per level)
+      const calculatedLevel = Math.floor(userPoints / 50) + 1;
+      setUserLevel(calculatedLevel);
+      
     } catch (error) {
       console.error('Load data error:', error);
-      Alert.alert('Error', 'Gagal memuat data');
     } finally {
       setLoading(false);
     }
   };
+
+  const loadNews = async () => {
+    try {
+      const apiUrl = `https://newsapi.org/v2/everything?q=sastra+OR+literatur&language=id&sortBy=publishedAt&pageSize=10&apiKey=${NEWS_API_KEY}`;
+      const response = await fetch(apiUrl, { 
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await response.json();
+      
+      if (data.status === 'ok' && data.articles) {
+        setNews(data.articles);
+      } else {
+        setNews([
+          { title: 'Festival Sastra Indonesia 2025', source: { name: 'Kompas' }, urlToImage: null, description: 'Acara tahunan kembali digelar' },
+          { title: 'Penulis Muda Raih Penghargaan', source: { name: 'Tempo' }, urlToImage: null, description: 'Karya cerpen terbaik tahun ini' },
+        ]);
+      }
+    } catch (error) {
+      console.error('News error:', error);
+      setNews([
+        { title: 'Festival Sastra Indonesia 2025', source: { name: 'Kompas' }, urlToImage: null, description: 'Acara tahunan kembali digelar' },
+        { title: 'Penulis Muda Raih Penghargaan', source: { name: 'Tempo' }, urlToImage: null, description: 'Karya cerpen terbaik tahun ini' },
+      ]);
+    }
+  };
+
   const onRefresh = async () => {
     setRefreshing(true);
     await loadData();
+    await loadNews();
     setRefreshing(false);
   };
-  const loadNews = async () => {
-    try {
-      console.log('🔄 Fetching news from News API...');
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000); 
-      const apiUrl = `https://newsapi.org/v2/everything?q=sastra+OR+literatur&language=id&sortBy=publishedAt&pageSize=10&apiKey=${NEWS_API_KEY}`;
-      console.log('📡 API URL:', apiUrl.replace(NEWS_API_KEY, 'HIDDEN'));
-      const response = await fetch(apiUrl, { 
-        signal: controller.signal,
-        headers: {
-          'Accept': 'application/json',
-        }
-      });
-      clearTimeout(timeoutId);
-      console.log('📥 Response status:', response.status);
-      const data = await response.json();
-      console.log('📊 Response data:', {
-        status: data.status,
-        totalResults: data.totalResults,
-        code: data.code,
-        message: data.message
-      });
-      if (data.status === 'ok' && data.articles && data.articles.length > 0) {
-        console.log('✅ News API berhasil! Loaded:', data.articles.length, 'articles');
-        setNews(data.articles);
-        return; 
-      }
-      if (data.code) {
-        console.warn('⚠️ News API error:', data.code, '-', data.message);
-        if (data.code === 'apiKeyInvalid') {
-          console.error('❌ API Key tidak valid! Silakan daftar baru di https://newsapi.org');
-        } else if (data.code === 'rateLimited') {
-          console.error('❌ API Limit habis (100 requests/day)! Tunggu 24 jam atau upgrade plan.');
-        }
-      } else {
-        console.log('ℹ️ News API tidak ada data, pakai dummy news');
-      }
-      throw new Error('API not available');
-    } catch (error) {
-      console.log('ℹ️ News API fallback to dummy (reason:', error.message + ')');
-      const dummyNews = [
-        {
-          title: '📚 Tips Menulis Cerita yang Menarik',
-          description: 'Pelajari teknik storytelling dari penulis profesional Indonesia. Mulai dari membangun karakter hingga plot twist yang memukau pembaca.',
-          urlToImage: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?w=400',
-          url: 'https://scripto.app/tips/menulis-cerita',
-          source: { name: 'Scripto Writing Tips' }
-        },
-        {
-          title: '🏆 Tren Novel Indonesia 2025',
-          description: 'Genre fantasi dan romance masih mendominasi pasar. Simak analisis lengkap tren bacaan favorit pembaca tahun ini.',
-          urlToImage: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=400',
-          url: 'https://scripto.app/tren/novel-2025',
-          source: { name: 'Scripto Trends' }
-        },
-        {
-          title: '✍️ Cara Menerbitkan Buku Sendiri',
-          description: 'Panduan lengkap self-publishing untuk penulis pemula. Dari editing, desain cover, hingga distribusi ke toko buku online.',
-          urlToImage: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400',
-          url: 'https://scripto.app/publishing/self-publish',
-          source: { name: 'Scripto Publishing' }
-        },
-        {
-          title: '💡 Cara Mengatasi Writer\'s Block',
-          description: 'Teknik jitu untuk mengatasi kebuntuan ide saat menulis. Tips dari penulis bestseller Indonesia.',
-          urlToImage: 'https://images.unsplash.com/photo-1471107340929-a87cd0f5b5f3?w=400',
-          url: 'https://scripto.app/tips/writers-block',
-          source: { name: 'Scripto Productivity' }
-        },
-        {
-          title: '🎨 Pentingnya Desain Cover Buku',
-          description: 'Cover adalah kesan pertama pembaca. Pelajari prinsip desain cover yang menarik dan meningkatkan penjualan.',
-          urlToImage: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400',
-          url: 'https://scripto.app/design/cover-design',
-          source: { name: 'Scripto Design' }
-        },
-        {
-          title: '📖 Rekomendasi Bacaan Penulis Pemula',
-          description: 'Buku-buku wajib dibaca untuk meningkatkan skill menulis. Dari On Writing karya Stephen King hingga Save The Cat.',
-          urlToImage: 'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=400',
-          url: 'https://scripto.app/books/recommendations',
-          source: { name: 'Scripto Books' }
-        },
-        {
-          title: '🌟 Kisah Sukses Penulis Indie Indonesia',
-          description: 'Inspirasi dari penulis indie yang berhasil menjual ribuan eksemplar tanpa penerbit mayor.',
-          urlToImage: 'https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=400',
-          url: 'https://scripto.app/stories/indie-success',
-          source: { name: 'Scripto Stories' }
-        },
-        {
-          title: '📝 Teknik Editing Naskah Sendiri',
-          description: 'Cara melakukan self-editing yang efektif sebelum mengirim naskah ke editor profesional.',
-          urlToImage: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=400',
-          url: 'https://scripto.app/editing/self-edit',
-          source: { name: 'Scripto Editing' }
-        },
-        {
-          title: '🚀 Platform Penerbitan Digital Terbaik',
-          description: 'Perbandingan platform seperti Gramedia Digital, Google Play Books, dan Amazon Kindle untuk penulis Indonesia.',
-          urlToImage: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400',
-          url: 'https://scripto.app/platforms/digital-publishing',
-          source: { name: 'Scripto Digital' }
-        },
-        {
-          title: '💰 Cara Monetisasi Tulisan Online',
-          description: 'Strategi menghasilkan uang dari menulis: blog, Medium, Patreon, dan membership.',
-          urlToImage: 'https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=400',
-          url: 'https://scripto.app/business/monetization',
-          source: { name: 'Scripto Business' }
-        }
-      ];
-      setNews(dummyNews);
-    }
-  };
+
   const toggleNews = () => {
-    const toValue = newsExpanded ? 0 : 1;
+    const toValue = newsExpanded ? 0 : 400;
     setNewsExpanded(!newsExpanded);
-    Animated.spring(newsWidth, {
+    
+    Animated.spring(newsHeight, {
       toValue,
-      useNativeDriver: false,
       tension: 50,
-      friction: 7
+      friction: 7,
+      useNativeDriver: false,
     }).start();
   };
-  const handleLike = async (promotionId, index) => {
-    try {
-      const result = await toggleLikePromotion(promotionId, userId);
-      const updated = [...promotions];
-      updated[index].isLiked = result.isLiked;
-      updated[index].likes_count += result.isLiked ? 1 : -1;
-      setPromotions(updated);
-    } catch (error) {
-      Alert.alert('Error', error.message);
+
+  const filterPromotions = () => {
+    let filtered = promotions;
+    
+    if (selectedFilter !== 'Semua') {
+      filtered = filtered.filter(p => p.jenis === selectedFilter);
     }
-  };
-  const handleSave = async (promotionId, index) => {
-    try {
-      const result = await toggleSavePromotion(promotionId, userId);
-      const updated = [...promotions];
-      updated[index].isSaved = result.isSaved;
-      updated[index].saves_count += result.isSaved ? 1 : -1;
-      setPromotions(updated);
-      Alert.alert('Berhasil', result.isSaved ? 'Promosi disimpan!' : 'Promosi dihapus dari simpanan');
-    } catch (error) {
-      Alert.alert('Error', error.message);
+    
+    if (searchQuery.trim()) {
+      filtered = filtered.filter(p => 
+        p.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.description?.toLowerCase().includes(searchQuery.toLowerCase())
+      );
     }
+    
+    setFilteredPromotions(filtered);
   };
-  const renderPromotionCard = (item, index) => {
-    return (
-      <View key={item.id_promotion} style={[styles.promotionCard, { 
-        backgroundColor: isDark ? COLORS.dark : COLORS.white 
-      }]}>
 
-        <View style={styles.cardHeader}>
-          <View style={styles.authorInfo}>
-            {item.author_profile_image ? (
-              <Image source={{ uri: item.author_profile_image }} style={styles.authorAvatar} />
-            ) : (
-              <View style={[styles.authorAvatar, styles.avatarPlaceholder]}>
-                <Ionicons name="person" size={20} color="#999" />
-              </View>
-            )}
-            <View>
-              <Text style={[styles.authorName, { color: theme.text }]}>
-                {item.pen_name || 'Anonymous'}
-              </Text>
-              <Text style={[styles.authorEmail, { color: theme.accent }]}>
-                {item.category}
-              </Text>
-
-              {item.created_at && (
-                <Text style={[styles.promotionDate, { color: theme.accent }]}>
-                  {new Date(item.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
-                </Text>
-              )}
-            </View>
-          </View>
-        </View>
-
-        {item.cover_image && (
-          <Image 
-            source={{ uri: item.cover_image }} 
-            style={styles.coverImage}
-            resizeMode="cover"
-          />
-        )}
-
-        <View style={styles.cardContent}>
-          <Text style={[styles.promotionTitle, { color: theme.text }]} numberOfLines={2}>
-            {item.title}
-          </Text>
-          <Text style={[styles.promotionDescription, { color: theme.accent }]} numberOfLines={3}>
-            {item.description.replace(/<[^>]*>/g, '')} {}
-          </Text>
-        </View>
-
-        <View style={styles.cardActions}>
-          <TouchableOpacity 
-            style={styles.actionButton}
-            onPress={() => handleLike(item.id_promotion, index)}
-          >
-            <Ionicons 
-              name={item.isLiked ? "heart" : "heart-outline"} 
-              size={24} 
-              color={item.isLiked ? "#FF3B30" : theme.text} 
-            />
-            <Text style={[styles.actionText, { color: theme.text }]}>
-              {item.likes_count || 0}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.actionButton}>
-            <Ionicons name="chatbubble-outline" size={22} color={theme.text} />
-            <Text style={[styles.actionText, { color: theme.text }]}>Komen</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={styles.actionButton}
-            onPress={() => handleSave(item.id_promotion, index)}
-          >
-            <Ionicons 
-              name={item.isSaved ? "bookmark" : "bookmark-outline"} 
-              size={22} 
-              color={item.isSaved ? COLORS.primary : theme.text} 
-            />
-            <Text style={[styles.actionText, { color: theme.text }]}>
-              {item.isSaved ? 'Tersimpan' : 'Simpan'}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.actionButton}>
-            <Ionicons name="share-outline" size={22} color={theme.text} />
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
+  const handleLike = async (promotionId) => {
+    // TODO: Implement like functionality
+    console.log('Like:', promotionId);
   };
-  const renderNewsCard = (item, index) => {
-    return (
-      <TouchableOpacity 
-        key={index}
-        style={[styles.newsCard, { backgroundColor: isDark ? COLORS.dark : '#F5F5F5' }]}
-        onPress={() => item.url && Linking.openURL(item.url)}
-      >
-        {item.urlToImage && (
-          <Image source={{ uri: item.urlToImage }} style={styles.newsImage} />
-        )}
-        <View style={styles.newsContent}>
-          <Text style={[styles.newsSource, { color: COLORS.primary }]} numberOfLines={1}>
-            {item.source?.name || 'Berita'}
-          </Text>
-          <Text style={[styles.newsTitle, { color: theme.text }]} numberOfLines={newsExpanded ? 3 : 2}>
-            {item.title}
-          </Text>
-          {newsExpanded && (
-            <Text style={[styles.newsDescription, { color: theme.accent }]} numberOfLines={3}>
-              {item.description}
-            </Text>
-          )}
-        </View>
-      </TouchableOpacity>
-    );
+
+  const handleComment = (promotionId) => {
+    // TODO: Navigate to comment screen
+    console.log('Comment:', promotionId);
   };
-  const sidebarWidthInterpolate = newsWidth.interpolate({
-    inputRange: [0, 1],
-    outputRange: [60, width * 0.5] 
-  });
+
+  const handleSave = (promotionId) => {
+    // TODO: Implement save functionality
+    console.log('Save:', promotionId);
+  };
+
+  const handleShare = (promotionId) => {
+    // TODO: Implement share functionality
+    console.log('Share:', promotionId);
+  };
+
+  // Calculate level progress
+  const currentLevelMin = (userLevel - 1) * 50;
+  const currentLevelMax = userLevel * 50;
+  const progress = ((userPoints - currentLevelMin) / 50) * 100;
+
   if (loading) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={{ color: theme.text, marginTop: 10 }}>Memuat...</Text>
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color={SCRIPTO_COLORS.dark} />
       </View>
     );
   }
+
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
-
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-
-        <TouchableOpacity 
-          style={styles.toggleButton}
-          onPress={toggleNews}
-        >
-          <Ionicons name={newsExpanded ? "close" : "menu"} size={28} color="#FFF" />
+    <View style={styles.container}>
+      {/* Top Bar */}
+      <View style={styles.topBar}>
+        <Text style={styles.logo}>Scripto</Text>
+        <TouchableOpacity style={styles.notificationButton}>
+          <Ionicons name="notifications-outline" size={26} color="#333" />
+          {notifications > 0 && (
+            <View style={styles.notificationBadge}>
+              <Text style={styles.notificationText}>{notifications}</Text>
+            </View>
+          )}
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Beranda Promosi</Text>
-        <View style={{ width: 28 }} />
       </View>
-      <View style={styles.mainContent}>
 
-        <Animated.View 
-          style={[
-            styles.sidebar,
-            { 
-              width: sidebarWidthInterpolate,
-              backgroundColor: isDark ? COLORS.dark : '#F9F9F9'
-            }
-          ]}
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[SCRIPTO_COLORS.dark]} />}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Gamification Card */}
+        <TouchableOpacity 
+          style={styles.gamificationContainer}
+          activeOpacity={0.9}
+          onPress={() => navigation.navigate('Gamification', { userPoints, userLevel })}
         >
-          <ScrollView 
-            style={styles.sidebarScroll}
-            showsVerticalScrollIndicator={false}
+          <LinearGradient
+            colors={[SCRIPTO_COLORS.darkest, SCRIPTO_COLORS.dark] as const}
+            style={styles.gamificationCard}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
           >
-            {newsExpanded && (
-              <Text style={[styles.sidebarTitle, { color: COLORS.primary }]}>
-                📰 Berita Terkini
-              </Text>
-            )}
-            {!newsExpanded && (
-              <View style={styles.collapsedNewsIcons}>
-                <Ionicons name="newspaper-outline" size={24} color={COLORS.primary} />
-                <Text style={[styles.newsCount, { color: COLORS.primary }]}>
-                  {news.length}
-                </Text>
+            <View style={styles.gamificationHeader}>
+              <View style={styles.profileSection}>
+                <View style={styles.avatar}>
+                  <Ionicons name="person" size={24} color="#FFF" />
+                </View>
+                <View>
+                  <Text style={styles.username}>{userName}</Text>
+                  <Text style={styles.levelText}>Level {userLevel} - {userPoints} Poin</Text>
+                </View>
               </View>
-            )}
-            {newsExpanded && (
-              news.length > 0 ? (
-                news.map((item, index) => renderNewsCard(item, index))
-              ) : (
-                <Text style={[styles.emptyText, { color: theme.accent }]}>
-                  Loading berita...
-                </Text>
-              )
-            )}
+            </View>
+
+            <View style={styles.progressSection}>
+              <View style={styles.progressBarBg}>
+                <View style={[styles.progressBarFill, { width: `${progress}%` }]} />
+              </View>
+              <Text style={styles.progressText}>{userPoints}/{currentLevelMax} Poin</Text>
+            </View>
+
+            <View style={styles.levelBadge}>
+              <LinearGradient
+                colors={userLevel >= 2 ? ['#FFD700', '#FFA500'] as const : (['#C0C0C0', '#808080'] as const)}
+                style={styles.levelBadgeInner}
+              >
+                <Text style={styles.levelBadgeText}>Level {userLevel}</Text>
+              </LinearGradient>
+            </View>
+          </LinearGradient>
+        </TouchableOpacity>
+
+        {/* Menu Grid - 3 Cards */}
+        <View style={styles.menuGrid}>
+          <TouchableOpacity 
+            style={styles.menuCard}
+            onPress={toggleNews}
+          >
+            <View style={[styles.menuIcon, { backgroundColor: '#FFEBED' }]}>
+              <Ionicons name="document-text" size={28} color={SCRIPTO_COLORS.dark} />
+            </View>
+            <Text style={styles.menuText}>Berita Terkini</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.menuCard}
+            onPress={() => Linking.openURL('https://ufukliterasi.com')}
+          >
+            <View style={[styles.menuIcon, { backgroundColor: '#FFE8F5' }]}>
+              <Ionicons name="book" size={28} color={SCRIPTO_COLORS.darkest} />
+            </View>
+            <Text style={styles.menuText}>Ragam Ufuk Literasi</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.menuCard}
+            onPress={() => navigation.navigate('EducationList')}
+          >
+            <View style={[styles.menuIcon, { backgroundColor: '#FFE8F5' }]}>
+              <Ionicons name="school" size={28} color={SCRIPTO_COLORS.darkest} />
+            </View>
+            <Text style={styles.menuText}>Edukasi</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* News Expansion - HORIZONTAL ScrollView */}
+        <Animated.View style={[styles.newsContainer, { height: newsHeight, overflow: 'hidden' }]}>
+          <ScrollView 
+            horizontal 
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.newsHorizontalContent}
+          >
+            {news.map((item, index) => (
+              <TouchableOpacity
+                key={index}
+                style={styles.newsCardHorizontal}
+                onPress={() => item.url && Linking.openURL(item.url)}
+              >
+                {item.urlToImage && (
+                  <Image source={{ uri: item.urlToImage }} style={styles.newsImageHorizontal} />
+                )}
+                <View style={styles.newsContentHorizontal}>
+                  <Text style={styles.newsSource}>{item.source?.name || 'Berita'}</Text>
+                  <Text style={styles.newsTitle} numberOfLines={2}>{item.title}</Text>
+                  <Text style={styles.newsDescription} numberOfLines={3}>{item.description}</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
           </ScrollView>
         </Animated.View>
 
-        <ScrollView 
-          style={styles.feed}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-          }
-          showsVerticalScrollIndicator={false}
-        >
-          {promotions.length > 0 ? (
-            promotions.map((item, index) => renderPromotionCard(item, index))
-          ) : (
-            <View style={styles.emptyContainer}>
-              <Ionicons name="megaphone-outline" size={80} color="#ccc" />
-              <Text style={[styles.emptyText, { color: theme.text }]}>
-                Belum ada promosi
-              </Text>
-              <Text style={[styles.emptySubtext, { color: theme.accent }]}>
-                Mulai promosikan karya Anda!
-              </Text>
-            </View>
-          )}
-        </ScrollView>
-      </View>
+        {/* Top 3 Kategori Promosi - BI Dashboard */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Ionicons name="trophy" size={20} color={SCRIPTO_COLORS.dark} />
+            <Text style={styles.sectionTitle}>Top 3 Kategori Promosi</Text>
+          </View>
 
+          <View style={styles.topPromoList}>
+            {topPromotions.map((promo, index) => (
+              <View key={promo.id_promotion} style={styles.topPromoItem}>
+                <View style={[styles.rankBadge, { 
+                  backgroundColor: index === 0 ? '#FFD700' : index === 1 ? '#C0C0C0' : '#CD7F32' 
+                }]}>
+                  <Text style={styles.rankText}>#{index + 1}</Text>
+                </View>
+                <View style={[styles.jenisTag, { backgroundColor: JENIS_COLORS[promo.jenis] || SCRIPTO_COLORS.dark }]}>
+                  <Text style={styles.jenisTagText}>{promo.jenis}</Text>
+                </View>
+                <View style={styles.topPromoContent}>
+                  <Text style={styles.topPromoDate}>
+                    {new Date(promo.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}
+                  </Text>
+                </View>
+                <View style={styles.likeSection}>
+                  <Ionicons name="heart" size={18} color="#FF3B30" />
+                  <Text style={styles.likeCount}>{promo.likes_count || 0}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* Search Bar - Using SearchWithHistory */}
+        <View style={styles.searchContainer}>
+          <SearchWithHistory
+            placeholder="Cari promosi..."
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            storageKey="home_author_search_history"
+            isDark={false}
+          />
+        </View>
+
+        {/* Ketik Judul Promosi Button */}
+        <TouchableOpacity
+          style={styles.createButton}
+          onPress={() => navigation.navigate('CreatePromotionScreen')}
+        >
+          <Ionicons name="time-outline" size={20} color="#666" />
+          <Text style={styles.createButtonText}>Ketik judul promosi...</Text>
+        </TouchableOpacity>
+
+        {/* Filter Chips - FUNCTIONAL */}
+        <ScrollView 
+          horizontal 
+          showsHorizontalScrollIndicator={false}
+          style={styles.filterContainer}
+          contentContainerStyle={styles.filterContent}
+        >
+          <TouchableOpacity 
+            style={[styles.filterChip, selectedFilter === 'Semua' && styles.filterChipActive]}
+            onPress={() => setSelectedFilter('Semua')}
+          >
+            <Text style={[styles.filterChipText, selectedFilter === 'Semua' && styles.filterChipTextActive]}>Semua</Text>
+          </TouchableOpacity>
+          {Object.keys(JENIS_COLORS).map((jenis) => (
+            <TouchableOpacity 
+              key={jenis} 
+              style={[
+                styles.filterChip, 
+                selectedFilter === jenis && { backgroundColor: JENIS_COLORS[jenis], borderColor: JENIS_COLORS[jenis] }
+              ]}
+              onPress={() => setSelectedFilter(jenis)}
+            >
+              <Text style={[
+                styles.filterChipText,
+                selectedFilter === jenis && { color: '#FFF' }
+              ]}>{jenis}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        {/* Promotion Cards - Media Sosial Style */}
+        {filteredPromotions.map((promo) => (
+          <View key={promo.id_promotion} style={styles.promotionCard}>
+            <View style={styles.promotionHeader}>
+              <View style={styles.promotionAuthor}>
+                <View style={styles.promotionAvatar}>
+                  <Ionicons name="person" size={20} color="#999" />
+                </View>
+                <View style={styles.promotionAuthorInfo}>
+                  <Text style={styles.promotionAuthorName}>{promo.title}</Text>
+                  <View style={styles.promotionMeta}>
+                    <View style={[styles.jenisTag, { backgroundColor: JENIS_COLORS[promo.jenis] || SCRIPTO_COLORS.dark }]}>
+                      <Text style={styles.jenisTagText}>{promo.jenis || 'Umum'}</Text>
+                    </View>
+                    <Text style={styles.promotionDate}>
+                      {new Date(promo.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+
+            {promo.cover_image && (
+              <Image 
+                source={{ uri: promo.cover_image }} 
+                style={styles.promotionImage}
+                resizeMode="cover"
+              />
+            )}
+
+            {/* Social Media Actions */}
+            <View style={styles.socialActions}>
+              <TouchableOpacity style={styles.actionButton} onPress={() => handleLike(promo.id_promotion)}>
+                <Ionicons name="heart-outline" size={26} color="#333" />
+                <Text style={styles.actionText}>{promo.likes_count || 0}</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.actionButton} onPress={() => handleComment(promo.id_promotion)}>
+                <Ionicons name="chatbubble-outline" size={26} color="#333" />
+                <Text style={styles.actionText}>{promo.comments_count || 0}</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.actionButton} onPress={() => handleSave(promo.id_promotion)}>
+                <Ionicons name="bookmark-outline" size={26} color="#333" />
+                <Text style={styles.actionText}>{promo.saves_count || 0}</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.actionButton} onPress={() => handleShare(promo.id_promotion)}>
+                <Ionicons name="share-outline" size={26} color="#333" />
+              </TouchableOpacity>
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+
+      {/* FAB */}
       <TouchableOpacity 
-        style={styles.fab}
+        style={[styles.fab, { backgroundColor: SCRIPTO_COLORS.dark }]}
         onPress={() => navigation.navigate('CreatePromotionScreen')}
       >
-        <Ionicons name="add" size={30} color="#FFF" />
+        <Ionicons name="add" size={32} color="#FFF" />
       </TouchableOpacity>
     </View>
   );
 };
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: '#F5F5F5',
   },
-  header: {
+  topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingTop: 50,
     paddingBottom: 15,
+    backgroundColor: '#FFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E0E0E0',
   },
-  headerTitle: {
-    fontSize: 20,
+  logo: {
+    fontSize: 24,
     fontWeight: 'bold',
-    color: '#FFF',
+    color: '#A53860',
   },
-  toggleButton: {
-    padding: 5,
+  notificationButton: {
+    position: 'relative',
   },
-  mainContent: {
-    flex: 1,
-    flexDirection: 'row',
-  },
-  sidebar: {
-    borderRightWidth: 2,
-    borderRightColor: 'rgba(165, 56, 96, 0.2)',
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 5,
-  },
-  sidebarScroll: {
-    padding: 10,
-  },
-  sidebarTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 15,
-  },
-  collapsedNewsIcons: {
-    alignItems: 'center',
-    paddingVertical: 20,
-  },
-  newsCount: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    marginTop: 5,
-  },
-  newsCard: {
-    marginBottom: 15,
+  notificationBadge: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    backgroundColor: '#FF3B30',
     borderRadius: 10,
-    overflow: 'hidden',
-    elevation: 2,
-  },
-  newsImage: {
-    width: '100%',
-    height: 120,
-  },
-  newsContent: {
-    padding: 10,
-  },
-  newsSource: {
-    fontSize: 10,
-    fontWeight: 'bold',
-    marginBottom: 4,
-    textTransform: 'uppercase',
-  },
-  newsTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 6,
-    lineHeight: 18,
-  },
-  newsDescription: {
-    fontSize: 11,
-    lineHeight: 16,
-  },
-  feed: {
-    flex: 1,
-    padding: 10,
-  },
-  promotionCard: {
-    marginBottom: 20,
-    borderRadius: 12,
-    overflow: 'hidden',
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
-  },
-  cardHeader: {
-    padding: 12,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  authorInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  authorAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    marginRight: 10,
-  },
-  avatarPlaceholder: {
-    backgroundColor: '#F0F0F0',
+    width: 20,
+    height: 20,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  authorName: {
-    fontSize: 14,
+  notificationText: {
+    color: '#FFF',
+    fontSize: 11,
+    fontWeight: 'bold',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: 20,
+    paddingBottom: 100,
+  },
+  gamificationContainer: {
+    marginBottom: 20,
+  },
+  gamificationCard: {
+    borderRadius: 16,
+    padding: 20,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+  },
+  gamificationHeader: {
+    marginBottom: 15,
+  },
+  profileSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  avatar: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  username: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#FFF',
+  },
+  levelText: {
+    fontSize: 13,
+    color: 'rgba(255, 255, 255, 0.9)',
+    marginTop: 2,
+  },
+  progressSection: {
+    marginBottom: 10,
+  },
+  progressBarBg: {
+    height: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  progressBarFill: {
+    height: '100%',
+    backgroundColor: '#FFF',
+    borderRadius: 4,
+  },
+  progressText: {
+    fontSize: 12,
+    color: '#FFF',
+    marginTop: 5,
+    textAlign: 'right',
+  },
+  levelBadge: {
+    alignSelf: 'flex-end',
+    marginTop: -25,
+  },
+  levelBadgeInner: {
+    paddingHorizontal: 15,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  levelBadgeText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#FFF',
+  },
+  menuGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 15,
+  },
+  menuCard: {
+    width: CARD_WIDTH,
+    backgroundColor: '#FFF',
+    borderRadius: 12,
+    padding: 15,
+    alignItems: 'center',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+  },
+  menuIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  menuText: {
+    fontSize: 11,
+    textAlign: 'center',
+    color: '#333',
     fontWeight: '600',
   },
-  authorEmail: {
+  newsContainer: {
+    marginBottom: 15,
+  },
+  newsHorizontalContent: {
+    paddingRight: 20,
+  },
+  newsCardHorizontal: {
+    width: 280,
+    backgroundColor: '#FFF',
+    borderRadius: 12,
+    marginRight: 15,
+    overflow: 'hidden',
+    elevation: 2,
+  },
+  newsImageHorizontal: {
+    width: '100%',
+    height: 150,
+  },
+  newsContentHorizontal: {
+    padding: 12,
+  },
+  newsSource: {
+    fontSize: 11,
+    color: '#A53860',
+    fontWeight: 'bold',
+    marginBottom: 4,
+  },
+  newsTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 4,
+  },
+  newsDescription: {
     fontSize: 12,
+    color: '#666',
+  },
+  section: {
+    marginBottom: 20,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#333',
+    marginLeft: 8,
+  },
+  topPromoList: {
+    backgroundColor: '#FFF',
+    borderRadius: 12,
+    padding: 15,
+    elevation: 2,
+  },
+  topPromoItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
+  },
+  rankBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  rankText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#FFF',
+  },
+  jenisTag: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginRight: 10,
+  },
+  jenisTagText: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    color: '#FFF',
+  },
+  topPromoContent: {
+    flex: 1,
+  },
+  topPromoDate: {
+    fontSize: 12,
+    color: '#999',
+  },
+  likeSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  likeCount: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#333',
+    marginLeft: 4,
+  },
+  searchContainer: {
+    marginBottom: 15,
+  },
+  createButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF',
+    padding: 15,
+    borderRadius: 12,
+    marginBottom: 15,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  createButtonText: {
+    fontSize: 14,
+    color: '#999',
+    marginLeft: 10,
+  },
+  filterContainer: {
+    marginBottom: 15,
+  },
+  filterContent: {
+    paddingRight: 20,
+  },
+  filterChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: '#FFF',
+    marginRight: 10,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  filterChipActive: {
+    backgroundColor: '#A53860',
+    borderColor: '#A53860',
+  },
+  filterChipText: {
+    fontSize: 13,
+    color: '#666',
+    fontWeight: '600',
+  },
+  filterChipTextActive: {
+    fontSize: 13,
+    color: '#FFF',
+    fontWeight: '600',
+  },
+  promotionCard: {
+    backgroundColor: '#FFF',
+    borderRadius: 12,
+    marginBottom: 15,
+    elevation: 2,
+    overflow: 'hidden',
+  },
+  promotionHeader: {
+    padding: 15,
+  },
+  promotionAuthor: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  promotionAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#F0F0F0',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 10,
+  },
+  promotionAuthorInfo: {
+    flex: 1,
+  },
+  promotionAuthorName: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 4,
+  },
+  promotionMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   promotionDate: {
-    fontSize: 10,
-    marginTop: 2,
-    fontStyle: 'italic',
+    fontSize: 11,
+    color: '#999',
+    marginLeft: 8,
   },
-  coverImage: {
+  promotionImage: {
     width: '100%',
     height: 250,
   },
-  cardContent: {
-    padding: 15,
-  },
-  promotionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 8,
-  },
-  promotionDescription: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  cardActions: {
+  socialActions: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    padding: 15,
+    padding: 12,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.1)',
+    borderTopColor: '#F0F0F0',
   },
   actionButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
   },
   actionText: {
-    fontSize: 12,
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 100,
-  },
-  emptyText: {
-    fontSize: 18,
-    fontWeight: '600',
-    marginTop: 20,
-  },
-  emptySubtext: {
     fontSize: 14,
-    marginTop: 8,
+    color: '#333',
+    marginLeft: 6,
+    fontWeight: '600',
   },
   fab: {
     position: 'absolute',
-    bottom: 30,
-    right: 30,
-    backgroundColor: '#A53860',
+    bottom: 20,
+    right: 20,
     width: 60,
     height: 60,
     borderRadius: 30,
     justifyContent: 'center',
     alignItems: 'center',
+    elevation: 6,
     shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.3,
-    shadowRadius: 5,
-    elevation: 10,
+    shadowRadius: 6,
   },
 });
+
 export default HomeAuthorScreen;

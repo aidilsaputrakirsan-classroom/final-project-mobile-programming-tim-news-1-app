@@ -8,6 +8,7 @@ import AuthorLibraryScreen from '../screens/author/AuthorLibraryScreen';
 import CreativeScreen from '../screens/author/CreativeScreen';
 import ProfileScreen from '../screens/author/ProfileScreen';
 import SettingScreen from '../screens/author/SettingScreen';
+
 const colors = {
   primary: '#A53860',
   dark: '#670D2F',

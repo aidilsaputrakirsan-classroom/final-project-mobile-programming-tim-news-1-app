@@ -31,7 +31,7 @@ const LandingScreen: React.FC<LandingScreenProps> = ({ navigation }) => {
                         onPress={() => navigation.navigate('Login')}
                         activeOpacity={0.8}
                     >
-                        <Text style={styles.ctaButtonText}>Lanjutkan ke Autentikasi</Text>
+                        <Text style={styles.ctaButtonText}>Lanjutkan</Text>
                     </TouchableOpacity>
                     <Text style={styles.footerText}>
                         Mulai perjalanan literasimu hari ini

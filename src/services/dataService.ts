@@ -2,12 +2,12 @@
 import { supabase } from './supabase';
 
 // FUNGSI: Buat konten baru
-export const createContent = async (title, fill, author_id, category, status = 'published', cover_image = null) => {
+export const createContent = async (title, fill, author_id, jenis, status = 'published', cover_image = null) => {
   console.log("📤 dataService.createContent called with:", { 
     title, 
     fill: fill.substring(0, 50) + "...", 
     author_id, 
-    category, 
+      jenis, 
     status, 
     cover_image 
   });
@@ -20,7 +20,7 @@ export const createContent = async (title, fill, author_id, category, status = '
         title,           // Judul konten
         fill,            // Isi konten (HTML)
         id_author: author_id,  // ID penulis
-        category,        // Kategori (Novel, Cerpen, dll)
+          jenis,          // Jenis (Novel, Cerpen, dll)
         status,          // Status (published, draft, archived)
         cover_image      // URL gambar cover
       }
@@ -47,7 +47,7 @@ export const fetchAuthorContent = async (author_id) => {
       title, 
       fill,
       status, 
-      category, 
+        jenis, 
       cover_image, 
       created_at,
       updated_at,
