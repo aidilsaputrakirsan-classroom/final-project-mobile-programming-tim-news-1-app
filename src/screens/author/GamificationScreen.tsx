@@ -249,7 +249,7 @@ const GamificationScreen = ({ navigation, route }) => {
               </LinearGradient>
             </View>
             <View style={styles.formulaContent}>
-              <Text style={styles.formulaTitle}>📊 Rumus Perhitungan Level</Text>
+              <Text style={styles.formulaTitle}> Rumus Perhitungan Level</Text>
               <Text style={styles.formulaText}>Setiap level membutuhkan 50 poin untuk naik ke level berikutnya</Text>
               <View style={styles.formulaExamples}>
                 <View style={styles.formulaExampleRow}>
