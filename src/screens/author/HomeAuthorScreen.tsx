@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, 
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
   Image, ActivityIndicator, RefreshControl, Dimensions, Alert, Linking, Animated
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,6 +8,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
 import { fetchAllPromotions, toggleLikePromotion, toggleSavePromotion } from '../../services/promotionService';
+import { getUserPoints } from '../../services/gamificationService';
+import SearchWithHistory from '../../components/SearchWithHistory';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = (width - 60) / 3;
@@ -18,15 +20,18 @@ const HomeAuthorScreen = ({ navigation }) => {
   const isDark = theme.background === COLORS.darkest;
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [userPoints, setUserPoints] = useState(60);
-  const [userLevel, setUserLevel] = useState(2);
+  const [userPoints, setUserPoints] = useState(0);
+  const [userLevel, setUserLevel] = useState(1);
   const [topPromotions, setTopPromotions] = useState([]);
   const [promotions, setPromotions] = useState([]);
   const [news, setNews] = useState([]);
   const [userId, setUserId] = useState(null);
   const [userName, setUserName] = useState('Intniaaa20');
+  const [profileImage, setProfileImage] = useState(null);
   const [notifications, setNotifications] = useState(2);
   const [showNewsScroll, setShowNewsScroll] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filteredPromotions, setFilteredPromotions] = useState([]);
   const newsAnim = useRef(new Animated.Value(0)).current;
 
   // Scripto Color Palette - ONLY THESE COLORS!
@@ -38,13 +43,13 @@ const HomeAuthorScreen = ({ navigation }) => {
   };
 
   const JENIS_COLORS = {
-    'Novel': '#e95094',
-    'Cerpen': '#426cb7',
-    'Prosa': '#8e5dbf',
-    'Puisi': '#48ae4e',
-    'Pantun': '#d9bd3e',
-    'Syair': '#3c9acb',
-    'Umum': '#e8a4c0ff',
+    'Novel': '#9E335E',
+    'Cerpen': '#6A5ACD',
+    'Prosa': '#FFB5A7',
+    'Puisi': '#81C784',
+    'Pantun': '#FFD700',
+    'Syair': '#008080',
+    'Umum': '#C39BD3',
   };
 
   useEffect(() => {
@@ -71,11 +76,20 @@ const HomeAuthorScreen = ({ navigation }) => {
 
       if (userData) {
         setUserName(userData.pen_name || 'Author');
+        setProfileImage(userData.profile_image);
+      }
+
+      // Fetch user points from database
+      const userPointsData = await getUserPoints(user_id);
+      if (userPointsData) {
+        setUserPoints(userPointsData.points);
+        setUserLevel(userPointsData.level);
       }
 
       // Fetch promotions using service
       const promotionsData = await fetchAllPromotions(user_id);
       setPromotions(promotionsData);
+      setFilteredPromotions(promotionsData);
       
       // Get top 3 by likes
       const sorted = [...promotionsData].sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0));
@@ -268,6 +282,18 @@ const HomeAuthorScreen = ({ navigation }) => {
     console.log('Share:', promotionId);
   };
 
+  const handleSearch = (query) => {
+    setSearchQuery(query);
+    if (query.trim() === '') {
+      setFilteredPromotions(promotions);
+    } else {
+      const filtered = promotions.filter(promo =>
+        promo.title.toLowerCase().includes(query.toLowerCase())
+      );
+      setFilteredPromotions(filtered);
+    }
+  };
+
   // Calculate level progress
   const currentLevelMin = (userLevel - 1) * 50;
   const currentLevelMax = userLevel * 50;
@@ -283,8 +309,8 @@ const HomeAuthorScreen = ({ navigation }) => {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
-      {/* Top Bar: Scripto (left), Notification (right) */}
+    <View style={[styles.container, { backgroundColor: theme.background }]}> 
+      {/* Top Bar: Scripto (left), Notification (right) - Tanpa header tambahan */}
       <View style={styles.topBar}>
         <Text style={styles.scriptoText}>Scripto</Text>
         <TouchableOpacity style={styles.notifIcon}>
@@ -319,7 +345,11 @@ const HomeAuthorScreen = ({ navigation }) => {
             <View style={styles.gamificationHeader}>
               <View style={styles.profileSection}>
                 <View style={styles.avatar}>
-                  <Ionicons name="person" size={24} color="#FFF" />
+                  {profileImage ? (
+                    <Image source={{ uri: profileImage }} style={styles.avatarImage} />
+                  ) : (
+                    <Ionicons name="person" size={24} color="#FFF" />
+                  )}
                 </View>
                 <View>
                   <Text style={styles.username}>{userName}</Text>
@@ -362,8 +392,8 @@ const HomeAuthorScreen = ({ navigation }) => {
             style={styles.menuCard}
             onPress={() => Linking.openURL('https://ufukliterasi.com')}
           >
-            <View style={[styles.menuIcon, { backgroundColor: '#FFE8F5' }]}>
-              <Ionicons name="book" size={28} color={SCRIPTO_COLORS.darkest} />
+            <View style={[styles.menuIcon, { backgroundColor: '#FFEBED' }]}>
+              <Ionicons name="globe-outline" size={28} color={SCRIPTO_COLORS.dark} />
             </View>
             <Text style={styles.menuText}>Ragam Ufuk Literasi</Text>
           </TouchableOpacity>
@@ -372,8 +402,8 @@ const HomeAuthorScreen = ({ navigation }) => {
             style={styles.menuCard}
             onPress={() => navigation.navigate('EducationList')}
           >
-            <View style={[styles.menuIcon, { backgroundColor: '#FFE8F5' }]}>
-              <Ionicons name="school" size={28} color={SCRIPTO_COLORS.darkest} />
+            <View style={[styles.menuIcon, { backgroundColor: '#FFEBED' }]}>
+              <Ionicons name="school-outline" size={28} color={SCRIPTO_COLORS.dark} />
             </View>
             <Text style={styles.menuText}>Edukasi</Text>
           </TouchableOpacity>
@@ -383,7 +413,6 @@ const HomeAuthorScreen = ({ navigation }) => {
         {showNewsScroll && (
           <Animated.View style={{
             opacity: newsAnim,
-            transform: [{ scaleY: newsAnim }],
             marginVertical: 10,
           }}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -417,7 +446,7 @@ const HomeAuthorScreen = ({ navigation }) => {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Ionicons name="trophy" size={20} color={SCRIPTO_COLORS.dark} />
-            <Text style={styles.sectionTitle}>Top 3 Kategori Promosi</Text>
+            <Text style={styles.sectionTitle}>Top 3 Jenis dengan Likes Terbanyak</Text>
           </View>
           <View style={styles.topPromoList}>
             {topPromotions.map((promo, index) => (
@@ -427,14 +456,10 @@ const HomeAuthorScreen = ({ navigation }) => {
                 }]}>
                   <Text style={styles.rankText}>#{index + 1}</Text>
                 </View>
-                <View style={[styles.jenisTag, { backgroundColor: JENIS_COLORS[promo.category] || SCRIPTO_COLORS.dark }]}>
-                  <Text style={styles.jenisTagText}>{promo.category}</Text>
+                <View style={[styles.jenisTag, { backgroundColor: JENIS_COLORS[promo.jenis] || SCRIPTO_COLORS.dark }]}>
+                  <Text style={styles.jenisTagText}>{promo.jenis}</Text>
                 </View>
-                <View style={styles.topPromoContent}>
-                  <Text style={styles.topPromoDate}>
-                    {new Date(promo.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}
-                  </Text>
-                </View>
+                <View style={{ flex: 1 }} />
                 <View style={styles.likeSection}>
                   <Ionicons name="heart" size={18} color="#FF3B30" />
                   <Text style={styles.likeCount}>{promo.likes_count || 0}</Text>
@@ -444,9 +469,20 @@ const HomeAuthorScreen = ({ navigation }) => {
           </View>
         </View>
 
+        {/* Search Bar for Promotions */}
+        <View style={{ paddingHorizontal: 16, marginBottom: 16 }}>
+          <SearchWithHistory
+            placeholder="Cari promosi berdasarkan judul..."
+            value={searchQuery}
+            onChangeText={handleSearch}
+            storageKey="@home_promotion_search_history"
+            isDark={isDark}
+          />
+        </View>
+
         {/* Promotion Cards - Media Sosial Style */}
-        {promotions.length > 0 ? (
-          promotions.map((item, index) => (
+        {filteredPromotions.length > 0 ? (
+          filteredPromotions.map((item, index) => (
             <View key={item.id_promotion} style={[styles.promotionCard, { 
               backgroundColor: isDark ? COLORS.dark : COLORS.white 
             }]}>
@@ -465,8 +501,8 @@ const HomeAuthorScreen = ({ navigation }) => {
                       {item.pen_name || 'Anonymous'}
                     </Text>
                     <View style={styles.authorMeta}>
-                      <View style={[styles.jenisTag, { backgroundColor: JENIS_COLORS[item.category] || SCRIPTO_COLORS.dark }]}>
-                        <Text style={styles.jenisTagText}>{item.category || 'Umum'}</Text>
+                      <View style={[styles.jenisTag, { backgroundColor: JENIS_COLORS[item.jenis] || SCRIPTO_COLORS.dark }]}>
+                        <Text style={styles.jenisTagText}>{item.jenis || 'Umum'}</Text>
                       </View>
                       {item.created_at && (
                         <Text style={[styles.promotionDate, { color: theme.accent }]}>
@@ -580,14 +616,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 8,
+    paddingTop: 50,
+    paddingBottom: 15,
     backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(165, 56, 96, 0.1)',
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
   },
   scriptoText: {
-    fontSize: 22,
+    fontSize: 26,
     fontWeight: 'bold',
     color: '#A53860',
+    letterSpacing: 0.5,
   },
   notifIcon: {
     padding: 4,
@@ -603,6 +646,29 @@ const styles = StyleSheet.create({
     height: 20,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    borderRadius: 12,
+    marginHorizontal: 5,
+    marginBottom: 15,
+    borderWidth: 1,
+    borderColor: 'rgba(165, 56, 96, 0.2)',
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  searchIcon: {
+    marginRight: 10,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    paddingVertical: 4,
   },
   notificationText: {
     color: '#FFF',
@@ -683,6 +749,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 15,
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 25,
   },
   username: {
     fontSize: 18,

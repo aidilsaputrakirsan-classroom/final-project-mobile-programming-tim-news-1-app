@@ -6,7 +6,9 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from './../../context/ThemeContext';
 import { createContent } from '../../services/dataService'; 
-import { supabase } from '../../services/supabase'; 
+import { supabase } from '../../services/supabase';
+import { addPointsForPublish, addPointsForDraft } from '../../services/gamificationService';
+ 
 
 
 // Daftar kategori konten
@@ -170,7 +172,9 @@ const WritingScreen = ({ navigation }) => {
             const result = await createContent(title.trim(), content.trim(), author_id, category, 'published', coverImageUrl); 
             console.log("✅ SUCCESS - Created:", result);
 
-            Alert.alert("Sukses!", `Karya "${title}" berhasil dipublikasikan sebagai ${category}!`);
+            // Tambah poin untuk publish karya
+            await addPointsForPublish(author_id);
+
             navigation.goBack(); 
 
         } catch (error) {
@@ -221,7 +225,9 @@ const WritingScreen = ({ navigation }) => {
             const result = await createContent(title.trim(), content.trim(), author_id, category, 'draft', coverImageUrl); 
             console.log("✅ SUCCESS DRAFT - Created:", result);
 
-            Alert.alert("Tersimpan!", `Draf "${title}" berhasil disimpan. Anda bisa mengeditnya nanti.`);
+            // Tambah poin untuk membuat draft
+            await addPointsForDraft(author_id);
+
             navigation.goBack(); 
 
         } catch (error) {

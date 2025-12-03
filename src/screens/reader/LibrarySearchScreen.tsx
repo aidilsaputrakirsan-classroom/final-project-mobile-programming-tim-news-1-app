@@ -11,8 +11,8 @@ import type { LibraryStackParamList } from '../../navigation/LibraryStackNavigat
 interface Content {
   id: string;
   title: string;
-  category: string;
-  genre: string[];
+  jenis: string;
+  kategori: string[];
   description: string;
   cover_image_url: string;
   author_name: string;
@@ -30,21 +30,21 @@ interface LibrarySearchScreenProps {
   navigation: LibrarySearchNavigationProp;
 }
 
-const getCategoryColor = (category: string): string => {
-  const CATEGORIES: { [key: string]: string } = {
+const getjenisColor = (jenis: string): string => {
+  const JENIS: { [key: string]: string } = {
     'Semua': '#A53860',
-    'Novel': '#e95994',
-    'Cerpen': '#426cb7',
-    'Prosa': '#8e5dbf',
-    'Puisi': '#48ae4e',
-    'Pantun': '#d9bd3e',
-    'Syair': '#3c9acb',
-    'Umum': '#e8a4c0ff',
+    'Novel': '#9E335E',
+    'Cerpen': '#6A5ACD',
+    'Prosa': '#FFB5A7',
+    'Puisi': '#81C784',
+    'Pantun': '#FFD700',
+    'Syair': '#008080',
+    'Umum': '#C39BD3',
   };
-  return CATEGORIES[category] || '#A53860';
+  return JENIS[jenis] || '#A53860';
 };
 const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, navigation }) => {
-  const { category, genres } = route.params;
+  const { jenis, kategori } = route.params;
   const { COLORS } = useContext(ThemeContext);
   const [allContents, setAllContents] = useState<Content[]>([]);
   const [filteredContents, setFilteredContents] = useState<Content[]>([]);
@@ -54,7 +54,7 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
   const [userId, setUserId] = useState<string | null>(null);
   useEffect(() => {
     loadContents();
-  }, [category, genres]);
+  }, [jenis, kategori]);
   useEffect(() => {
     if (searchQuery.trim() === '') {
       setFilteredContents(allContents);
@@ -67,7 +67,7 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
   }, [searchQuery, allContents]);
   const loadContents = async () => {
     try {
-      console.log('[LibrarySearch] Fetching contents...', { category, genres });
+      console.log('[LibrarySearch] Fetching contents...', { jenis, kategori });
       const { data: { user } } = await supabase.auth.getUser();
       setUserId(user?.id || null);
       const stripHtmlTags = (html: string): string => {
@@ -94,8 +94,8 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
         `)
         .eq('status', 'published')
         .order('created_at', { ascending: false });
-      if (category !== 'Semua') {
-        query = query.eq('category', category);
+      if (jenis !== 'Semua') {
+        query = query.eq('jenis', jenis);
       }
       const { data: contentData, error } = await query;
       if (error) {
@@ -104,13 +104,13 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
       }
       console.log('[LibrarySearch] Raw contents fetched:', contentData?.length || 0);
       let filtered = contentData || [];
-      if (!genres.includes('Semua')) {
+      if (!kategori.includes('Semua')) {
         filtered = filtered.filter((content) => {
-          const contentGenres = content.genre || [];
-          return genres.some((selectedGenre) => contentGenres.includes(selectedGenre));
+          const contentkategori = content.kategori || [];
+          return kategori.some((selectedkategori) => contentkategori.includes(selectedkategori));
         });
       }
-      console.log('[LibrarySearch] After genre filter:', filtered.length);
+      console.log('[LibrarySearch] After kategori filter:', filtered.length);
       let userLikes: string[] = [];
       let userSaves: string[] = [];
       if (user?.id) {
@@ -128,8 +128,8 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
       const contentsFormatted = filtered.map((content) => ({
         id: content.id_content,
         title: content.title || 'Untitled',
-        category: content.category || 'Unknown',
-        genre: content.genre || [],
+        jenis: content.jenis || 'Unknown',
+        kategori: content.kategori || [],
         description: stripHtmlTags(content.description) || 'No description',
         cover_image_url: content.cover_image || '',
         author_name: content.id_author?.pen_name || content.id_author?.username || 'Anonymous',
@@ -297,19 +297,19 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
           {}
           <View style={styles.filterItem}>
             <Text style={[styles.filterItemLabel, { color: COLORS.lightText }]}>KATEGORI</Text>
-            <View style={[styles.genreTag, { backgroundColor: getCategoryColor(category) }]}>
+            <View style={[styles.kategoriTag, { backgroundColor: getjenisColor(jenis) }]}>
               <Ionicons name="bookmark" size={10} color="#333" />
-              <Text style={[styles.genreTagText, { color: '#333' }]}>{category}</Text>
+              <Text style={[styles.kategoriTagText, { color: '#333' }]}>{jenis}</Text>
             </View>
           </View>
           {}
           <View style={[styles.filterDivider, { backgroundColor: COLORS.border }]} />
           {}
           <View style={styles.filterItem}>
-            <Text style={[styles.filterItemLabel, { color: COLORS.lightText }]}>GENRE</Text>
-            <View style={styles.genreList}>
-              {genres.map((genre, index) => {
-                const genreColors: { [key: string]: string } = {
+            <Text style={[styles.filterItemLabel, { color: COLORS.lightText }]}>kategori</Text>
+            <View style={styles.kategoriList}>
+              {kategori.map((kategori, index) => {
+                const kategoriColors: { [key: string]: string } = {
                   'Semua': '#A53860',
                   'Horor': '#fb2727ff',
                   'Romansa': '#ff1db4ff',
@@ -320,11 +320,11 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
                   'Komedi': '#fffbf13ef',
                   'Biografi': '#32f1f7ff',
                 };
-                const genreColor = genreColors[genre] || '#A53860';
+                const kategoriColor = kategoriColors[kategori] || '#A53860';
                 return (
-                  <View key={index} style={[styles.genreTag, { backgroundColor: genreColor }]}>
+                  <View key={index} style={[styles.kategoriTag, { backgroundColor: kategoriColor }]}>
                     <Ionicons name="pricetag" size={10} color="#333" />
-                    <Text style={[styles.genreTagText, { color: '#333' }]}>{genre}</Text>
+                    <Text style={[styles.kategoriTagText, { color: '#333' }]}>{kategori}</Text>
                   </View>
                 );
               })}
@@ -373,7 +373,7 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
               {filteredContents.length} karya ditemukan
             </Text>
             {filteredContents.map((content) => {
-              const categoryColor = getCategoryColor(content.category);
+              const jenisColor = getjenisColor(content.jenis);
               return (
                 <TouchableOpacity
                   key={content.id}
@@ -381,7 +381,7 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
                     styles.contentCard,
                     {
                       backgroundColor: COLORS.card,
-                      borderLeftColor: categoryColor, 
+                      borderLeftColor: jenisColor, 
                     },
                   ]}
                   activeOpacity={0.7}
@@ -422,8 +422,8 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
                       </Text>
                     </View>
                     {}
-                    <View style={[styles.categoryBadge, { backgroundColor: categoryColor }]}>
-                      <Text style={styles.categoryText}>{content.category}</Text>
+                    <View style={[styles.jenisBadge, { backgroundColor: jenisColor }]}>
+                      <Text style={styles.jenisText}>{content.jenis}</Text>
                     </View>
                     {}
                     <View style={styles.statsRow}>
@@ -556,18 +556,18 @@ const styles = StyleSheet.create({
     fontSize: 12, 
     fontWeight: 'bold',
   },
-  genreListContainer: {
+  kategoriListContainer: {
     width: '100%',
     alignItems: 'center',
   },
-  genreList: {
+  kategoriList: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 4, 
     justifyContent: 'center',
     alignItems: 'center',
   },
-  genreTag: {
+  kategoriTag: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2, 
@@ -576,7 +576,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1.5,
   },
-  genreTagText: {
+  kategoriTagText: {
     fontSize: 9, 
     fontWeight: '700',
   },
@@ -667,14 +667,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontStyle: 'italic',
   },
-  categoryBadge: {
+  jenisBadge: {
     alignSelf: 'flex-start',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
     marginBottom: 6,
   },
-  categoryText: {
+  jenisText: {
     fontSize: 11,
     fontWeight: '600',
     color: '#333',

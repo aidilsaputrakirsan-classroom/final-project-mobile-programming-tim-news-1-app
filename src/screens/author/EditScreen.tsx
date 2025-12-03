@@ -7,6 +7,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from './../../context/ThemeContext';
 import { updateContent } from '../../services/dataService'; 
 import { supabase } from '../../services/supabase';
+import { addPointsForUpdate } from '../../services/gamificationService';
+
 
 
 // Daftar kategori konten
@@ -188,8 +190,12 @@ const EditScreen = ({ route, navigation }) => {
             const result = await updateContent(initialContent.id_content, updates);
             console.log("✅ Update successful!", result);
 
-            const statusMsg = newStatus === 'published' ? 'dan dipublikasikan' : '';
-            Alert.alert("Berhasil!", `Karya "${title}" berhasil diperbarui ${statusMsg}!`);
+            // Tambah poin untuk memperbaiki draft
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session?.user?.id) {
+                await addPointsForUpdate(session.user.id);
+            }
+
             navigation.goBack();
 
         } catch (error) {

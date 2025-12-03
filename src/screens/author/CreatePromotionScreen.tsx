@@ -2,13 +2,16 @@ import React, { useState, useRef } from 'react';
 import {View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Image, Alert, ActivityIndicator, KeyboardAvoidingView, Platform} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Picker } from '@react-native-picker/picker';
+import { LinearGradient } from 'expo-linear-gradient';
 import { RichEditor, RichToolbar, actions } from 'react-native-pell-rich-editor';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
 import { createPromotion } from '../../services/promotionService';
+import { addPointsForPromotion } from '../../services/gamificationService';
 
-const CATEGORIES = ['Novel', 'Cerpen', 'Prosa', 'Puisi', 'Pantun', 'Syair', 'Umum'];
+
+const JENIS_LIST = ['Novel', 'Cerpen', 'Prosa', 'Puisi', 'Pantun', 'Syair', 'Umum'];
 const countWordsFromHTML = (html) => {
     if (!html) return 0;
     const text = html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim();
@@ -20,7 +23,7 @@ const CreatePromotionScreen = ({ navigation }) => {
   const isDark = theme.background === COLORS.darkest;
   const richText = useRef(null);
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [jenis, setJenis] = useState(JENIS_LIST[0]);
   const [description, setDescription] = useState('');
   const [coverImage, setCoverImage] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -82,17 +85,16 @@ const CreatePromotionScreen = ({ navigation }) => {
       }
       await createPromotion(
         title.trim(),
-        category,
+        jenis,
         description,
         author_id,
         coverImageUrl
       );
-      Alert.alert('Berhasil!', 'Promosi berhasil dipublikasikan!', [
-        {
-          text: 'OK',
-          onPress: () => navigation.goBack()
-        }
-      ]);
+      
+      // Add points for creating promotion
+      await addPointsForPromotion(author_id);
+      
+      navigation.goBack();
     } catch (error) {
       console.error('Publish Promotion Error:', error);
       Alert.alert('Gagal', error.message);
@@ -106,16 +108,22 @@ const CreatePromotionScreen = ({ navigation }) => {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       {}
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
+      <LinearGradient
+        colors={[COLORS.dark, COLORS.darkest]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
+        style={styles.gradientHeader}
+      >
+        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color="#FFF" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Buat Promosi Baru</Text>
-        <View style={{ width: 24 }} />
-      </View>
+        <View style={styles.profileIconContainer}>
+          <Ionicons name="person-circle" size={32} color="#FFF" />
+        </View>
+      </LinearGradient>
       <ScrollView style={styles.content} showsVerticalScrollIndicator={true}>
-        {}
-        <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>🖼️ GAMBAR COVER</Text>
+        <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>Gambar Cover</Text>
         {coverImage ? (
           <View style={styles.imagePreviewContainer}>
             <Image source={{ uri: coverImage }} style={styles.imagePreview} />
@@ -140,8 +148,7 @@ const CreatePromotionScreen = ({ navigation }) => {
             </Text>
           </TouchableOpacity>
         )}
-        {}
-        <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>📝 JUDUL PROMOSI</Text>
+        <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>Judul Promosi</Text>
         <TextInput
           style={[styles.titleInput, {
             backgroundColor: isDark ? COLORS.dark : COLORS.white,
@@ -164,25 +171,26 @@ const CreatePromotionScreen = ({ navigation }) => {
         <Text style={[styles.wordCounter, { color: theme.text }]}>
           {title.trim().split(/\s+/).filter(Boolean).length}/20 kata
         </Text>
-        {}
-        <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>📚 KATEGORI</Text>
+        <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>Jenis Karya</Text>
         <View style={[styles.pickerContainer, {
           backgroundColor: isDark ? COLORS.dark : COLORS.white,
-          borderColor: COLORS.primary
-        }]}>
+          borderColor: COLORS.primary,
+          shadowColor: COLORS.primary,
+          shadowOpacity: 0.15,
+          shadowRadius: 6,
+          elevation: 2,
+        }]}> 
           <Picker
-            selectedValue={category}
-            onValueChange={(itemValue) => setCategory(itemValue)}
+            selectedValue={jenis}
+            onValueChange={(itemValue) => setJenis(itemValue)}
             style={{ color: theme.text }}
           >
-            {CATEGORIES.map(cat => (
-              <Picker.Item key={cat} label={cat} value={cat} />
+            {JENIS_LIST.map(j => (
+              <Picker.Item key={j} label={j} value={j} />
             ))}
           </Picker>
         </View>
-        {}
-        <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>✍️ DESKRIPSI PROMOSI</Text>
-        {}
+        <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>Deskripsi Promosi</Text>
         <RichToolbar
           editor={richText}
           actions={[
@@ -269,13 +277,32 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
+  gradientHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingTop: 50,
-    paddingBottom: 15,
+    paddingBottom: 18,
+    borderBottomLeftRadius: 18,
+    borderBottomRightRadius: 18,
+    marginBottom: 8,
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  backButton: {
+    padding: 4,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0,0,0,0.12)',
+    marginRight: 8,
+  },
+  profileIconContainer: {
+    marginLeft: 8,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0,0,0,0.12)',
+    padding: 2,
   },
   headerTitle: {
     fontSize: 18,
@@ -287,99 +314,115 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   sectionLabel: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginTop: 15,
-    marginBottom: 10,
-    letterSpacing: 0.5,
+    fontSize: 15,
+    fontWeight: '700',
+    marginTop: 20,
+    marginBottom: 12,
+    letterSpacing: 0.3,
+    textTransform: 'none',
   },
   uploadButton: {
-    height: 180,
-    borderRadius: 12,
+    height: 200,
+    borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
     borderStyle: 'dashed',
     borderColor: '#A53860',
+    marginBottom: 10,
   },
   uploadText: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
-    marginTop: 10,
+    marginTop: 12,
   },
   uploadHint: {
-    fontSize: 12,
-    marginTop: 5,
+    fontSize: 13,
+    marginTop: 6,
+    opacity: 0.7,
   },
   imagePreviewContainer: {
     position: 'relative',
-    marginBottom: 15,
+    marginBottom: 20,
+    borderRadius: 16,
+    overflow: 'hidden',
   },
   imagePreview: {
     width: '100%',
-    height: 200,
-    borderRadius: 12,
+    height: 220,
+    borderRadius: 16,
   },
   removeImageButton: {
     position: 'absolute',
-    top: 10,
-    right: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    borderRadius: 16,
+    top: 12,
+    right: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    borderRadius: 20,
+    padding: 4,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
   },
   titleInput: {
     borderWidth: 2,
-    borderRadius: 10,
-    paddingHorizontal: 15,
-    paddingVertical: 15,
-    fontSize: 16,
-    minHeight: 80,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    fontSize: 15,
+    minHeight: 90,
     textAlignVertical: 'top',
+    lineHeight: 22,
   },
   wordCounter: {
-    fontSize: 12,
+    fontSize: 11,
     textAlign: 'right',
-    marginTop: 4,
-    marginRight: 8,
+    marginTop: 6,
+    marginRight: 4,
+    opacity: 0.6,
   },
   pickerContainer: {
     borderWidth: 2,
-    borderRadius: 10,
+    borderRadius: 12,
     overflow: 'hidden',
+    marginBottom: 10,
   },
   editorContainer: {
     borderWidth: 2,
     borderBottomWidth: 2,
     borderLeftWidth: 2,
     borderRightWidth: 2,
-    borderBottomLeftRadius: 10,
-    borderBottomRightRadius: 10,
-    minHeight: 200,
-    marginBottom: 15,
+    borderBottomLeftRadius: 12,
+    borderBottomRightRadius: 12,
+    minHeight: 220,
+    marginBottom: 10,
     overflow: 'hidden',
   },
   richToolbar: {
-    minHeight: 50,
-    paddingHorizontal: 8,
-    marginBottom: 0, 
+    minHeight: 52,
+    paddingHorizontal: 10,
+    marginBottom: 0,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
   },
   publishButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 15,
-    borderRadius: 10,
-    marginTop: 20,
-    gap: 8,
+    paddingVertical: 16,
+    borderRadius: 12,
+    marginTop: 25,
+    gap: 10,
     shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 4,
   },
   publishButtonText: {
     color: '#FFF',
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 0.3,
   },
 });
 export default CreatePromotionScreen;

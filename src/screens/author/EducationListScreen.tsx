@@ -8,13 +8,13 @@ const EducationListScreen = ({ navigation }) => {
   const [loading, setLoading] = useState(true);
 
   const JENIS_COLORS = {
-    'Novel': '#e95094',
-    'Cerpen': '#426cb7',
-    'Prosa': '#8e5dbf',
-    'Puisi': '#48ae4e',
-    'Pantun': '#d9bd3e',
-    'Syair': '#3c9acb',
-    'Umum': '#e8a4c0ff',
+    'Novel': '#9E335E',
+    'Cerpen': '#6A5ACD',
+    'Prosa': '#FFB5A7',
+    'Puisi': '#81C784',
+    'Pantun': '#FFD700',
+    'Syair': '#008080',
+    'Umum': '#C39BD3',
   };
 
   useEffect(() => {

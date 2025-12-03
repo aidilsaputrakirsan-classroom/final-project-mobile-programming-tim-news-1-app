@@ -2,20 +2,27 @@
 import { supabase } from './supabase';
 
 // FUNGSI: Buat promosi baru
-export const createPromotion = async (title, category, description, author_id, cover_image = null) => {
+export const createPromotion = async (title, jenis, description, author_id, cover_image = null) => {
   console.log("📤 promotionService.createPromotion called with:", { 
-    title, 
+    title,
+    jenis,
     description: description.substring(0, 50) + "...", 
     author_id, 
     cover_image 
   });
+
+  // Validasi jenis tidak boleh null
+  if (!jenis) {
+    throw new Error('Jenis karya wajib dipilih');
+  }
 
   // Insert promosi baru ke database
   const { data, error } = await supabase
     .from('promotion') 
     .insert([
       { 
-        title, 
+        title,
+        jenis,
         description,
         id_author: author_id,
         cover_image

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, Animated, Modal, Easing } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, Animated, Modal, Easing, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -37,18 +37,18 @@ const GamificationScreen = ({ navigation, route }) => {
 
   // Dummy history poin (TODO: Fetch dari Supabase based on user activity)
   const [pointHistory] = useState([
-    { date: '2 Des 2025', activity: 'Posting Karya Baru', points: 5, type: 'Novel' },
-    { date: '1 Des 2025', activity: 'Membuat Draft', points: 5, type: 'Cerpen' },
+    { date: '2 Des 2025', activity: 'Unggah Karya Baru', points: 5, type: 'Novel' },
+    { date: '1 Des 2025', activity: 'Buat Draft', points: 5, type: 'Cerpen' },
     { date: '30 Nov 2025', activity: 'Memperbaiki Draft', points: 5, type: 'Puisi' },
-    { date: '29 Nov 2025', activity: 'Membuat Promosi', points: 5, type: 'Novel' },
-    { date: '28 Nov 2025', activity: 'Posting Karya Baru', points: 5, type: 'Prosa' },
-    { date: '27 Nov 2025', activity: 'Membuat Draft', points: 5, type: 'Pantun' },
+    { date: '29 Nov 2025', activity: 'Buat Promosi', points: 5, type: 'Novel' },
+    { date: '28 Nov 2025', activity: 'Unggah Karya Baru', points: 5, type: 'Prosa' },
+    { date: '27 Nov 2025', activity: 'Buat Draft', points: 5, type: 'Pantun' },
     { date: '26 Nov 2025', activity: 'Memperbaiki Draft', points: 5, type: 'Syair' },
-    { date: '25 Nov 2025', activity: 'Membuat Promosi', points: 5, type: 'Novel' },
-    { date: '24 Nov 2025', activity: 'Posting Karya Baru', points: 5, type: 'Cerpen' },
-    { date: '23 Nov 2025', activity: 'Membuat Draft', points: 5, type: 'Novel' },
+    { date: '25 Nov 2025', activity: 'Buat Promosi', points: 5, type: 'Novel' },
+    { date: '24 Nov 2025', activity: 'Unggah Karya Baru', points: 5, type: 'Cerpen' },
+    { date: '23 Nov 2025', activity: 'Buat Draft', points: 5, type: 'Novel' },
     { date: '22 Nov 2025', activity: 'Memperbaiki Draft', points: 5, type: 'Puisi' },
-    { date: '21 Nov 2025', activity: 'Membuat Promosi', points: 5, type: 'Novel' },
+    { date: '21 Nov 2025', activity: 'Buat Promosi', points: 5, type: 'Novel' },
   ]);
 
   const getCurrentLevel = () => {
@@ -114,21 +114,57 @@ const GamificationScreen = ({ navigation, route }) => {
 
   const shimmer = shimmerAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [-200, 200],
+    outputRange: [-200, width],
   });
+
+  // Ambil foto profil user dari Supabase
+  const [profileImage, setProfileImage] = useState(null);
+  useEffect(() => {
+    (async () => {
+      try {
+        const { data: { session } } = await import('../../services/supabase').then(m => m.supabase.auth.getSession());
+        const user_id = session?.user?.id;
+        if (user_id) {
+          const { data: userData } = await import('../../services/supabase').then(m => m.supabase
+            .from('users')
+            .select('profile_image')
+            .eq('user_id', user_id)
+            .single()
+          );
+          if (userData && userData.profile_image) {
+            setProfileImage(userData.profile_image);
+          }
+        }
+      } catch (e) {}
+    })();
+  }, []);
 
   return (
     <View style={styles.container}>
-      {/* Header */}
+      {/* Floating Header ala referensi */}
       <LinearGradient
-        colors={currentLevel.color}
-        style={styles.header}
+        colors={[SCRIPTO_COLORS.dark, SCRIPTO_COLORS.darkest]}
+        style={styles.fullHeaderBar}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
       >
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={28} color="#FFF" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Level & Pencapaian</Text>
-        <View style={{ width: 28 }} />
+        <View style={styles.headerRow}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerIconBtn}>
+            <View style={styles.headerIconCircle}>
+              <Ionicons name="arrow-back" size={22} color="#FFF" />
+            </View>
+          </TouchableOpacity>
+          <Text style={styles.headerTitleCenter} numberOfLines={1}>Pencapaian</Text>
+          <TouchableOpacity style={styles.headerIconBtn}>
+            <View style={styles.headerIconCircle}>
+              {profileImage ? (
+                <Image source={{ uri: profileImage }} style={{ width: 28, height: 28, borderRadius: 14 }} />
+              ) : (
+                <Ionicons name="person-circle-outline" size={22} color="#FFF" />
+              )}
+            </View>
+          </TouchableOpacity>
+        </View>
       </LinearGradient>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -185,7 +221,7 @@ const GamificationScreen = ({ navigation, route }) => {
               <View style={styles.pointIconCircle}>
                 <Ionicons name="create-outline" size={28} color="#FFF" />
               </View>
-              <Text style={styles.pointCardTitle}>Posting Karya Baru</Text>
+              <Text style={styles.pointCardTitle}>Unggah Karya Baru</Text>
               <View style={styles.pointBadge}>
                 <Ionicons name="add" size={14} color="#FFF" />
                 <Text style={styles.pointValue}>5 Poin</Text>
@@ -199,7 +235,7 @@ const GamificationScreen = ({ navigation, route }) => {
               <View style={styles.pointIconCircle}>
                 <Ionicons name="pencil-outline" size={28} color="#FFF" />
               </View>
-              <Text style={styles.pointCardTitle}>Membuat Draft</Text>
+              <Text style={styles.pointCardTitle}>Buat Draft</Text>
               <View style={styles.pointBadge}>
                 <Ionicons name="add" size={14} color="#FFF" />
                 <Text style={styles.pointValue}>5 Poin</Text>
@@ -384,6 +420,49 @@ const GamificationScreen = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
+    fullHeaderBar: {
+      width: '100%',
+      paddingTop: 10,
+      paddingBottom: 8,
+      paddingHorizontal: 0,
+      borderBottomLeftRadius: 18,
+      borderBottomRightRadius: 18,
+      elevation: 8,
+      shadowColor: '#A53860',
+      shadowOpacity: 0.12,
+      shadowRadius: 8,
+      alignItems: 'center',
+    },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      width: '100%',
+      paddingHorizontal: 18,
+    },
+    headerIconBtn: {
+      padding: 0,
+    },
+    headerIconCircle: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: 'rgba(255,255,255,0.10)',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    headerTitleCenter: {
+      flex: 1,
+      fontSize: 20,
+      fontWeight: 'bold',
+      color: '#FFF',
+      textAlign: 'center',
+      marginHorizontal: 8,
+      letterSpacing: 0.5,
+      textShadowColor: 'rgba(0,0,0,0.10)',
+      textShadowOffset: { width: 0, height: 2 },
+      textShadowRadius: 4,
+    },
   container: {
     flex: 1,
     backgroundColor: '#F5F5F5',
@@ -396,37 +475,45 @@ const styles = StyleSheet.create({
     paddingTop: 50,
     paddingBottom: 20,
   },
-  backButton: {
-    padding: 5,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFF',
-  },
-  scrollContent: {
-    padding: 20,
-  },
-  currentLevelCard: {
-    borderRadius: 20,
-    padding: 30,
-    alignItems: 'center',
-    marginBottom: 30,
-    elevation: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    overflow: 'hidden',
-  },
-  shimmer: {
+  floatingHeaderWrap: {
     position: 'absolute',
-    top: 0,
+    top: 18,
     left: 0,
     right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    width: 100,
+    zIndex: 30,
+    alignItems: 'center',
+  },
+  floatingHeaderCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    borderRadius: 28,
+    paddingVertical: 12,
+    paddingHorizontal: 22,
+    shadowColor: '#A53860',
+    shadowOpacity: 0.18,
+    shadowRadius: 10,
+    elevation: 12,
+    minWidth: 260,
+    maxWidth: 340,
+    backgroundColor: 'transparent',
+  },
+  floatingHeaderBack: {
+    marginRight: 12,
+    padding: 4,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.10)',
+  },
+  floatingHeaderTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#FFF',
+    letterSpacing: 1,
+    textAlign: 'center',
+    textShadowColor: 'rgba(0,0,0,0.12)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 6,
+    flex: 1,
   },
   levelLabel: {
     fontSize: 16,
@@ -686,6 +773,33 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#333',
     marginLeft: 10,
+  },
+  scrollContent: {
+    padding: 20,
+    paddingBottom: 40,
+  },
+  currentLevelCard: {
+    borderRadius: 24,
+    padding: 28,
+    alignItems: 'center',
+    marginVertical: 18,
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  shimmer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    height: '100%',
+    width: 120,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    borderRadius: 24,
+    zIndex: 1,
   },
   historyScroll: {
     padding: 20,

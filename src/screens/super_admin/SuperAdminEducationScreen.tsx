@@ -15,13 +15,13 @@ const SuperAdminEducationScreen = ({ navigation }) => {
   // Jenis dan warna (SAMA dengan LibraryReaderScreen)
   const JENIS = [
     { name: 'Semua', color: '#A53860' },
-    { name: 'Novel', color: '#e95094' },
-    { name: 'Cerpen', color: '#426cb7' },
-    { name: 'Prosa', color: '#8e5dbf' },
-    { name: 'Puisi', color: '#48ae4e' },
-    { name: 'Pantun', color: '#d9bd3e' },
-    { name: 'Syair', color: '#3c9acb' },
-    { name: 'Umum', color: '#e8a4c0ff' },
+    { name: 'Novel', color: '#9E335E' },
+    { name: 'Cerpen', color: '#6A5ACD' },
+    { name: 'Prosa', color: '#FFB5A7' },
+    { name: 'Puisi', color: '#81C784' },
+    { name: 'Pantun', color: '#FFD700' },
+    { name: 'Syair', color: '#008080' },
+    { name: 'Umum', color: '#C39BD3' },
   ];
 
   // Fetch edukasi dari Supabase

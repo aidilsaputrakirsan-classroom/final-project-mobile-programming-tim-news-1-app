@@ -7,13 +7,13 @@ const EducationDetailScreen = ({ navigation, route }) => {
   const { education } = route.params;
   
   const JENIS_COLORS = {
-    'Novel': '#e95094',
-    'Cerpen': '#426cb7',
-    'Prosa': '#8e5dbf',
-    'Puisi': '#48ae4e',
-    'Pantun': '#d9bd3e',
-    'Syair': '#3c9acb',
-    'Umum': '#e8a4c0ff',
+    'Novel': '#9E335E',
+    'Cerpen': '#6A5ACD',
+    'Prosa': '#FFB5A7',
+    'Puisi': '#81C784',
+    'Pantun': '#FFD700',
+    'Syair': '#008080',
+    'Umum': '#C39BD3',
   };
 
   const color = JENIS_COLORS[education.jenis] || '#A53860';
