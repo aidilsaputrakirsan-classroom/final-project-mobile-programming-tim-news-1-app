@@ -182,7 +182,8 @@ const HomeAuthorScreen = ({ navigation }) => {
 
     // Navigate to target
     if (notif.target_type === 'content') {
-      navigation.navigate('ContentDetailReader', { contentId: notif.target_id });
+      // Author always uses ContentDetailAuthor1 for any content
+      navigation.navigate('ContentDetailAuthor1', { contentId: notif.target_id });
     } else if (notif.target_type === 'promotion') {
       // Close sidebar and scroll to promotion
       toggleNotificationSidebar();

@@ -1,13 +1,18 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, TextInput } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, TextInput, Modal, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
+import { createContent } from '../../services/dataService';
+import { supabase } from '../../services/supabase';
+import { addPointsForPublish, addPointsForDraft } from '../../services/gamificationService';
 
 const ChapterManagementScreen = ({ route, navigation }) => {
-    const { initialChapters, category, onSaveChapters } = route.params;
+    const { initialChapters, category, onSaveChapters, title, jenis, selectedKategori, coverImage, mode } = route.params;
     const { theme, COLORS } = useTheme();
     const isDark = theme.background === COLORS.darkest;
     const [chapters, setChapters] = useState(initialChapters || []);
+    const [showPublishModal, setShowPublishModal] = useState(false);
+    const [loading, setLoading] = useState(false);
     const handleAddChapter = () => {
         navigation.navigate('ChapterEditor', {
             mode: 'chapters',
@@ -49,13 +54,106 @@ const ChapterManagementScreen = ({ route, navigation }) => {
         );
     };
 
-    const handleSaveAll = () => {
+    const handleShowPublishModal = () => {
         if (chapters.length === 0) {
             Alert.alert('Error', 'Minimal harus ada 1 bab!');
             return;
         }
-        onSaveChapters(chapters);
-        navigation.goBack();
+        setShowPublishModal(true);
+    };
+
+    const uploadImage = async (imageUri) => {
+        try {
+            const fileName = `cover_${Date.now()}.jpg`;
+            const filePath = `covers/${fileName}`;
+            const fileData = await fetch(imageUri);
+            const fileBlob = await fileData.arrayBuffer();
+
+            const { data, error } = await supabase.storage
+                .from('content-covers')
+                .upload(filePath, fileBlob, {
+                    contentType: 'image/jpeg',
+                    upsert: false
+                });
+            if (error) throw error;
+
+            const { data: urlData } = supabase.storage
+                .from('content-covers')
+                .getPublicUrl(filePath);
+
+            return urlData.publicUrl;
+        } catch (error) {
+            console.error('Upload Image Error:', error);
+            throw new Error('Gagal upload gambar: ' + error.message);
+        }
+    };
+
+    const handlePublish = async () => {
+        setLoading(true);
+        try {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session || !session.user) {
+                Alert.alert('Error', 'Anda belum login.');
+                return;
+            }
+
+            const author_id = session.user.id;
+            let coverImageUrl = null;
+            if (coverImage) {
+                coverImageUrl = await uploadImage(coverImage);
+            }
+
+            const combinedContent = chapters.map((ch, idx) => 
+                `<h2>Bab ${idx + 1}: ${ch.title}</h2>${ch.content}`
+            ).join('<br/>');
+
+            await createContent(title, combinedContent, author_id, jenis, 'published', coverImageUrl, mode);
+            await addPointsForPublish(author_id);
+
+            setShowPublishModal(false);
+            Alert.alert('Berhasil', 'Karya berhasil dipublikasikan!', [
+                { text: 'OK', onPress: () => navigation.reset({ index: 0, routes: [{ name: 'AuthorStack' }] }) }
+            ]);
+        } catch (error) {
+            console.error('Publish Error:', error);
+            Alert.alert('Gagal', error.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSaveDraft = async () => {
+        setLoading(true);
+        try {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session || !session.user) {
+                Alert.alert('Error', 'Anda belum login.');
+                return;
+            }
+
+            const author_id = session.user.id;
+            let coverImageUrl = null;
+            if (coverImage) {
+                coverImageUrl = await uploadImage(coverImage);
+            }
+
+            const combinedContent = chapters.map((ch, idx) => 
+                `<h2>Bab ${idx + 1}: ${ch.title}</h2>${ch.content}`
+            ).join('<br/>');
+
+            await createContent(title, combinedContent, author_id, jenis, 'draft', coverImageUrl, mode);
+            await addPointsForDraft(author_id);
+
+            setShowPublishModal(false);
+            Alert.alert('Berhasil', 'Draft berhasil disimpan!', [
+                { text: 'OK', onPress: () => navigation.reset({ index: 0, routes: [{ name: 'AuthorStack' }] }) }
+            ]);
+        } catch (error) {
+            console.error('Draft Error:', error);
+            Alert.alert('Gagal', error.message);
+        } finally {
+            setLoading(false);
+        }
     };
     
     const getTotalWords = () => {
@@ -74,10 +172,10 @@ const ChapterManagementScreen = ({ route, navigation }) => {
             {/* Scripto Text */}
             <Text style={styles.scriptoText}>Scripto</Text>
 
-            {/* Save Button (top-right) */}
+            {/* Checkmark Button (top-right) */}
             <TouchableOpacity 
-                style={styles.saveButton}
-                onPress={handleSaveAll}
+                style={styles.checkmarkButton}
+                onPress={handleShowPublishModal}
             >
                 <Ionicons name="checkmark" size={28} color="#FFF" />
             </TouchableOpacity>
@@ -150,6 +248,65 @@ const ChapterManagementScreen = ({ route, navigation }) => {
             >
                 <Ionicons name="add" size={30} color="#FFF" />
             </TouchableOpacity>
+
+            {/* Modal Publikasi/Draft */}
+            <Modal
+                visible={showPublishModal}
+                transparent={true}
+                animationType="fade"
+                onRequestClose={() => !loading && setShowPublishModal(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={[styles.modalContent, { backgroundColor: isDark ? COLORS.dark : COLORS.white }]}>
+                        <Ionicons name="cloud-upload-outline" size={64} color={COLORS.primary} />
+                        <Text style={[styles.modalTitle, { color: theme.text }]}>Selesaikan Karya</Text>
+                        <Text style={[styles.modalSubtitle, { color: theme.accent }]}>
+                            {chapters.length} bab siap untuk dipublikasikan
+                        </Text>
+
+                        {/* Tombol Publikasikan */}
+                        <TouchableOpacity
+                            style={[styles.modalButton, { backgroundColor: COLORS.primary }]}
+                            onPress={handlePublish}
+                            disabled={loading}
+                        >
+                            {loading ? (
+                                <ActivityIndicator color="#FFF" />
+                            ) : (
+                                <>
+                                    <Ionicons name="cloud-upload" size={20} color="#FFF" />
+                                    <Text style={styles.modalButtonText}>Publikasikan</Text>
+                                </>
+                            )}
+                        </TouchableOpacity>
+
+                        {/* Tombol Simpan sebagai Draft */}
+                        <TouchableOpacity
+                            style={[styles.modalButtonOutline, { borderColor: COLORS.primary }]}
+                            onPress={handleSaveDraft}
+                            disabled={loading}
+                        >
+                            {loading ? (
+                                <ActivityIndicator color={COLORS.primary} />
+                            ) : (
+                                <>
+                                    <Ionicons name="save-outline" size={20} color={COLORS.primary} />
+                                    <Text style={[styles.modalButtonTextOutline, { color: COLORS.primary }]}>Simpan sebagai Draft</Text>
+                                </>
+                            )}
+                        </TouchableOpacity>
+
+                        {/* Tombol Batal */}
+                        <TouchableOpacity
+                            style={styles.modalCancelButton}
+                            onPress={() => setShowPublishModal(false)}
+                            disabled={loading}
+                        >
+                            <Text style={[styles.modalCancelText, { color: theme.accent }]}>Batal</Text>
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </Modal>
         </View>
     );
 };
@@ -190,6 +347,23 @@ const styles = StyleSheet.create({
         letterSpacing: 0.5,
     },
     saveButton: {
+        position: 'absolute',
+        top: 50,
+        right: 20,
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: '#A53860',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 10,
+        elevation: 5,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.25,
+        shadowRadius: 3.84,
+    },
+    checkmarkButton: {
         position: 'absolute',
         top: 50,
         right: 20,
@@ -311,6 +485,81 @@ const styles = StyleSheet.create({
         shadowRadius: 4.65,
         elevation: 8,
         zIndex: 10,
+    },
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 20,
+    },
+    modalContent: {
+        width: '100%',
+        maxWidth: 400,
+        borderRadius: 20,
+        padding: 30,
+        alignItems: 'center',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        elevation: 10,
+    },
+    modalTitle: {
+        fontSize: 22,
+        fontWeight: 'bold',
+        marginTop: 20,
+        marginBottom: 8,
+        textAlign: 'center',
+    },
+    modalSubtitle: {
+        fontSize: 14,
+        textAlign: 'center',
+        marginBottom: 30,
+    },
+    modalButton: {
+        width: '100%',
+        flexDirection: 'row',
+        padding: 18,
+        borderRadius: 12,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 10,
+        marginBottom: 12,
+        shadowColor: '#A53860',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.2,
+        shadowRadius: 6,
+        elevation: 4,
+    },
+    modalButtonText: {
+        color: '#FFF',
+        fontSize: 16,
+        fontWeight: 'bold',
+    },
+    modalButtonOutline: {
+        width: '100%',
+        flexDirection: 'row',
+        padding: 18,
+        borderRadius: 12,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 10,
+        borderWidth: 2,
+        backgroundColor: 'transparent',
+        marginBottom: 12,
+    },
+    modalButtonTextOutline: {
+        fontSize: 16,
+        fontWeight: 'bold',
+    },
+    modalCancelButton: {
+        marginTop: 10,
+        paddingVertical: 12,
+    },
+    modalCancelText: {
+        fontSize: 14,
+        fontWeight: '600',
     },
 });
 export default ChapterManagementScreen;

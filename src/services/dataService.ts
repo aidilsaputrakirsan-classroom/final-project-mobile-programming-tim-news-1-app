@@ -3,14 +3,15 @@ import { supabase } from './supabase';
 import { createLikeNotification } from './notificationService';
 
 // FUNGSI: Buat konten baru
-export const createContent = async (title, fill, author_id, jenis, status = 'published', cover_image = null) => {
+export const createContent = async (title, fill, author_id, jenis, status = 'published', cover_image = null, mode = 'sekali_jadi') => {
   console.log("📤 dataService.createContent called with:", { 
     title, 
     fill: fill.substring(0, 50) + "...", 
     author_id, 
       jenis, 
     status, 
-    cover_image 
+    cover_image,
+    mode
   });
 
   // Insert konten baru ke database
@@ -23,7 +24,8 @@ export const createContent = async (title, fill, author_id, jenis, status = 'pub
         id_author: author_id,  // ID penulis
           jenis,          // Jenis (Novel, Cerpen, dll)
         status,          // Status (published, draft, archived)
-        cover_image      // URL gambar cover
+        cover_image,     // URL gambar cover
+        mode             // Mode penulisan (sekali_jadi/bab)
       }
     ])
     .select();

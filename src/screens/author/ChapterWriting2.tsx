@@ -8,16 +8,17 @@ const ChapterWriting2 = ({ navigation, route }) => {
     const isDark = theme.background === COLORS.darkest;
 
     // Ambil data dari screen sebelumnya
-    const { title, jenis, selectedKategori, coverImage } = route.params;
+    const { title, jenis, selectedKategori, coverImage, mode } = route.params;
 
     // Pilih mode menulis
-    const handleSelectMode = (mode) => {
+    const handleSelectMode = (writingMode) => {
         navigation.navigate('ChapterWriting3', {
             title,
             jenis,
             selectedKategori,
             coverImage,
-            writingMode: mode
+            mode,
+            writingMode
         });
     };
 

@@ -21,13 +21,13 @@ const ChapterWriting3 = ({ navigation, route }) => {
     const richText = useRef(null);
 
     // Ambil data dari screen sebelumnya
-    const { title, jenis, selectedKategori, coverImage, writingMode } = route.params;
+    const { title, jenis, selectedKategori, coverImage, writingMode, mode, chapters: initialChapters, content: initialContent } = route.params;
 
     // State
-    const [content, setContent] = useState('');
-    const [wordCount, setWordCount] = useState(0);
+    const [content, setContent] = useState(initialContent || '');
+    const [wordCount, setWordCount] = useState(initialContent ? countWordsFromHTML(initialContent) : 0);
     const [loading, setLoading] = useState(false);
-    const [chapters, setChapters] = useState([]);
+    const [chapters, setChapters] = useState(initialChapters || []);
 
     // Upload image ke Supabase
     const uploadImage = async (imageUri) => {
@@ -77,7 +77,7 @@ const ChapterWriting3 = ({ navigation, route }) => {
                 coverImageUrl = await uploadImage(coverImage);
             }
 
-            await createContent(title, content, author_id, jenis, 'published', coverImageUrl); 
+            await createContent(title, content, author_id, jenis, 'published', coverImageUrl, mode); 
             await addPointsForPublish(author_id);
 
             Alert.alert("Berhasil", "Karya berhasil dipublikasikan!", [
@@ -112,7 +112,7 @@ const ChapterWriting3 = ({ navigation, route }) => {
                 coverImageUrl = await uploadImage(coverImage);
             }
 
-            await createContent(title, content, author_id, jenis, 'draft', coverImageUrl); 
+            await createContent(title, content, author_id, jenis, 'draft', coverImageUrl, mode); 
             await addPointsForDraft(author_id);
 
             Alert.alert("Berhasil", "Draft berhasil disimpan!", [
@@ -154,12 +154,10 @@ const ChapterWriting3 = ({ navigation, route }) => {
                             <View style={[styles.progressDot, styles.progressDotActive]} />
                             <View style={[styles.progressLine, styles.progressLineActive]} />
                             <View style={[styles.progressDot, styles.progressDotActive]} />
-                            <View style={[styles.progressLine, styles.progressLineActive]} />
-                            <View style={[styles.progressDot, styles.progressDotActive]} />
                         </View>
                     </View>
                     <Text style={[styles.progressText, { color: theme.accent }]}>
-                        Langkah 3 dari 3 - {writingMode === 'single' ? 'Menulis karya' : 'Manajemen bab'}
+                        {writingMode === 'single' ? 'Menulis karya' : 'Manajemen bab'}
                     </Text>
 
                     {writingMode === 'single' ? (

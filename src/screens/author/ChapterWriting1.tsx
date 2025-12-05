@@ -24,6 +24,9 @@ const ChapterWriting1 = ({ navigation, route }) => {
     const { theme, COLORS } = useTheme();
     const isDark = theme.background === COLORS.darkest;
 
+    // Get mode from route params
+    const writingMode = route.params?.mode || 'sekali_jadi';
+
     // State
     const [title, setTitle] = useState('');
     const [jenis, setJenis] = useState(JENIS_LIST[0]); 
@@ -78,13 +81,44 @@ const ChapterWriting1 = ({ navigation, route }) => {
             return;
         }
 
-        // Pass data ke screen berikutnya
-        navigation.navigate('ChapterWriting2', {
-            title: title.trim(),
-            jenis,
-            selectedKategori,
-            coverImage
-        });
+        // Routing berdasarkan mode yang dipilih di pop-up CreativeScreen
+        if (writingMode === 'sekali_jadi') {
+            // Mode Sekali Jadi: langsung ke editor
+            navigation.navigate('ChapterWriting3', {
+                title: title.trim(),
+                jenis,
+                selectedKategori,
+                coverImage,
+                writingMode: 'single',
+                mode: writingMode
+            });
+        } else {
+            // Mode Per Bab: ke manajemen bab dulu
+            navigation.navigate('ChapterManagementScreen', {
+                title: title.trim(),
+                jenis,
+                selectedKategori,
+                coverImage,
+                mode: writingMode,
+                initialChapters: [],
+                onSaveChapters: (savedChapters) => {
+                    const combinedContent = savedChapters.map((ch, idx) => 
+                        `<h2>Bab ${idx + 1}: ${ch.title}</h2>${ch.content}`
+                    ).join('<br/>');
+                    
+                    navigation.navigate('ChapterWriting3', {
+                        title: title.trim(),
+                        jenis,
+                        selectedKategori,
+                        coverImage,
+                        writingMode: 'chapters',
+                        mode: writingMode,
+                        chapters: savedChapters,
+                        content: combinedContent
+                    });
+                }
+            });
+        }
     };
 
     return (
@@ -115,12 +149,10 @@ const ChapterWriting1 = ({ navigation, route }) => {
                             <View style={[styles.progressDot, styles.progressDotActive]} />
                             <View style={styles.progressLine} />
                             <View style={styles.progressDot} />
-                            <View style={styles.progressLine} />
-                            <View style={styles.progressDot} />
                         </View>
                     </View>
                     <Text style={[styles.progressText, { color: theme.accent }]}>
-                        Langkah 1 dari 3 - Informasi Dasar
+                        Informasi karya
                     </Text>
 
                     {/* Input Judul */}

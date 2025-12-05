@@ -18,6 +18,18 @@ const JENIS_LIST = [
     { name: 'Umum', color: '#71C9CE' },
 ];
 
+// Daftar kategori dengan warna
+const KATEGORI_LIST = [
+    { name: 'Horor', color: '#fb2727ff' },
+    { name: 'Romansa', color: '#ff1db4ff' },
+    { name: 'Fiksi', color: '#36fa33ff' },
+    { name: 'Fiksi Ilmiah', color: '#1f66ffff' },
+    { name: 'Misteri', color: '#7719f1ff' },
+    { name: 'Aksi Petualangan', color: '#fb7814ff' },
+    { name: 'Komedi', color: '#fffb13ef' },
+    { name: 'Biografi', color: '#32f1f7ff' },
+];
+
 
 const ContentDetailScreen = ({ route, navigation }) => {
     const { content } = route.params;  // Data konten dari screen sebelumnya
@@ -159,6 +171,9 @@ const ContentDetailScreen = ({ route, navigation }) => {
                 <Ionicons name="arrow-back" size={24} color="#FFF" />
             </TouchableOpacity>
 
+            {/* Scripto Text */}
+            <Text style={styles.scriptoText}>Scripto</Text>
+
             {/* Share Button - Floating */}
             <TouchableOpacity 
                 style={styles.shareButton}
@@ -208,6 +223,24 @@ const ContentDetailScreen = ({ route, navigation }) => {
                     <View style={[styles.jenisBadge, { backgroundColor: getJenisColor(content.jenis) }]}>
                         <Text style={[styles.jenisBadgeText, { color: '#fff', fontWeight: 'bold' }]}>{content.jenis}</Text>
                     </View>
+
+                    {/* Kategori Pills */}
+                    {content.genre && content.genre.length > 0 && (
+                        <View style={styles.kategoriContainer}>
+                            {content.genre.map((kategori, index) => {
+                                const kategoriData = KATEGORI_LIST.find(k => k.name === kategori);
+                                const kategoriColor = kategoriData ? kategoriData.color : '#A53860';
+                                return (
+                                    <View 
+                                        key={index}
+                                        style={[styles.kategoriPill, { backgroundColor: kategoriColor }]}
+                                    >
+                                        <Text style={styles.kategoriText}>{kategori}</Text>
+                                    </View>
+                                );
+                            })}
+                        </View>
+                    )}
                 </View>
 
                 {/* Statistik Likes & Saves */}
@@ -401,6 +434,31 @@ const styles = StyleSheet.create({
     jenisBadgeText: {
         fontSize: 13,
         fontWeight: '600',
+    },
+    kategoriContainer: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 8,
+        marginTop: 12,
+    },
+    kategoriPill: {
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 12,
+    },
+    kategoriText: {
+        fontSize: 11,
+        fontWeight: '600',
+        color: '#FFF',
+    },
+    scriptoText: {
+        position: 'absolute',
+        top: 55,
+        right: 20,
+        fontSize: 28,
+        fontWeight: 'bold',
+        color: '#A53860',
+        zIndex: 5,
     },
     header: {
         flexDirection: 'row',

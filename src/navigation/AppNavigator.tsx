@@ -12,10 +12,10 @@ import EditProfileScreen from '../screens/author/EditProfileScreen';
 import CreatePromotionScreen from '../screens/author/CreatePromotionScreen';
 import ChapterManagementScreen from '../screens/author/ChapterManagementScreen';
 import ChapterWriting1 from '../screens/author/ChapterWriting1';
-import ChapterWriting2 from '../screens/author/ChapterWriting2';
 import ChapterWriting3 from '../screens/author/ChapterWriting3';
 import ChapterEditor from '../screens/author/ChapterEditor';
-import ContentDetailScreen from '../screens/author/ContentDetailScreen';
+import ContentDetailAuthor1Screen from '../screens/author/ContentDetailAuthor1Screen';
+import ContentDetailAuthor2Screen from '../screens/author/ContentDetailAuthor2Screen';
 import SuperAdminAllWorksScreen from '../screens/super_admin/SuperAdminAllWorksScreen';
 import SuperAdminAllPromotionsScreen from '../screens/super_admin/SuperAdminAllPromotionsScreen';
 import SuperAdminAllAuthorsScreen from '../screens/super_admin/SuperAdminAllAuthorsScreen';
@@ -49,12 +49,6 @@ export type RootStackParamList = {
   PublicProfile: { userId: string };
 
   ChapterWriting1: undefined;
-  ChapterWriting2: { 
-    title: string;
-    jenis: string;
-    selectedKategori: string[];
-    coverImage: string | null;
-  };
   ChapterWriting3: {
     title: string;
     jenis: string;
@@ -84,8 +78,13 @@ export type RootStackParamList = {
     onSave: (data: any) => void;
   };
 
-  ContentDetailScreen: {
-    content: any;
+  ContentDetailAuthor1: {
+    contentId: string;
+  };
+
+  ContentDetailAuthor2: {
+    contentId: string;
+    mode: string;
   };
 
   PromotionWriting1: undefined;
@@ -120,7 +119,6 @@ const AppNavigator: React.FC = () => (
       <Stack.Screen name="AuthorStack" component={AuthorTabNavigator} options={{ headerShown: false }} />
       <Stack.Screen name="SuperAdminScreen" component={SuperAdminTabNavigator} options={{ headerShown: false }} />
       <Stack.Screen name="ChapterWriting1" component={ChapterWriting1} options={{ headerShown: false }} />
-      <Stack.Screen name="ChapterWriting2" component={ChapterWriting2} options={{ headerShown: false }} />
       <Stack.Screen name="ChapterWriting3" component={ChapterWriting3} options={{ headerShown: false }} />
       <Stack.Screen name="ArchiveScreen" component={ArchiveScreen} options={{ headerShown: false }} />
       <Stack.Screen name="EditScreen" component={EditScreen} options={{ headerShown: false }} />
@@ -128,7 +126,8 @@ const AppNavigator: React.FC = () => (
       <Stack.Screen name="CreatePromotionScreen" component={CreatePromotionScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ChapterManagementScreen" component={ChapterManagementScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ChapterEditor" component={ChapterEditor} options={{ headerShown: false }} />
-      <Stack.Screen name="ContentDetailScreen" component={ContentDetailScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="ContentDetailAuthor1" component={ContentDetailAuthor1Screen} options={{ headerShown: false }} />
+      <Stack.Screen name="ContentDetailAuthor2" component={ContentDetailAuthor2Screen} options={{ headerShown: false }} />
       <Stack.Screen name="SuperAdminAllWorksScreen" component={SuperAdminAllWorksScreen} options={{ headerTitle: '' }} />
       <Stack.Screen name="SuperAdminAllPromotionsScreen" component={SuperAdminAllPromotionsScreen} options={{ headerTitle: '' }} />
       <Stack.Screen name="SuperAdminAllAuthorsScreen" component={SuperAdminAllAuthorsScreen} options={{ headerTitle: '' }} />

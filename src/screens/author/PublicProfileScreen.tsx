@@ -81,6 +81,36 @@ const PublicProfileScreen = ({ route, navigation }) => {
     }, [userId]);
 
     const handleFollowToggle = async () => {
+        // Check if user is reader role
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+            const { data: userData } = await supabase
+                .from('users')
+                .select('role')
+                .eq('user_id', user.id)
+                .single();
+            
+            if (userData?.role === 'reader') {
+                Alert.alert(
+                    'Login Required',
+                    'Fitur ini hanya tersedia untuk pengguna yang sudah login sebagai Author.',
+                    [
+                        { text: 'OK', style: 'cancel' }
+                    ]
+                );
+                return;
+            }
+        } else {
+            Alert.alert(
+                'Login Required',
+                'Anda harus login terlebih dahulu.',
+                [
+                    { text: 'OK', style: 'cancel' }
+                ]
+            );
+            return;
+        }
+
         setFollowLoading(true);
         try {
             if (isFollowingUser) {
@@ -124,14 +154,16 @@ const PublicProfileScreen = ({ route, navigation }) => {
 
     return (
         <View style={[styles.container, { backgroundColor: theme.background }]}>
-            {/* Header */}
-            <View style={[styles.header, { backgroundColor: isDark ? COLORS.dark : '#FFF', borderBottomColor: isDark ? COLORS.accent : '#E0E0E0' }]}>
-                <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                    <Ionicons name="arrow-back" size={24} color={theme.text} />
-                </TouchableOpacity>
-                <Text style={[styles.headerTitle, { color: theme.text }]}>Profil</Text>
-                <View style={{ width: 24 }} />
-            </View>
+            {/* Floating Back Button */}
+            <TouchableOpacity 
+                style={styles.backButton}
+                onPress={() => navigation.goBack()}
+            >
+                <Ionicons name="arrow-back" size={24} color="#FFF" />
+            </TouchableOpacity>
+
+            {/* Scripto Text */}
+            <Text style={styles.scriptoText}>Scripto</Text>
 
             <ScrollView style={styles.scrollContent}>
                 {/* Header Background dengan Profile Picture */}
@@ -212,8 +244,31 @@ const PublicProfileScreen = ({ route, navigation }) => {
 
                     <TouchableOpacity
                         style={[styles.actionButton, { backgroundColor: '#A53860' }]}
-                        onPress={() => {
-                            // Navigate to chat with this user
+                        onPress={async () => {
+                            const { data: { user } } = await supabase.auth.getUser();
+                            if (user) {
+                                const { data: userData } = await supabase
+                                    .from('users')
+                                    .select('role')
+                                    .eq('user_id', user.id)
+                                    .single();
+                                
+                                if (userData?.role === 'reader') {
+                                    Alert.alert(
+                                        'Login Required',
+                                        'Fitur ini hanya tersedia untuk pengguna yang sudah login sebagai Author.',
+                                        [{ text: 'OK', style: 'cancel' }]
+                                    );
+                                    return;
+                                }
+                            } else {
+                                Alert.alert(
+                                    'Login Required',
+                                    'Anda harus login terlebih dahulu.',
+                                    [{ text: 'OK', style: 'cancel' }]
+                                );
+                                return;
+                            }
                             Alert.alert('Fitur Chat', 'Fitur chat akan segera tersedia');
                         }}
                     >
@@ -245,24 +300,34 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
     },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 15,
-        paddingTop: 50,
-        paddingBottom: 15,
-        borderBottomWidth: 1,
-    },
     backButton: {
-        padding: 5,
+        position: 'absolute',
+        top: 50,
+        left: 20,
+        zIndex: 10,
+        backgroundColor: '#A53860',
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        alignItems: 'center',
+        justifyContent: 'center',
+        shadowColor: '#000',
+        shadowOpacity: 0.2,
+        shadowRadius: 4,
+        elevation: 5,
     },
-    headerTitle: {
-        fontSize: 18,
-        fontWeight: '700',
+    scriptoText: {
+        position: 'absolute',
+        top: 55,
+        right: 20,
+        fontSize: 28,
+        fontWeight: 'bold',
+        color: '#A53860',
+        zIndex: 5,
     },
     scrollContent: {
         flex: 1,
+        marginTop: 100,
     },
     headerBg: {
         paddingTop: 30,

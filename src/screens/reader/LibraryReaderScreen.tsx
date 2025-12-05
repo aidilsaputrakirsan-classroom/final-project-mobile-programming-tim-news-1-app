@@ -64,6 +64,10 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
   const [expandedJenis, setExpandedJenis] = useState<string | null>(null);
   const [bookmarkCounts, setBookmarkCounts] = useState<{ [key: string]: number }>({});
   const [likeCounts, setLikeCounts] = useState<{ [key: string]: number }>({});
+  const [userLikedCount, setUserLikedCount] = useState<number>(0);
+  const [userSavedCount, setUserSavedCount] = useState<number>(0);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
 
   useEffect(() => {
     fetchAllContent();
@@ -87,6 +91,33 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
       // Get current user
       const { data: { user } } = await supabase.auth.getUser();
       
+      // Fetch user's liked and saved counts + role
+      if (user) {
+        setUserId(user.id);
+        
+        // Get user role
+        const { data: userData } = await supabase
+          .from('users')
+          .select('role')
+          .eq('user_id', user.id)
+          .single();
+        
+        setUserRole(userData?.role || null);
+        
+        const { count: likedCount } = await supabase
+          .from('content_likes')
+          .select('*', { count: 'exact', head: true })
+          .eq('id_user', user.id);
+        
+        const { count: savedCount } = await supabase
+          .from('content_saves')
+          .select('*', { count: 'exact', head: true })
+          .eq('id_user', user.id);
+        
+        setUserLikedCount(likedCount || 0);
+        setUserSavedCount(savedCount || 0);
+      }
+      
       // Fetch all published content with complete fields
       const { data: allData, error: allError } = await supabase
         .from('content')
@@ -97,7 +128,8 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
           kategori,
           cover_image,
           created_at,
-          id_author:users (user_id, username, pen_name, profile_image)
+          id_author,
+          author_data:users!content_id_author_fkey (user_id, username, pen_name, profile_image)
         `)
         .eq('status', 'published')
         .order('created_at', { ascending: false });
@@ -199,6 +231,17 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
     }
     
     setFilteredContent(filtered);
+  };
+
+  // Smart navigation based on user role (not ownership)
+  const handleContentPress = (contentId: string, authorId: string) => {
+    // If user is author (regardless of whose content it is)
+    if (userRole === 'author') {
+      navigation.navigate('ContentDetailAuthor1', { contentId });
+    } else {
+      // Reader viewing any content
+      navigation.navigate('ContentDetailReader', { contentId });
+    }
   };
 
   const handleSearch = async () => {
@@ -392,12 +435,22 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
             onPress={() => navigation.navigate('LibraryLiked')}
           >
             <Ionicons name="heart" size={24} color="#A53860" />
+            {userLikedCount > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{userLikedCount > 99 ? '99+' : userLikedCount}</Text>
+              </View>
+            )}
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.headerIconButton}
             onPress={() => navigation.navigate('LibrarySaved')}
           >
             <Ionicons name="bookmark" size={24} color="#A53860" />
+            {userSavedCount > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{userSavedCount > 99 ? '99+' : userSavedCount}</Text>
+              </View>
+            )}
           </TouchableOpacity>
         </View>
       </View>
@@ -435,7 +488,7 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
                   <TouchableOpacity
                     key={item.id_content}
                     style={styles.bookCardGrid}
-                    onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                    onPress={() => handleContentPress(item.id_content, item.id_author)}
                   >
                     {item.cover_image ? (
                       <Image source={{ uri: item.cover_image }} style={styles.bookCoverGrid} />
@@ -478,7 +531,7 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
                   <TouchableOpacity
                     key={item.id_content}
                     style={styles.bookCardGrid}
-                    onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                    onPress={() => handleContentPress(item.id_content, item.id_author)}
                   >
                     {item.cover_image ? (
                       <Image source={{ uri: item.cover_image }} style={styles.bookCoverGrid} />
@@ -519,7 +572,7 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
                     <TouchableOpacity
                       key={item.id_content}
                       style={styles.bookCardGrid}
-                      onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                      onPress={() => handleContentPress(item.id_content, item.id_author)}
                     >
                       {item.cover_image ? (
                         <Image source={{ uri: item.cover_image }} style={styles.bookCoverGrid} />
@@ -542,7 +595,7 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
                     <TouchableOpacity
                       key={item.id_content}
                       style={styles.bookCard}
-                      onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                      onPress={() => handleContentPress(item.id_content, item.id_author)}
                     >
                       {item.cover_image ? (
                         <Image source={{ uri: item.cover_image }} style={styles.bookCover} />
@@ -577,7 +630,7 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
                     <TouchableOpacity
                       key={item.id_content}
                       style={styles.bookCardGrid}
-                      onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                      onPress={() => handleContentPress(item.id_content, item.id_author)}
                     >
                       {item.cover_image ? (
                         <Image source={{ uri: item.cover_image }} style={styles.bookCoverGrid} />
@@ -600,7 +653,7 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
                     <TouchableOpacity
                       key={item.id_content}
                       style={styles.bookCard}
-                      onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                      onPress={() => handleContentPress(item.id_content, item.id_author)}
                     >
                       {item.cover_image ? (
                         <Image source={{ uri: item.cover_image }} style={styles.bookCover} />
@@ -652,7 +705,7 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
                         <TouchableOpacity
                           key={item.id_content}
                           style={styles.bookCardGrid}
-                          onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                          onPress={() => handleContentPress(item.id_content, item.id_author)}
                         >
                           {item.cover_image ? (
                             <Image source={{ uri: item.cover_image }} style={styles.bookCoverGrid} />
@@ -691,7 +744,7 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
                       <TouchableOpacity
                         key={item.id_content}
                         style={styles.bookCard}
-                        onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                        onPress={() => handleContentPress(item.id_content, item.id_author)}
                       >
                         {item.cover_image ? (
                           <Image source={{ uri: item.cover_image }} style={styles.bookCover} />
@@ -724,7 +777,7 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
                   <TouchableOpacity
                     key={item.id_content}
                     style={styles.bookCardGrid}
-                    onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                    onPress={() => handleContentPress(item.id_content, item.id_author)}
                   >
                     {item.cover_image ? (
                       <Image source={{ uri: item.cover_image }} style={styles.bookCoverGrid} />
@@ -1074,6 +1127,23 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 4,
   },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    backgroundColor: '#FF3B30',
+    borderRadius: 10,
+    minWidth: 20,
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 6,
+  },
+  badgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: 'bold',
+  },
   applyFilterText: {
     fontSize: 16,
     fontWeight: 'bold',
@@ -1100,3 +1170,4 @@ const styles = StyleSheet.create({
   },
 });
 export default LibraryReaderScreen;
+

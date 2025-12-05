@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Image, Alert, FlatList } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Image, Alert, FlatList, Modal } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
@@ -38,6 +38,7 @@ const CreativeScreen = ({ navigation }) => {
     const [searchQueryPublished, setSearchQueryPublished] = useState(''); 
     const [searchQueryDraft, setSearchQueryDraft] = useState(''); 
     const [loading, setLoading] = useState(true);
+    const [showModeModal, setShowModeModal] = useState(false);
 
     // Ambil data karya dari database saat pertama kali dibuka
     useEffect(() => {
@@ -159,7 +160,7 @@ const CreativeScreen = ({ navigation }) => {
 
     // Fungsi untuk lihat detail karya
     const handleView = (item) => {
-        navigation.navigate('ContentDetailScreen', { content: item });
+        navigation.navigate('ContentDetailAuthor1', { contentId: item.id_content });
     };
 
     // Tampilan kartu untuk karya yang sudah rilis
@@ -519,10 +520,75 @@ const CreativeScreen = ({ navigation }) => {
             {/* Tombol floating untuk tulis karya baru */}
             <TouchableOpacity 
                 style={styles.fab} 
-                onPress={() => navigation.navigate('ChapterWriting1')}
+                onPress={() => setShowModeModal(true)}
             >
                 <Ionicons name="add" size={30} color={COLORS.white} />
             </TouchableOpacity>
+
+            {/* Modal Pilih Mode Penulisan */}
+            <Modal
+                visible={showModeModal}
+                transparent={true}
+                animationType="fade"
+                onRequestClose={() => setShowModeModal(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={[styles.modalContent, { backgroundColor: isDark ? COLORS.dark : COLORS.white }]}>
+                        <Text style={[styles.modalTitle, { color: theme.text }]}>Pilih Mode Penulisan</Text>
+                        <Text style={[styles.modalSubtitle, { color: theme.accent }]}>
+                            Bagaimana Anda ingin menulis karya ini?
+                        </Text>
+
+                        {/* Opsi Sekali Jadi */}
+                        <TouchableOpacity
+                            style={[styles.modeOption, { borderColor: COLORS.primary }]}
+                            onPress={() => {
+                                setShowModeModal(false);
+                                navigation.navigate('ChapterWriting1', { mode: 'sekali_jadi' });
+                            }}
+                        >
+                            <View style={[styles.modeIconContainer, { backgroundColor: COLORS.primary + '20' }]}>
+                                <Ionicons name="document-text" size={32} color={COLORS.primary} />
+                            </View>
+                            <View style={styles.modeTextContainer}>
+                                <Text style={[styles.modeTitle, { color: theme.text }]}>Sekali Jadi</Text>
+                                <Text style={[styles.modeDescription, { color: theme.accent }]}>
+                                    Tulis karya dalam satu halaman tanpa pembagian bab
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={24} color={theme.accent} />
+                        </TouchableOpacity>
+
+                        {/* Opsi Bab */}
+                        <TouchableOpacity
+                            style={[styles.modeOption, { borderColor: COLORS.primary }]}
+                            onPress={() => {
+                                setShowModeModal(false);
+                                navigation.navigate('ChapterWriting1', { mode: 'bab' });
+                            }}
+                        >
+                            <View style={[styles.modeIconContainer, { backgroundColor: COLORS.primary + '20' }]}>
+                                <Ionicons name="book" size={32} color={COLORS.primary} />
+                            </View>
+                            <View style={styles.modeTextContainer}>
+                                <Text style={[styles.modeTitle, { color: theme.text }]}>Per Bab</Text>
+                                <Text style={[styles.modeDescription, { color: theme.accent }]}>
+                                    Buat karya dengan pembagian bab untuk cerita panjang
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={24} color={theme.accent} />
+                        </TouchableOpacity>
+
+                        {/* Tombol Batal */}
+                        <TouchableOpacity
+                            style={[styles.modalCancelButton, { borderColor: theme.accent }]}
+                            onPress={() => setShowModeModal(false)}
+                        >
+                            <Text style={[styles.modalCancelText, { color: theme.accent }]}>Batal</Text>
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </Modal>
         </View>
     );
 };
@@ -819,6 +885,73 @@ const styles = StyleSheet.create({
     },
     statText: {
         fontSize: 12,
+        fontWeight: '600',
+    },
+    // Modal Styles
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    modalContent: {
+        width: '85%',
+        borderRadius: 20,
+        padding: 24,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.25,
+        shadowRadius: 4,
+        elevation: 5,
+    },
+    modalTitle: {
+        fontSize: 22,
+        fontWeight: 'bold',
+        textAlign: 'center',
+        marginBottom: 8,
+    },
+    modalSubtitle: {
+        fontSize: 14,
+        textAlign: 'center',
+        marginBottom: 24,
+    },
+    modeOption: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        padding: 16,
+        borderRadius: 12,
+        borderWidth: 2,
+        marginBottom: 12,
+    },
+    modeIconContainer: {
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginRight: 12,
+    },
+    modeTextContainer: {
+        flex: 1,
+    },
+    modeTitle: {
+        fontSize: 16,
+        fontWeight: 'bold',
+        marginBottom: 4,
+    },
+    modeDescription: {
+        fontSize: 12,
+        lineHeight: 18,
+    },
+    modalCancelButton: {
+        marginTop: 12,
+        padding: 14,
+        borderRadius: 12,
+        borderWidth: 1.5,
+        alignItems: 'center',
+    },
+    modalCancelText: {
+        fontSize: 16,
         fontWeight: '600',
     },
     publishedActions: {

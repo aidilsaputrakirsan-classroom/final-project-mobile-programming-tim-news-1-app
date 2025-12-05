@@ -1282,3 +1282,30 @@ COMMENT ON TABLE public.follows IS 'Stores follower/following relationships betw
 COMMENT ON COLUMN public.follows.follower_id IS 'User who is following (references users.user_id)';
 COMMENT ON COLUMN public.follows.following_id IS 'User being followed (references users.user_id)';
 ```
+
+<!-- Kolom Mode -->
+```
+ALTER TABLE content
+ADD COLUMN IF NOT EXISTS mode VARCHAR(20) NOT NULL DEFAULT 'sekali_jadi';
+
+-- Add check constraint to ensure only valid modes
+ALTER TABLE content
+ADD CONSTRAINT check_content_mode 
+CHECK (mode IN ('sekali_jadi', 'bab'));
+
+-- Create index for better query performance
+CREATE INDEX IF NOT EXISTS idx_content_mode ON content(mode);
+
+-- Update existing records based on fill column structure
+-- If fill is a JSON array with multiple items, set mode to 'bab'
+-- Otherwise, set to 'sekali_jadi'
+UPDATE content
+SET mode = CASE
+    WHEN fill::text LIKE '[%' AND fill::text LIKE '%]%' THEN 'bab'
+    ELSE 'sekali_jadi'
+END
+WHERE mode = 'sekali_jadi'; -- Only update default values
+
+-- Comment
+COMMENT ON COLUMN content.mode IS 'Writing mode: sekali_jadi (single content) or bab (chapter-based)';
+```
