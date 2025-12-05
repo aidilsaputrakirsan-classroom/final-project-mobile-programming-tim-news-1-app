@@ -5,17 +5,17 @@ import { useTheme } from '../../context/ThemeContext';
 import { WebView } from 'react-native-webview';
 import { supabase } from '../../services/supabase';
 import { checkUserLikedContent, likeContent, unlikeContent, checkUserSavedContent, saveContent, unsaveContent} from '../../services/dataService';
+import { LinearGradient } from 'expo-linear-gradient';
 
-
-// Daftar kategori dengan warna masing-masing
-const CATEGORIES = [
-    { name: 'Novel', color: '#FFE4E1' }, 
-    { name: 'Cerpen', color: '#E6F3FF' }, 
-    { name: 'Prosa', color: '#F0E6FF' }, 
-    { name: 'Puisi', color: '#FFE6F0' }, 
-    { name: 'Pantun', color: '#E6FFF5' }, 
-    { name: 'Syair', color: '#FFF9E6' }, 
-    { name: 'Umum', color: '#F5F0FF' }, 
+// Daftar jenis dengan warna masing-masing
+const JENIS_LIST = [
+    { name: 'Novel', color: '#A53860' },
+    { name: 'Cerpen', color: '#FF6B35' },
+    { name: 'Prosa', color: '#F7931E' },
+    { name: 'Puisi', color: '#FDC830' },
+    { name: 'Pantun', color: '#37B7C3' },
+    { name: 'Syair', color: '#088395' },
+    { name: 'Umum', color: '#71C9CE' },
 ];
 
 
@@ -57,10 +57,10 @@ const ContentDetailScreen = ({ route, navigation }) => {
         loadLikeSaveStatus();
     }, [content.id_content]);
 
-    // FUNGSI: Ambil warna kategori
-    const getCategoryColor = (category) => {
-        const cat = CATEGORIES.find(c => c.name === category);
-        return cat ? cat.color : '#FFB6C1';
+    // FUNGSI: Ambil warna jenis
+    const getJenisColor = (jenis) => {
+        const item = JENIS_LIST.find(c => c.name === jenis);
+        return item ? item.color : '#A53860';
     };
 
     // FUNGSI: Format tanggal jadi format Indonesia
@@ -151,16 +151,21 @@ const ContentDetailScreen = ({ route, navigation }) => {
     // RENDER: Main UI
     return (
         <View style={[styles.container, { backgroundColor: theme.background }]}>
-            {/* Header */}
-            <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-                <TouchableOpacity onPress={() => navigation.goBack()}>
-                    <Ionicons name="arrow-back" size={24} color="#FFF" />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle} numberOfLines={1}>Detail Karya</Text>
-                <TouchableOpacity onPress={handleShare}>
-                    <Ionicons name="share-outline" size={24} color="#FFF" />
-                </TouchableOpacity>
-            </View>
+            {/* Back Button - Floating */}
+            <TouchableOpacity 
+                style={styles.backButton}
+                onPress={() => navigation.goBack()}
+            >
+                <Ionicons name="arrow-back" size={24} color="#FFF" />
+            </TouchableOpacity>
+
+            {/* Share Button - Floating */}
+            <TouchableOpacity 
+                style={styles.shareButton}
+                onPress={handleShare}
+            >
+                <Ionicons name="share-outline" size={24} color="#FFF" />
+            </TouchableOpacity>
 
             <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
                 {/* Cover Image */}
@@ -199,9 +204,9 @@ const ContentDetailScreen = ({ route, navigation }) => {
                         </View>
                     )}
 
-                    {/* Badge Kategori */}
-                    <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(content.category) }]}>
-                        <Text style={[styles.categoryBadgeText, { color: '#333' }]}>{content.category}</Text>
+                    {/* Badge Jenis */}
+                    <View style={[styles.jenisBadge, { backgroundColor: getJenisColor(content.jenis) }]}>
+                        <Text style={[styles.jenisBadgeText, { color: '#fff', fontWeight: 'bold' }]}>{content.jenis}</Text>
                     </View>
                 </View>
 
@@ -360,6 +365,43 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
     },
+    backButton: {
+        position: 'absolute',
+        top: 50,
+        left: 20,
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: '#A53860',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 10,
+        elevation: 5,
+    },
+    shareButton: {
+        position: 'absolute',
+        top: 50,
+        right: 20,
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: '#A53860',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 10,
+        elevation: 5,
+    },
+    jenisBadge: {
+        alignSelf: 'flex-start',
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 16,
+        marginTop: 8,
+    },
+    jenisBadgeText: {
+        fontSize: 13,
+        fontWeight: '600',
+    },
     header: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -421,18 +463,6 @@ const styles = StyleSheet.create({
         backgroundColor: '#e0e0e0',
         justifyContent: 'center',
         alignItems: 'center',
-    },
-    categoryBadge: {
-        alignSelf: 'flex-start',
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 16,
-        marginTop: 8,
-    },
-    categoryBadgeText: {
-        color: '#FFF',
-        fontSize: 13,
-        fontWeight: '600',
     },
     statsRow: {
         flexDirection: 'row',

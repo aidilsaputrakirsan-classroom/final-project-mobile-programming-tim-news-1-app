@@ -107,21 +107,16 @@ const CreatePromotionScreen = ({ navigation }) => {
       style={[styles.container, { backgroundColor: theme.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      {}
-      <LinearGradient
-        colors={[COLORS.dark, COLORS.darkest]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={styles.gradientHeader}
-      >
+      {/* Simple Header */}
+      <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color="#FFF" />
+          <Ionicons name="arrow-back" size={28} color="#A53860" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Buat Promosi Baru</Text>
         <View style={styles.profileIconContainer}>
-          <Ionicons name="person-circle" size={32} color="#FFF" />
+          <Ionicons name="person-circle" size={28} color="#A53860" />
         </View>
-      </LinearGradient>
+      </View>
       <ScrollView style={styles.content} showsVerticalScrollIndicator={true}>
         <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>Gambar Cover</Text>
         {coverImage ? (
@@ -253,7 +248,6 @@ const CreatePromotionScreen = ({ navigation }) => {
         <Text style={[styles.wordCounter, { color: wordCount > 5000 ? 'red' : theme.text }]}>
           {wordCount}/5000 kata
         </Text>
-        {}
         <TouchableOpacity
           style={[styles.publishButton, { backgroundColor: COLORS.primary }]}
           onPress={handlePublish}
@@ -277,37 +271,28 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  gradientHeader: {
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingTop: 50,
-    paddingBottom: 18,
-    borderBottomLeftRadius: 18,
-    borderBottomRightRadius: 18,
-    marginBottom: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    elevation: 4,
+    paddingBottom: 15,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(165, 56, 96, 0.1)',
   },
   backButton: {
-    padding: 4,
-    borderRadius: 20,
-    backgroundColor: 'rgba(0,0,0,0.12)',
-    marginRight: 8,
+    padding: 5,
   },
   profileIconContainer: {
-    marginLeft: 8,
-    borderRadius: 20,
-    backgroundColor: 'rgba(0,0,0,0.12)',
     padding: 2,
   },
   headerTitle: {
-    fontSize: 18,
+    fontSize: 24,
     fontWeight: 'bold',
-    color: '#FFF',
+    color: '#A53860',
+    letterSpacing: 0.5,
   },
   content: {
     flex: 1,

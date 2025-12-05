@@ -1,5 +1,6 @@
 // FUNGSI: Mengatur semua operasi data promosi
 import { supabase } from './supabase';
+import { createLikeNotification } from './notificationService';
 
 // FUNGSI: Buat promosi baru
 export const createPromotion = async (title, jenis, description, author_id, cover_image = null) => {
@@ -224,6 +225,25 @@ export const toggleLikePromotion = async (promotion_id, user_id) => {
         .insert({ id_promotion: promotion_id, id_user: user_id });
 
       if (error) throw error;
+
+      // Get promotion details to create notification
+      const { data: promotion } = await supabase
+        .from('promotion')
+        .select('id_author, title')
+        .eq('id_promotion', promotion_id)
+        .single();
+
+      if (promotion) {
+        // Create notification for promotion owner
+        await createLikeNotification(
+          promotion.id_author,
+          user_id,
+          'promotion',
+          promotion_id,
+          promotion.title
+        );
+      }
+
       return { isLiked: true };
     }
   } catch (error) {

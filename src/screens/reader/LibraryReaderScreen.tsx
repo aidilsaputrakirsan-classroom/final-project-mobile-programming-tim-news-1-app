@@ -13,16 +13,18 @@ const JENIS_CARD_WIDTH = (width - 48) / 2;
 const KATEGORI_CARD_WIDTH = (width - 60) / 3;
 
 const JENIS_LIST = [
-  { name: 'Novel', color: '#9E335E' },
-  { name: 'Cerpen', color: '#6A5ACD' },
-  { name: 'Prosa', color: '#FFB5A7' },
-  { name: 'Puisi', color: '#81C784' },
-  { name: 'Pantun', color: '#FFD700' },
-  { name: 'Syair', color: '#008080' },
-  { name: 'Umum', color: '#C39BD3' },
+  { name: 'Semua', color: '#A53860' },
+  { name: 'Novel', color: '#A53860' },
+  { name: 'Cerpen', color: '#FF6B35' },
+  { name: 'Prosa', color: '#F7931E' },
+  { name: 'Puisi', color: '#FDC830' },
+  { name: 'Pantun', color: '#37B7C3' },
+  { name: 'Syair', color: '#088395' },
+  { name: 'Umum', color: '#71C9CE' },
 ];
 
 const KATEGORI_LIST = [
+  { id: 'Semua', name: 'Semua', color: '#A53860', icon: 'apps' },
   { id: 'Horor', name: 'Horor', color: '#fb2727ff', icon: 'skull' },
   { id: 'Romansa', name: 'Romansa', color: '#ff1db4ff', icon: 'heart' },
   { id: 'Fiksi', name: 'Fiksi', color: '#36fa33ff', icon: 'planet' },
@@ -40,56 +42,136 @@ interface LibraryReaderScreenProps {
 
 const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation }) => {
   const { theme, COLORS } = useContext(ThemeContext) || {};
-  const [selectedJenis, setSelectedJenis] = useState<string>('');
-  const [selectedKategori, setSelectedKategori] = useState<string[]>([]);
+  const [selectedJenis, setSelectedJenis] = useState<string>('Semua');
+  const [selectedKategori, setSelectedKategori] = useState<string[]>(['Semua']);
   const [showFilter, setShowFilter] = useState(false);
   const filterAnim = useRef(new Animated.Value(0)).current;
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [filterSearchQuery, setFilterSearchQuery] = useState<string>('');
   const [allContent, setAllContent] = useState<any[]>([]);
+  const [filteredContent, setFilteredContent] = useState<any[]>([]);
   const [recommendedContent, setRecommendedContent] = useState<any[]>([]);
   const [topPopularContent, setTopPopularContent] = useState<any[]>([]);
+  const [topJenisByCount, setTopJenisByCount] = useState<any[]>([]);
   const [contentByCategory, setContentByCategory] = useState<any>({});
   const [loading, setLoading] = useState(true);
+  const [searching, setSearching] = useState(false);
+  const [showAllRecommended, setShowAllRecommended] = useState(false);
+  const [showAllPopular, setShowAllPopular] = useState(false);
+  const [allRecommendedSorted, setAllRecommendedSorted] = useState<any[]>([]);
+  const [allPopularSorted, setAllPopularSorted] = useState<any[]>([]);
+  const [showFilteredResults, setShowFilteredResults] = useState(false);
+  const [expandedJenis, setExpandedJenis] = useState<string | null>(null);
+  const [bookmarkCounts, setBookmarkCounts] = useState<{ [key: string]: number }>({});
+  const [likeCounts, setLikeCounts] = useState<{ [key: string]: number }>({});
 
   useEffect(() => {
     fetchAllContent();
   }, []);
 
+  useEffect(() => {
+    applyFilterLogic();
+  }, [selectedJenis, selectedKategori, allContent]);
+
+  useEffect(() => {
+    handleSearch();
+  }, [searchQuery]);
+
+  useEffect(() => {
+    handleFilterSearch();
+  }, [filterSearchQuery]);
+
   const fetchAllContent = async () => {
     setLoading(true);
     try {
-      // Fetch all published content
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      // Fetch all published content with complete fields
       const { data: allData, error: allError } = await supabase
         .from('content')
-        .select(`*, id_author:users (user_id, username, pen_name, profile_image)`)
+        .select(`
+          id_content,
+          title,
+          jenis,
+          kategori,
+          cover_image,
+          created_at,
+          id_author:users (user_id, username, pen_name, profile_image)
+        `)
         .eq('status', 'published')
         .order('created_at', { ascending: false });
 
       if (!allError && allData) {
-        setAllContent(allData);
+        // Fetch ALL saves with id_content
+        const { data: saveData } = await supabase
+          .from('content_saves')
+          .select('id_content');
         
-        // Recommended: latest 4 content
-        setRecommendedContent(allData.slice(0, 4));
+        // Count saves per content
+        const bookmarkCounts: { [key: string]: number } = {};
+        saveData?.forEach((s) => {
+          bookmarkCounts[s.id_content] = (bookmarkCounts[s.id_content] || 0) + 1;
+        });
+        setBookmarkCounts(bookmarkCounts);
         
-        // Top Popular: based on view count or created_at (top 4)
-        const popular = [...allData]
-          .sort((a, b) => (b.view_count || 0) - (a.view_count || 0))
+        // Fetch ALL likes with id_content and id_user
+        const { data: likeData } = await supabase
+          .from('content_likes')
+          .select('id_content, id_user');
+        
+        // Count likes per content
+        const likeCounts: { [key: string]: number } = {};
+        likeData?.forEach((l) => {
+          likeCounts[l.id_content] = (likeCounts[l.id_content] || 0) + 1;
+        });
+        setLikeCounts(likeCounts);
+        
+        // Attach counts to all content
+        const contentWithCounts = allData.map(item => ({
+          ...item,
+          bookmarkCount: bookmarkCounts[item.id_content] || 0,
+          likeCount: likeCounts[item.id_content] || 0
+        }));
+        setAllContent(contentWithCounts);
+        
+        // Yang Disarankan: Top 4 berdasarkan jumlah bookmark terbanyak
+        const recommended = [...contentWithCounts]
+          .sort((a, b) => b.bookmarkCount - a.bookmarkCount)
+          .slice(0, 4);
+        setRecommendedContent(recommended);
+        
+        // All recommended sorted for "Lihat semua"
+        const allRecommended = [...contentWithCounts]
+          .sort((a, b) => b.bookmarkCount - a.bookmarkCount);
+        setAllRecommendedSorted(allRecommended);
+        
+        // Karya Terpopuler: Top 4 berdasarkan jumlah like terbanyak
+        const popular = [...contentWithCounts]
+          .sort((a, b) => b.likeCount - a.likeCount)
           .slice(0, 4);
         setTopPopularContent(popular);
         
-        // Group by category (first category if multiple)
-        const categoryGroups: any = {};
-        allData.forEach((content) => {
-          const categories = Array.isArray(content.kategori) ? content.kategori : [content.kategori];
-          const firstCategory = categories[0];
-          if (firstCategory) {
-            if (!categoryGroups[firstCategory]) {
-              categoryGroups[firstCategory] = [];
-            }
-            categoryGroups[firstCategory].push(content);
+        // All popular sorted for "Lihat semua"
+        const allPopular = [...contentWithCounts]
+          .sort((a, b) => b.likeCount - a.likeCount);
+        setAllPopularSorted(allPopular);
+        
+        // Jenis Karya Terpopuler: Top 5 jenis dengan jumlah karya terbanyak
+        const jenisCounts: { [key: string]: number } = {};
+        allData.forEach((item: any) => {
+          if (item.jenis) {
+            jenisCounts[item.jenis] = (jenisCounts[item.jenis] || 0) + 1;
           }
         });
-        setContentByCategory(categoryGroups);
+        const topJenis = Object.entries(jenisCounts)
+          .map(([jenis, count]) => ({ jenis, count }))
+          .sort((a: any, b: any) => b.count - a.count)
+          .slice(0, 5);
+        setTopJenisByCount(topJenis);
+        
+        // Karena kamu suka: Berdasarkan kategori yang paling banyak di-like oleh user ini
+        // Section 'Karena Anda Menyukai' dihapus sesuai permintaan
       }
     } catch (error) {
       console.error('Error fetching content:', error);
@@ -98,41 +180,172 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
     }
   };
 
+  const applyFilterLogic = () => {
+    if (allContent.length === 0) return;
+    
+    let filtered = [...allContent];
+    
+    // Filter by Jenis
+    if (selectedJenis !== 'Semua') {
+      filtered = filtered.filter(item => item.jenis === selectedJenis);
+    }
+    
+    // Filter by Kategori
+    if (!selectedKategori.includes('Semua')) {
+      filtered = filtered.filter(item => {
+        const itemKategori = Array.isArray(item.kategori) ? item.kategori : [item.kategori];
+        return selectedKategori.some(kat => itemKategori.includes(kat));
+      });
+    }
+    
+    setFilteredContent(filtered);
+  };
+
+  const handleSearch = async () => {
+    if (searchQuery.trim() === '') {
+      setSearching(false);
+      return;
+    }
+    
+    setSearching(true);
+    try {
+      // Search by title
+      const { data: titleResults } = await supabase
+        .from('content')
+        .select(`
+          id_content,
+          title,
+          jenis,
+          kategori,
+          cover_image,
+          id_author:users (user_id, username, pen_name, profile_image)
+        `)
+        .eq('status', 'published')
+        .ilike('title', `%${searchQuery}%`);
+      
+      // Search by author pen_name or username
+      const { data: authorData } = await supabase
+        .from('users')
+        .select('user_id')
+        .or(`pen_name.ilike.%${searchQuery}%,username.ilike.%${searchQuery}%`);
+      
+      const authorIds = authorData?.map(a => a.user_id) || [];
+      
+      let authorResults: any[] = [];
+      if (authorIds.length > 0) {
+        const { data: authorContent } = await supabase
+          .from('content')
+          .select(`
+            id_content,
+            title,
+            jenis,
+            kategori,
+            cover_image,
+            id_author:users (user_id, username, pen_name, profile_image)
+          `)
+          .eq('status', 'published')
+          .in('id_author', authorIds);
+        
+        authorResults = authorContent || [];
+      }
+      
+      // Combine and deduplicate results
+      const combinedResults = [...(titleResults || []), ...authorResults];
+      const uniqueResults = combinedResults.filter((item, index, self) =>
+        index === self.findIndex((t) => t.id_content === item.id_content)
+      );
+      
+      setFilteredContent(uniqueResults);
+    } catch (error) {
+      console.error('Error searching:', error);
+    }
+  };
+
+  const handleFilterSearch = async () => {
+    if (filterSearchQuery.trim() === '') {
+      setSearching(false);
+      applyFilterLogic();
+      return;
+    }
+    
+    setSearching(true);
+    try {
+      // Search only in filtered jenis
+      let filtered = [...allContent];
+      
+      // Filter by Jenis first
+      if (selectedJenis !== 'Semua') {
+        filtered = filtered.filter(item => item.jenis === selectedJenis);
+      }
+      
+      // Filter by Kategori
+      if (!selectedKategori.includes('Semua')) {
+        filtered = filtered.filter(item => {
+          const itemKategori = Array.isArray(item.kategori) ? item.kategori : [item.kategori];
+          return selectedKategori.some(kat => itemKategori.includes(kat));
+        });
+      }
+      
+      // Then filter by search query
+      filtered = filtered.filter(item =>
+        item.title.toLowerCase().includes(filterSearchQuery.toLowerCase()) ||
+        (item.id_author?.pen_name && item.id_author.pen_name.toLowerCase().includes(filterSearchQuery.toLowerCase())) ||
+        (item.id_author?.username && item.id_author.username.toLowerCase().includes(filterSearchQuery.toLowerCase()))
+      );
+      
+      setFilteredContent(filtered);
+    } catch (error) {
+      console.error('Error searching:', error);
+    }
+  };
+
   const handleJenisSelect = (jenisName: string) => {
     setSelectedJenis(jenisName);
   };
 
   const handleKategoriSelect = (kategoriId: string) => {
-    if (selectedKategori.includes(kategoriId)) {
-      setSelectedKategori(selectedKategori.filter((g) => g !== kategoriId));
+    if (kategoriId === 'Semua') {
+      setSelectedKategori(['Semua']);
     } else {
-      if (selectedKategori.length < 3) {
-        setSelectedKategori([...selectedKategori, kategoriId]);
+      // Remove 'Semua' if specific category is selected
+      const newKategori = selectedKategori.filter(k => k !== 'Semua');
+      
+      if (newKategori.includes(kategoriId)) {
+        const filtered = newKategori.filter((g) => g !== kategoriId);
+        setSelectedKategori(filtered.length === 0 ? ['Semua'] : filtered);
       } else {
-        Alert.alert('Maksimal 3 Kategori', 'Anda hanya bisa memilih maksimal 3 kategori');
+        if (newKategori.length < 3) {
+          setSelectedKategori([...newKategori, kategoriId]);
+        } else {
+          Alert.alert('Maksimal 3 Kategori', 'Anda hanya bisa memilih maksimal 3 kategori');
+        }
       }
     }
   };
 
-  const applyFilter = () => {
-    if (!selectedJenis) {
-      Alert.alert('Pilih Jenis', 'Silakan pilih minimal 1 jenis terlebih dahulu');
-      return;
+  const toggleSidebar = () => {
+    if (showFilter) {
+      // Apply filter when closing sidebar
+      applyFilterLogic();
+      // Show filtered results if filter is not default
+      if (selectedJenis !== 'Semua' || !selectedKategori.includes('Semua')) {
+        setShowFilteredResults(true);
+      } else {
+        setShowFilteredResults(false);
+      }
+      Animated.timing(filterAnim, {
+        toValue: 0,
+        duration: 250,
+        useNativeDriver: true,
+      }).start(() => setShowFilter(false));
+    } else {
+      setShowFilter(true);
+      Animated.timing(filterAnim, {
+        toValue: 1,
+        duration: 250,
+        useNativeDriver: true,
+      }).start();
     }
-    if (selectedKategori.length === 0) {
-      Alert.alert('Pilih Kategori', 'Silakan pilih minimal 1 kategori');
-      return;
-    }
-    setShowFilter(false);
-    Animated.timing(filterAnim, {
-      toValue: 0,
-      duration: 250,
-      useNativeDriver: true,
-    }).start();
-    navigation.navigate('LibrarySearch', {
-      jenis: selectedJenis,
-      kategori: selectedKategori,
-    });
   };
 
   const SCRIPTO_COLORS = {
@@ -142,118 +355,335 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
     light: '#3A0519',
   };
 
-  const getKategoriColor = (kategori: string) => {
-    const kategoriObj = KATEGORI_LIST.find(k => k.name === kategori);
-    return kategoriObj?.color || '#A53860';
+  const getJenisColor = (jenis: string): string => {
+    const colorMap: { [key: string]: string } = {
+      'Novel': '#A53860',
+      'Cerpen': '#FF6B35',
+      'Prosa': '#F7931E',
+      'Puisi': '#FDC830',
+      'Pantun': '#37B7C3',
+      'Syair': '#088395',
+      'Umum': '#71C9CE'
+    };
+    return colorMap[jenis] || '#888888';
   };
 
-  const getJenisColor = (jenis: string) => {
-    const jenisObj = JENIS_LIST.find(j => j.name === jenis);
-    return jenisObj?.color || '#e8a4c0ff';
+  const navigateToSorted = (sortType: 'bookmarks' | 'likes') => {
+    // Navigate dengan semua karya yang sudah di-sort
+    const sortedContent = sortType === 'bookmarks' ? recommendedContent : topPopularContent;
+    // Untuk sekarang navigate ke LibrarySearch dengan flag untuk sorting
+    navigation.navigate('LibrarySearch', { 
+      jenis: 'Semua', 
+      kategori: ['Semua']
+    });
   };
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}> 
-      {/* Header with Scripto Logo and Saved Icon */}
+      {/* Header Simple */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Scripto</Text>
-        <TouchableOpacity
-          style={styles.savedButton}
-          onPress={() => {
-            Alert.alert('Daftar Bacaan Tersimpan', 'Fitur ini akan menampilkan karya yang Anda simpan');
-          }}
-        >
-          <Ionicons name="bookmark" size={24} color="#A53860" />
+        <TouchableOpacity onPress={toggleSidebar} style={styles.hamburgerButton}>
+          <Ionicons name="menu" size={28} color="#A53860" />
         </TouchableOpacity>
+        <Text style={styles.headerTitle}>Scripto</Text>
+        <View style={styles.headerIcons}>
+          <TouchableOpacity
+            style={styles.headerIconButton}
+            onPress={() => navigation.navigate('LibraryLiked')}
+          >
+            <Ionicons name="heart" size={24} color="#A53860" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.headerIconButton}
+            onPress={() => navigation.navigate('LibrarySaved')}
+          >
+            <Ionicons name="bookmark" size={24} color="#A53860" />
+          </TouchableOpacity>
+        </View>
       </View>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Search Bar */}
         <View style={styles.searchSection}>
-          <SearchWithHistory
-            placeholder="Cari Novel terbaikmu disini.."
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            storageKey="@library_search_history"
-            isDark={theme.background === COLORS.darkest}
-          />
+          {showFilteredResults ? (
+            <SearchWithHistory
+              placeholder={`Cari ${selectedJenis !== 'Semua' ? selectedJenis : 'Karya'} terbaikmu di sini..`}
+              value={filterSearchQuery}
+              onChangeText={setFilterSearchQuery}
+              storageKey={`@library_search_history_${selectedJenis}`}
+              isDark={theme.background === COLORS.darkest}
+            />
+          ) : (
+            <SearchWithHistory
+              placeholder="Cari Karya terbaikmu disini.."
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              storageKey="@library_search_history"
+              isDark={theme.background === COLORS.darkest}
+            />
+          )}
         </View>
 
         {loading ? (
           <ActivityIndicator size="large" color="#A53860" style={{ marginTop: 40 }} />
+        ) : searching && searchQuery.trim() !== '' ? (
+          /* Search Results */
+          <View style={styles.contentSection}>
+            <Text style={styles.sectionTitleOrange}>Hasil Pencarian</Text>
+            {filteredContent.length > 0 ? (
+              <View style={styles.allContentGrid}>
+                {filteredContent.map((item) => (
+                  <TouchableOpacity
+                    key={item.id_content}
+                    style={styles.bookCardGrid}
+                    onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                  >
+                    {item.cover_image ? (
+                      <Image source={{ uri: item.cover_image }} style={styles.bookCoverGrid} />
+                    ) : (
+                      <View style={[styles.bookCoverGrid, styles.bookCoverPlaceholder]}>
+                        <Ionicons name="book" size={40} color="#999" />
+                      </View>
+                    )}
+                    <Text style={styles.bookTitle} numberOfLines={2}>{item.title}</Text>
+                    <Text style={styles.bookAuthor} numberOfLines={1}>
+                      {item.id_author?.pen_name || item.id_author?.username || 'Unknown'}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : (
+              <Text style={{ textAlign: 'center', marginTop: 20, color: '#666' }}>Tidak ada hasil</Text>
+            )}
+          </View>
+        ) : showFilteredResults ? (
+          /* Filtered Results */
+          <>
+            <View style={styles.contentSection}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitleOrange}>
+                  Hasil Filter: {selectedJenis !== 'Semua' ? selectedJenis : 'Semua Jenis'}
+                  {!selectedKategori.includes('Semua') && ` - ${selectedKategori.join(', ')}`}
+                </Text>
+                <TouchableOpacity onPress={() => {
+                  setSelectedJenis('Semua');
+                  setSelectedKategori(['Semua']);
+                  setShowFilteredResults(false);
+                  applyFilterLogic();
+                }}>
+                  <Text style={[styles.seeAllText, { color: '#FF6B35' }]}>Reset</Text>
+                </TouchableOpacity>
+              </View>
+              <View style={styles.allContentGrid}>
+                {filteredContent.map((item) => (
+                  <TouchableOpacity
+                    key={item.id_content}
+                    style={styles.bookCardGrid}
+                    onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                  >
+                    {item.cover_image ? (
+                      <Image source={{ uri: item.cover_image }} style={styles.bookCoverGrid} />
+                    ) : (
+                      <View style={[styles.bookCoverGrid, styles.bookCoverPlaceholder]}>
+                        <Ionicons name="book" size={40} color="#999" />
+                      </View>
+                    )}
+                    <Text style={styles.bookTitle} numberOfLines={2}>{item.title}</Text>
+                    <Text style={styles.bookAuthor} numberOfLines={1}>
+                      {item.id_author?.pen_name || item.id_author?.username || 'Unknown'}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              {filteredContent.length === 0 && (
+                <Text style={{ textAlign: 'center', marginTop: 20, color: '#666' }}>
+                  Tidak ada karya yang sesuai dengan filter
+                </Text>
+              )}
+            </View>
+          </>
         ) : (
           <>
-            {/* Recommended Section */}
+            {/* Yang Disarankan Section */}
             <View style={styles.contentSection}>
               <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitleOrange}>Recommended</Text>
-                <TouchableOpacity>
-                  <Text style={styles.seeAllText}>Lihat semua</Text>
+                <Text style={styles.sectionTitleOrange}>Yang Disarankan</Text>
+                <TouchableOpacity onPress={() => setShowAllRecommended(!showAllRecommended)}>
+                  <Text style={[styles.seeAllText, { color: '#FF6B35' }]}>
+                    {showAllRecommended ? 'Tutup' : 'Lihat semua'}
+                  </Text>
                 </TouchableOpacity>
               </View>
+              {showAllRecommended ? (
+                <View style={styles.allContentGrid}>
+                  {allRecommendedSorted.map((item) => (
+                    <TouchableOpacity
+                      key={item.id_content}
+                      style={styles.bookCardGrid}
+                      onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                    >
+                      {item.cover_image ? (
+                        <Image source={{ uri: item.cover_image }} style={styles.bookCoverGrid} />
+                      ) : (
+                        <View style={[styles.bookCoverGrid, styles.bookCoverPlaceholder]}>
+                          <Ionicons name="book" size={40} color="#999" />
+                        </View>
+                      )}
+                      <Text style={styles.bookTitle} numberOfLines={2}>{item.title}</Text>
+                      <Text style={styles.bookAuthor} numberOfLines={1}>
+                        {item.id_author?.pen_name || item.id_author?.username || 'Unknown'}
+                      </Text>
+                      <Text style={styles.bookStats}>📚 {item.bookmarkCount || 0} simpan</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              ) : (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
+                  {recommendedContent.map((item) => (
+                    <TouchableOpacity
+                      key={item.id_content}
+                      style={styles.bookCard}
+                      onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                    >
+                      {item.cover_image ? (
+                        <Image source={{ uri: item.cover_image }} style={styles.bookCover} />
+                      ) : (
+                        <View style={[styles.bookCover, styles.bookCoverPlaceholder]}>
+                          <Ionicons name="book" size={40} color="#999" />
+                        </View>
+                      )}
+                      <Text style={styles.bookTitle} numberOfLines={2}>{item.title}</Text>
+                      <Text style={styles.bookAuthor} numberOfLines={1}>
+                        {item.id_author?.pen_name || item.id_author?.username || 'Unknown'}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              )}
+            </View>
+
+            {/* Karya Terpopuler Section */}
+            <View style={styles.contentSection}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitleOrange}>Karya Terpopuler</Text>
+                <TouchableOpacity onPress={() => setShowAllPopular(!showAllPopular)}>
+                  <Text style={[styles.seeAllText, { color: '#FF6B35' }]}>
+                    {showAllPopular ? 'Tutup' : 'Lihat semua'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              {showAllPopular ? (
+                <View style={styles.allContentGrid}>
+                  {allPopularSorted.map((item) => (
+                    <TouchableOpacity
+                      key={item.id_content}
+                      style={styles.bookCardGrid}
+                      onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                    >
+                      {item.cover_image ? (
+                        <Image source={{ uri: item.cover_image }} style={styles.bookCoverGrid} />
+                      ) : (
+                        <View style={[styles.bookCoverGrid, styles.bookCoverPlaceholder]}>
+                          <Ionicons name="book" size={40} color="#999" />
+                        </View>
+                      )}
+                      <Text style={styles.bookTitle} numberOfLines={2}>{item.title}</Text>
+                      <Text style={styles.bookAuthor} numberOfLines={1}>
+                        {item.id_author?.pen_name || item.id_author?.username || 'Unknown'}
+                      </Text>
+                      <Text style={styles.bookStats}>❤️ {item.likeCount || 0} suka</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              ) : (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
+                  {topPopularContent.map((item) => (
+                    <TouchableOpacity
+                      key={item.id_content}
+                      style={styles.bookCard}
+                      onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                    >
+                      {item.cover_image ? (
+                        <Image source={{ uri: item.cover_image }} style={styles.bookCover} />
+                      ) : (
+                        <View style={[styles.bookCover, styles.bookCoverPlaceholder]}>
+                          <Ionicons name="book" size={40} color="#999" />
+                        </View>
+                      )}
+                      <Text style={styles.bookTitle} numberOfLines={2}>{item.title}</Text>
+                      <Text style={styles.bookAuthor} numberOfLines={1}>
+                        {item.id_author?.pen_name || item.id_author?.username || 'Unknown'}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              )}
+            </View>
+
+            {/* Jenis Karya Terpopuler */}
+            <View style={styles.contentSection}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitleOrange}>Jenis Karya Terpopuler</Text>
+              </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
-                {recommendedContent.map((item) => (
+                {topJenisByCount.map((item, index) => (
                   <TouchableOpacity
-                    key={item.id_content}
-                    style={styles.bookCard}
-                    onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                    key={item.jenis}
+                    style={[styles.jenisCard, { backgroundColor: getJenisColor(item.jenis) }]}
+                    onPress={() => setExpandedJenis(expandedJenis === item.jenis ? null : item.jenis)}
                   >
-                    {item.cover_image ? (
-                      <Image source={{ uri: item.cover_image }} style={styles.bookCover} />
-                    ) : (
-                      <View style={[styles.bookCover, styles.bookCoverPlaceholder]}>
-                        <Ionicons name="book" size={40} color="#999" />
-                      </View>
-                    )}
-                    <Text style={styles.bookTitle} numberOfLines={2}>{item.title}</Text>
-                    <Text style={styles.bookAuthor} numberOfLines={1}>
-                      {item.id_author?.pen_name || item.id_author?.username || 'Unknown'}
-                    </Text>
+                    <Text style={styles.jenisCardRank}>#{index + 1}</Text>
+                    <Text style={styles.jenisCardName}>{item.jenis}</Text>
+                    <Text style={styles.jenisCardCount}>{item.count} karya</Text>
                   </TouchableOpacity>
                 ))}
               </ScrollView>
+              {expandedJenis && (
+                <View style={styles.expandedJenisContent}>
+                  <View style={styles.expandedJenisHeader}>
+                    <Text style={styles.expandedJenisTitle}>{expandedJenis}</Text>
+                    <TouchableOpacity onPress={() => setExpandedJenis(null)}>
+                      <Ionicons name="close-circle" size={24} color="#A53860" />
+                    </TouchableOpacity>
+                  </View>
+                  <View style={styles.allContentGrid}>
+                    {allContent
+                      .filter(item => item.jenis === expandedJenis)
+                      .map((item) => (
+                        <TouchableOpacity
+                          key={item.id_content}
+                          style={styles.bookCardGrid}
+                          onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                        >
+                          {item.cover_image ? (
+                            <Image source={{ uri: item.cover_image }} style={styles.bookCoverGrid} />
+                          ) : (
+                            <View style={[styles.bookCoverGrid, styles.bookCoverPlaceholder]}>
+                              <Ionicons name="book" size={32} color="#999" />
+                            </View>
+                          )}
+                          <Text style={styles.bookTitle} numberOfLines={2}>{item.title}</Text>
+                          <Text style={styles.bookAuthor} numberOfLines={1}>
+                            {item.id_author?.pen_name || item.id_author?.username || 'Unknown'}
+                          </Text>
+                          <Text style={styles.bookStats}>
+                            📚 {item.bookmarkCount || 0} simpan • ❤️ {item.likeCount || 0} suka
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                  </View>
+                </View>
+              )}
             </View>
 
-            {/* Buku Terpopuler Section */}
-            <View style={styles.contentSection}>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitleOrange}>Buku Terpopuler</Text>
-                <TouchableOpacity>
-                  <Text style={styles.seeAllText}>Lihat semua</Text>
-                </TouchableOpacity>
-              </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
-                {topPopularContent.map((item) => (
-                  <TouchableOpacity
-                    key={item.id_content}
-                    style={styles.bookCard}
-                    onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
-                  >
-                    {item.cover_image ? (
-                      <Image source={{ uri: item.cover_image }} style={styles.bookCover} />
-                    ) : (
-                      <View style={[styles.bookCover, styles.bookCoverPlaceholder]}>
-                        <Ionicons name="book" size={40} color="#999" />
-                      </View>
-                    )}
-                    <Text style={styles.bookTitle} numberOfLines={2}>{item.title}</Text>
-                    <Text style={styles.bookAuthor} numberOfLines={1}>
-                      {item.id_author?.pen_name || item.id_author?.username || 'Unknown'}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-
-            {/* Category Sections */}
-            {Object.keys(contentByCategory).slice(0, 3).map((category) => {
-              const categoryData = KATEGORI_LIST.find(k => k.id === category);
+            {/* Category Sections (Karena kamu suka...) */}
+            {Object.keys(contentByCategory).length > 0 && Object.keys(contentByCategory).map((category) => {
               const categoryContent = contentByCategory[category].slice(0, 4);
               return (
                 <View key={category} style={styles.contentSection}>
                   <View style={styles.sectionHeader}>
                     <Text style={styles.sectionTitleOrange}>Karena kamu suka {category}</Text>
-                    <TouchableOpacity>
-                      <Text style={styles.seeAllText}>Lihat semua</Text>
+                    <TouchableOpacity onPress={() => navigation.navigate('LibrarySearch', { jenis: 'Semua', kategori: [category] })}>
+                      <Text style={[styles.seeAllText, { color: '#FF6B35' }]}>Lihat semua</Text>
                     </TouchableOpacity>
                   </View>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
@@ -280,105 +710,145 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
                 </View>
               );
             })}
-          </>
-        )}
 
-        {/* Floating Filter Button */}
-        <TouchableOpacity
-          style={styles.floatingFilterButton}
-          onPress={() => {
-            setShowFilter(true);
-            Animated.timing(filterAnim, {
-              toValue: 1,
-              duration: 250,
-              useNativeDriver: true,
-            }).start();
-          }}
-        >
-          <Ionicons name="options" size={28} color="#FFF" />
-        </TouchableOpacity>
-
-        {/* Filter Modal */}
-        {showFilter && (
-          <Animated.View style={[styles.filterModal, { opacity: filterAnim }]}>
-            <View style={styles.filterModalContent}>
-              <View style={styles.filterModalHeader}>
-                <Text style={styles.filterModalTitle}>Filter Karya</Text>
-                <TouchableOpacity onPress={() => {
-                  setShowFilter(false);
-                  Animated.timing(filterAnim, {
-                    toValue: 0,
-                    duration: 250,
-                    useNativeDriver: true,
-                  }).start();
-                }}>
-                  <Ionicons name="close" size={28} color="#000" />
+            {/* Semua Karya Section */}
+            <View style={styles.contentSection}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitleOrange}>Semua Karya</Text>
+                <TouchableOpacity onPress={() => navigation.navigate('LibrarySearch', { jenis: 'Semua', kategori: ['Semua'] })}>
+                  <Text style={[styles.seeAllText, { color: '#FF6B35' }]}>Lihat semua</Text>
                 </TouchableOpacity>
               </View>
-              
-              <ScrollView showsVerticalScrollIndicator={false}>
-                {/* Jenis Filter */}
-                <Text style={styles.filterLabel}>Pilih Jenis</Text>
-                <View style={styles.filterGrid}>
-                  {JENIS_LIST.map((jenis) => (
-                    <TouchableOpacity
-                      key={jenis.name}
-                      style={[
-                        styles.filterChip,
-                        { backgroundColor: jenis.color },
-                        selectedJenis === jenis.name && styles.filterChipSelected,
-                      ]}
-                      onPress={() => handleJenisSelect(jenis.name)}
-                    >
-                      <Text style={styles.filterChipText}>{jenis.name}</Text>
-                      {selectedJenis === jenis.name && (
-                        <Ionicons name="checkmark-circle" size={18} color="#FFF" style={{ marginLeft: 4 }} />
-                      )}
-                    </TouchableOpacity>
-                  ))}
-                </View>
-
-                {/* Kategori Filter */}
-                <Text style={styles.filterLabel}>Pilih Kategori (Max 3)</Text>
-                <View style={styles.filterGrid}>
-                  {KATEGORI_LIST.map((kategori) => (
-                    <TouchableOpacity
-                      key={kategori.id}
-                      style={[
-                        styles.filterChip,
-                        { backgroundColor: kategori.color },
-                        selectedKategori.includes(kategori.id) && styles.filterChipSelected,
-                      ]}
-                      onPress={() => handleKategoriSelect(kategori.id)}
-                    >
-                      <Ionicons name={kategori.icon as any} size={16} color="#FFF" />
-                      <Text style={[styles.filterChipText, { marginLeft: 6 }]}>{kategori.name}</Text>
-                      {selectedKategori.includes(kategori.id) && (
-                        <Ionicons name="checkmark-circle" size={18} color="#FFF" style={{ marginLeft: 4 }} />
-                      )}
-                    </TouchableOpacity>
-                  ))}
-                </View>
-
-                {/* Apply Filter Button */}
-                <TouchableOpacity
-                  style={[
-                    styles.applyFilterButton,
-                    (!selectedJenis || selectedKategori.length === 0) && styles.applyFilterButtonDisabled,
-                  ]}
-                  onPress={applyFilter}
-                  disabled={!selectedJenis || selectedKategori.length === 0}
-                >
-                  <Text style={styles.applyFilterButtonText}>Terapkan Filter</Text>
-                </TouchableOpacity>
-              </ScrollView>
+              <View style={styles.allContentGrid}>
+                {allContent.slice(0, 9).map((item) => (
+                  <TouchableOpacity
+                    key={item.id_content}
+                    style={styles.bookCardGrid}
+                    onPress={() => navigation.navigate('ContentDetailReader', { contentId: item.id_content })}
+                  >
+                    {item.cover_image ? (
+                      <Image source={{ uri: item.cover_image }} style={styles.bookCoverGrid} />
+                    ) : (
+                      <View style={[styles.bookCoverGrid, styles.bookCoverPlaceholder]}>
+                        <Ionicons name="book" size={40} color="#999" />
+                      </View>
+                    )}
+                    <Text style={styles.bookTitle} numberOfLines={2}>{item.title}</Text>
+                    <Text style={styles.bookAuthor} numberOfLines={1}>
+                      {item.id_author?.pen_name || item.id_author?.username || 'Unknown'}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
             </View>
-          </Animated.View>
+          </>
         )}
       </ScrollView>
+
+      {/* Sidebar Filter */}
+      <Animated.View 
+        style={[
+          styles.sidebar, 
+          { 
+            transform: [{ 
+              translateX: filterAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [-300, 0]
+              })
+            }] 
+          }
+        ]}
+      >
+        <View style={styles.sidebarHeader}>
+          <Text style={styles.sidebarTitle}>Filter Karya</Text>
+          <TouchableOpacity onPress={toggleSidebar}>
+            <Ionicons name="close" size={28} color="#A53860" />
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView style={styles.sidebarContent} showsVerticalScrollIndicator={false}>
+          {/* Jenis Filter */}
+          <View style={styles.filterGroup}>
+            <Text style={styles.filterGroupTitle}>Jenis Karya</Text>
+            <View style={styles.filterOptions}>
+              {JENIS_LIST.map((jenis) => (
+                <TouchableOpacity
+                  key={jenis.name}
+                  style={[
+                    styles.filterChip,
+                    { 
+                      backgroundColor: selectedJenis === jenis.name ? jenis.color : '#fff',
+                      borderColor: selectedJenis === jenis.name ? jenis.color : '#ddd'
+                    }
+                  ]}
+                  onPress={() => handleJenisSelect(jenis.name)}
+                >
+                  <Text style={[
+                    styles.filterChipText,
+                    selectedJenis === jenis.name && { color: '#fff' }
+                  ]}>
+                    {jenis.name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          {/* Kategori Filter */}
+          <View style={styles.filterGroup}>
+            <Text style={styles.filterGroupTitle}>Kategori</Text>
+            <Text style={styles.filterGroupSubtitle}>Maksimal 3 kategori</Text>
+            <View style={styles.filterOptions}>
+              {KATEGORI_LIST.map((kategori) => {
+                const isSelected = selectedKategori.includes(kategori.name);
+                return (
+                  <TouchableOpacity
+                    key={kategori.id}
+                    style={[
+                      styles.filterChip,
+                      { 
+                        backgroundColor: isSelected ? kategori.color : '#fff',
+                        borderColor: isSelected ? kategori.color : '#ddd'
+                      }
+                    ]}
+                    onPress={() => handleKategoriSelect(kategori.name)}
+                  >
+                    <Text style={[
+                      styles.filterChipText,
+                      isSelected && { color: '#fff' }
+                    ]}>
+                      {kategori.name}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Apply Filter Button */}
+          <TouchableOpacity
+            style={styles.applyFilterButton}
+            onPress={toggleSidebar}
+          >
+            <Ionicons name="search" size={20} color="#fff" style={{ marginRight: 8 }} />
+            <Text style={styles.applyFilterText}>Jelajah</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </Animated.View>
+
+      {/* Sidebar Overlay */}
+      {showFilter && (
+        <TouchableOpacity
+          style={styles.sidebarOverlay}
+          activeOpacity={1}
+          onPress={toggleSidebar}
+        />
+      )}
     </View>
   );
 };
+
+// Helper function removed since we have getJenisColor in component
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -393,10 +863,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(165, 56, 96, 0.1)',
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
   },
   headerTitle: {
     fontSize: 26,
@@ -404,7 +870,14 @@ const styles = StyleSheet.create({
     color: '#A53860',
     letterSpacing: 0.5,
   },
-  savedButton: {
+  hamburgerButton: {
+    padding: 5,
+  },
+  headerIcons: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  headerIconButton: {
     padding: 5,
   },
   scrollContent: {
@@ -427,7 +900,7 @@ const styles = StyleSheet.create({
   sectionTitleOrange: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#FF6B35',
+    color: '#A53860',
   },
   seeAllText: {
     fontSize: 14,
@@ -435,15 +908,26 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   horizontalScroll: {
-    marginRight: -16,
+    paddingRight: 16,
   },
   bookCard: {
     width: 110,
     marginRight: 12,
   },
+  bookCardGrid: {
+    width: '31.5%',
+    marginBottom: 12,
+  },
   bookCover: {
     width: 110,
     height: 160,
+    borderRadius: 8,
+    backgroundColor: '#f0f0f0',
+    marginBottom: 8,
+  },
+  bookCoverGrid: {
+    width: '100%',
+    aspectRatio: 2/3,
     borderRadius: 8,
     backgroundColor: '#f0f0f0',
     marginBottom: 8,
@@ -463,94 +947,156 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: '#666',
   },
-  floatingFilterButton: {
-    position: 'absolute',
-    bottom: 80,
-    right: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#FF6B35',
-    justifyContent: 'center',
-    alignItems: 'center',
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
+  bookStats: {
+    fontSize: 10,
+    color: '#A53860',
+    fontWeight: '600',
+    marginTop: 4,
   },
-  filterModal: {
+  allContentGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-start',
+    marginTop: 8,
+    gap: 8,
+  },
+  jenisCard: {
+    width: 140,
+    height: 100,
+    borderRadius: 12,
+    marginRight: 12,
+    padding: 12,
+    justifyContent: 'space-between',
+  },
+  jenisCardRank: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  jenisCardName: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  jenisCardCount: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.9)',
+  },
+  sidebar: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 280,
+    backgroundColor: '#fff',
+    shadowColor: '#000',
+    shadowOffset: { width: 2, height: 0 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 10,
+    zIndex: 1000,
+  },
+  sidebarHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 60,
+    paddingBottom: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(165, 56, 96, 0.1)',
+  },
+  sidebarTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#A53860',
+  },
+  sidebarContent: {
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+  },
+  filterGroup: {
+    marginBottom: 24,
+  },
+  filterGroupTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 4,
+  },
+  filterGroupSubtitle: {
+    fontSize: 12,
+    color: '#666',
+    marginBottom: 12,
+  },
+  filterOptions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  filterChip: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: '#ddd',
+    backgroundColor: '#fff',
+    marginBottom: 8,
+  },
+  filterChipText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#333',
+  },
+  sidebarOverlay: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
     backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end',
+    zIndex: 999,
   },
-  filterModalContent: {
-    backgroundColor: '#fff',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+  applyFilterButton: {
+    flexDirection: 'row',
+    backgroundColor: '#A53860',
+    paddingVertical: 14,
     paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 40,
-    maxHeight: '80%',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 12,
+    marginBottom: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
   },
-  filterModalHeader: {
+  applyFilterText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  expandedJenisContent: {
+    marginTop: 16,
+    padding: 12,
+    backgroundColor: '#f9f9f9',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(165, 56, 96, 0.2)',
+  },
+  expandedJenisHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 20,
-  },
-  filterModalTitle: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#333',
-  },
-  filterLabel: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333',
-    marginTop: 16,
     marginBottom: 12,
   },
-  filterGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  filterChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    marginBottom: 8,
-  },
-  filterChipSelected: {
-    borderWidth: 2,
-    borderColor: '#000',
-  },
-  filterChipText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#FFF',
-  },
-  applyFilterButton: {
-    backgroundColor: '#FF6B35',
-    paddingVertical: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 24,
-  },
-  applyFilterButtonDisabled: {
-    backgroundColor: '#ccc',
-  },
-  applyFilterButtonText: {
-    fontSize: 16,
+  expandedJenisTitle: {
+    fontSize: 18,
     fontWeight: 'bold',
-    color: '#FFF',
+    color: '#A53860',
   },
 });
 export default LibraryReaderScreen;

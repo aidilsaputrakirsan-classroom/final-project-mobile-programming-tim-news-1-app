@@ -9,10 +9,8 @@ const ChapterManagementScreen = ({ route, navigation }) => {
     const isDark = theme.background === COLORS.darkest;
     const [chapters, setChapters] = useState(initialChapters || []);
     const handleAddChapter = () => {
-
-        navigation.navigate('ChapterWritingScreen', {
+        navigation.navigate('ChapterEditor', {
             mode: 'chapters',
-            category: category,
             chapterIndex: chapters.length + 1,
             onSave: (chapterData) => {
                 setChapters([...chapters, chapterData]);
@@ -21,9 +19,8 @@ const ChapterManagementScreen = ({ route, navigation }) => {
     };
 
     const handleEditChapter = (index) => {
-        navigation.navigate('ChapterWritingScreen', {
+        navigation.navigate('ChapterEditor', {
             mode: 'chapters',
-            category: category,
             chapterIndex: index + 1,
             initialContent: chapters[index],
             onSave: (chapterData) => {
@@ -66,17 +63,26 @@ const ChapterManagementScreen = ({ route, navigation }) => {
     };
     return (
         <View style={[styles.container, { backgroundColor: theme.background }]}>
-            {}
-            <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-                <TouchableOpacity onPress={() => navigation.goBack()}>
-                    <Ionicons name="arrow-back" size={24} color="#FFF" />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle}>Kelola Bab</Text>
-                <TouchableOpacity onPress={handleSaveAll}>
-                    <Ionicons name="checkmark" size={28} color="#FFF" />
-                </TouchableOpacity>
-            </View>
-            {}
+            {/* Floating Back Button */}
+            <TouchableOpacity 
+                style={styles.backButton}
+                onPress={() => navigation.goBack()}
+            >
+                <Ionicons name="arrow-back" size={24} color="#FFF" />
+            </TouchableOpacity>
+
+            {/* Scripto Text */}
+            <Text style={styles.scriptoText}>Scripto</Text>
+
+            {/* Save Button (top-right) */}
+            <TouchableOpacity 
+                style={styles.saveButton}
+                onPress={handleSaveAll}
+            >
+                <Ionicons name="checkmark" size={28} color="#FFF" />
+            </TouchableOpacity>
+
+            {/* Stats Container */}
             <View style={[styles.statsContainer, { backgroundColor: isDark ? COLORS.dark : '#F5F5F5' }]}>
                 <View style={styles.statItem}>
                     <Text style={[styles.statValue, { color: COLORS.primary }]}>{chapters.length}</Text>
@@ -137,9 +143,9 @@ const ChapterManagementScreen = ({ route, navigation }) => {
                     ))
                 )}
             </ScrollView>
-            {}
+            {/* FAB - Add Chapter */}
             <TouchableOpacity
-                style={[styles.fab, { backgroundColor: COLORS.primary }]}
+                style={styles.fab}
                 onPress={handleAddChapter}
             >
                 <Ionicons name="add" size={30} color="#FFF" />
@@ -156,24 +162,55 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
     },
-    header: {
-        flexDirection: 'row',
+    backButton: {
+        position: 'absolute',
+        top: 50,
+        left: 20,
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: '#A53860',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 20,
-        paddingVertical: 15,
-        paddingTop: 50,
+        justifyContent: 'center',
+        zIndex: 10,
+        elevation: 5,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.25,
+        shadowRadius: 3.84,
     },
-    headerTitle: {
+    scriptoText: {
+        position: 'absolute',
+        top: 55,
+        right: 70,
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#FFF',
+        color: '#A53860',
+        zIndex: 10,
+        letterSpacing: 0.5,
+    },
+    saveButton: {
+        position: 'absolute',
+        top: 50,
+        right: 20,
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: '#A53860',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 10,
+        elevation: 5,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.25,
+        shadowRadius: 3.84,
     },
     statsContainer: {
         flexDirection: 'row',
         padding: 20,
         marginHorizontal: 20,
-        marginTop: 15,
+        marginTop: 100,
         borderRadius: 12,
         justifyContent: 'space-around',
     },
@@ -260,17 +297,20 @@ const styles = StyleSheet.create({
     },
     fab: {
         position: 'absolute',
-        bottom: 20,
-        right: 20,
+        bottom: 30,
+        right: 30,
         width: 60,
         height: 60,
         borderRadius: 30,
+        backgroundColor: '#A53860',
         justifyContent: 'center',
         alignItems: 'center',
-        shadowColor: '#000',
+        shadowColor: '#A53860',
+        shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
-        shadowRadius: 5,
-        elevation: 5,
+        shadowRadius: 4.65,
+        elevation: 8,
+        zIndex: 10,
     },
 });
 export default ChapterManagementScreen;

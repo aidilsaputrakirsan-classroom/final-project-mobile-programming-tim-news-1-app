@@ -8,15 +8,15 @@ import SearchWithHistory from '../../components/SearchWithHistory';
 
 
 // Definisi Warna Jenis
-const CATEGORIES = [
-    { name: 'Semua', color: '#FFF0F5' }, 
-    { name: 'Novel', color: '#FFE4E1' }, 
-    { name: 'Cerpen', color: '#E6F3FF' }, 
-    { name: 'Prosa', color: '#F0E6FF' }, 
-    { name: 'Puisi', color: '#FFE6F0' }, 
-    { name: 'Pantun', color: '#E6FFF5' }, 
-    { name: 'Syair', color: '#FFF9E6' }, 
-    { name: 'Umum', color: '#F5F0FF' }, 
+const JENIS_LIST = [
+    { name: 'Semua', color: '#A53860' },
+    { name: 'Novel', color: '#A53860' },
+    { name: 'Cerpen', color: '#FF6B35' },
+    { name: 'Prosa', color: '#F7931E' },
+    { name: 'Puisi', color: '#FDC830' },
+    { name: 'Pantun', color: '#37B7C3' },
+    { name: 'Syair', color: '#088395' },
+    { name: 'Umum', color: '#71C9CE' },
 ];
 
 // Tema Dark
@@ -24,10 +24,10 @@ const ArchiveScreen = ({ navigation }) => {
     const { theme, COLORS } = useTheme();
     const isDark = theme.background === COLORS.darkest;
 
-    // Fungsi ambil warna kategori
-    const getCategoryColor = (category) => {
-        const cat = CATEGORIES.find(c => c.name === category);
-        return cat ? cat.color : '#FFB6C1';
+    // Fungsi ambil warna jenis
+    const getJenisColor = (jenis) => {
+        const item = JENIS_LIST.find(c => c.name === jenis);
+        return item ? item.color : '#A53860';
     };
 
     // State untuk data dan UI
@@ -78,7 +78,7 @@ const ArchiveScreen = ({ navigation }) => {
             // Filter berdasarkan judul atau kategori
             const filtered = archivedWorks.filter(work =>
                 work.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                work.category.toLowerCase().includes(searchQuery.toLowerCase())
+                work.jenis.toLowerCase().includes(searchQuery.toLowerCase())
             );
             setFilteredArchived(filtered);
         }
@@ -150,11 +150,11 @@ const ArchiveScreen = ({ navigation }) => {
             <TouchableOpacity
                 key={item.id_content}
                 style={[styles.workItem, {
-                    backgroundColor: isDark ? COLORS.dark : getCategoryColor(item.category),
+                    backgroundColor: isDark ? COLORS.dark : COLORS.white,
+                    borderColor: 'rgba(165, 56, 96, 0.15)',
                 }]}
                 activeOpacity={0.7}
             >
-                {}
                 <View>
                     {item.cover_image ? (
                         <Image source={{ uri: item.cover_image }} style={styles.thumbnail} />
@@ -166,7 +166,7 @@ const ArchiveScreen = ({ navigation }) => {
                 </View>
                 {/* Info karya arsip */}
                 <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text style={[styles.workTitle, { color: isDark ? theme.text : '#333', marginBottom: 8 }]} numberOfLines={2}>
+                    <Text style={[styles.workTitle, { color: theme.text, marginBottom: 8 }]} numberOfLines={2}>
                         {item.title}
                     </Text>
                     
@@ -189,10 +189,10 @@ const ArchiveScreen = ({ navigation }) => {
                         </View>
                     )}
                     
-                    {/* Badge kategori */}
-                    <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(item.category) }]}>
-                        <Text style={[styles.categoryBadgeText, { color: '#333' }]}>
-                            {item.category}
+                    {/* Badge jenis */}
+                    <View style={[styles.jenisBadge, { backgroundColor: getJenisColor(item.jenis) }]}>
+                        <Text style={[styles.jenisBadgeText, { color: '#fff', fontWeight: 'bold' }]}>
+                            {item.jenis}
                         </Text>
                     </View>
                 </View>
@@ -225,26 +225,35 @@ const ArchiveScreen = ({ navigation }) => {
     };
     return (
         <View style={[styles.container, { backgroundColor: theme.background }]}>
-            {}
-            <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-                <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                    <Ionicons name="arrow-back" size={24} color="#FFF" />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle}>
-                    Arsip Karya ({archivedWorks.length})
+            {/* Back Button - Floating */}
+            <TouchableOpacity 
+                style={styles.backButton}
+                onPress={() => navigation.goBack()}
+            >
+                <Ionicons name="arrow-back" size={24} color="#FFF" />
+            </TouchableOpacity>
+
+            {/* Scripto Text (top-right) */}
+            <Text style={styles.scriptoText}>Scripto</Text>
+
+            {/* Title & Search */}
+            <View style={styles.topSection}>
+                <Text style={[styles.pageTitle, { color: theme.text }]}>
+                    Arsip Karya
                 </Text>
-                <View style={{ width: 24 }} />
-            </View>
-            {}
-            <View style={{ paddingHorizontal: 20 }}>
+                <Text style={[styles.subtitle, { color: theme.accent }]}>
+                    {archivedWorks.length} karya diarsipkan
+                </Text>
+                
                 <SearchWithHistory
-                    placeholder="Cari arsip karya rilis..."
+                    placeholder="Cari arsip karya..."
                     value={searchQuery}
                     onChangeText={setSearchQuery}
                     storageKey="@archive_search_history"
                     isDark={isDark}
                 />
             </View>
+
             {loading ? (
                 <ActivityIndicator size="large" color={theme.accent} style={{ marginTop: 50 }} />
             ) : (
@@ -275,21 +284,46 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
     },
-    header: {
-        flexDirection: 'row',
+    backButton: {
+        position: 'absolute',
+        top: 50,
+        left: 20,
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: '#A53860',
+        justifyContent: 'center',
         alignItems: 'center',
-        justifyContent: 'space-between',
+        zIndex: 10,
+        elevation: 5,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.25,
+        shadowRadius: 3.84,
+    },
+    scriptoText: {
+        position: 'absolute',
+        top: 55,
+        right: 20,
+        fontSize: 18,
+        fontWeight: 'bold',
+        color: '#A53860',
+        zIndex: 10,
+        letterSpacing: 0.5,
+    },
+    topSection: {
         paddingHorizontal: 20,
-        paddingTop: 50,
+        paddingTop: 60,
         paddingBottom: 15,
     },
-    backButton: {
-        padding: 5,
-    },
-    headerTitle: {
-        fontSize: 20,
+    pageTitle: {
+        fontSize: 28,
         fontWeight: 'bold',
-        color: '#FFF',
+        marginBottom: 4,
+    },
+    subtitle: {
+        fontSize: 14,
+        marginBottom: 15,
     },
     searchContainer: {
         flexDirection: 'row',
@@ -319,15 +353,14 @@ const styles = StyleSheet.create({
     },
     workItem: {
         padding: 12,
-        borderRadius: 8,
-        marginBottom: 10,
+        borderRadius: 10,
+        marginBottom: 12,
         flexDirection: 'row',
         alignItems: 'center',
         shadowColor: '#000',
-        shadowOpacity: 0.05,
+        shadowOpacity: 0.08,
         elevation: 2,
-        borderLeftWidth: 5,
-        borderLeftColor: '#888',
+        borderWidth: 1,
     },
     thumbnail: {
         width: 60,
@@ -370,14 +403,14 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
     },
-    categoryBadge: {
+    jenisBadge: {
         paddingHorizontal: 10,
         paddingVertical: 4,
         borderRadius: 12,
         alignSelf: 'flex-start',
         marginTop: 6,
     },
-    categoryBadgeText: {
+    jenisBadgeText: {
         fontSize: 11,
         fontWeight: '600',
     },

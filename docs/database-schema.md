@@ -1209,3 +1209,76 @@ create table public.education (
   content text not null,
   created_at timestamp with time zone default now()
 );
+
+<!-- Tabel Notifikasi -->
+```
+CREATE TABLE notifications (
+  id_notification UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id_user UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  id_actor UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  target_type TEXT NOT NULL,
+  target_id UUID NOT NULL,
+  message TEXT NOT NULL,
+  is_read BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Create indexes for performance
+CREATE INDEX idx_notifications_user ON notifications(id_user);
+CREATE INDEX idx_notifications_read ON notifications(is_read);
+CREATE INDEX idx_notifications_created ON notifications(created_at DESC);
+```
+
+<!-- Buat Follow dan Following -->
+```
+-- Migration: Create follows table for followers/following system
+-- Date: 2025-12-05
+
+-- Create follows table
+CREATE TABLE IF NOT EXISTS public.follows (
+    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    follower_id UUID NOT NULL REFERENCES public.users(user_id) ON DELETE CASCADE,
+    following_id UUID NOT NULL REFERENCES public.users(user_id) ON DELETE CASCADE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    
+    -- Constraints
+    UNIQUE(follower_id, following_id),
+    CHECK (follower_id != following_id)
+);
+
+-- Create indexes for better query performance
+CREATE INDEX IF NOT EXISTS idx_follows_follower ON public.follows(follower_id);
+CREATE INDEX IF NOT EXISTS idx_follows_following ON public.follows(following_id);
+
+-- Enable Row Level Security (RLS)
+ALTER TABLE public.follows ENABLE ROW LEVEL SECURITY;
+
+-- RLS Policies
+
+-- Policy: Users can view all follows relationships
+CREATE POLICY "Anyone can view follows" 
+ON public.follows 
+FOR SELECT 
+USING (true);
+
+-- Policy: Authenticated users can follow others
+CREATE POLICY "Users can follow others" 
+ON public.follows 
+FOR INSERT 
+WITH CHECK (
+    auth.uid() = follower_id 
+    AND follower_id != following_id
+);
+
+-- Policy: Users can unfollow (delete their own follows)
+CREATE POLICY "Users can unfollow" 
+ON public.follows 
+FOR DELETE 
+USING (auth.uid() = follower_id);
+
+-- Comments for documentation
+COMMENT ON TABLE public.follows IS 'Stores follower/following relationships between users';
+COMMENT ON COLUMN public.follows.follower_id IS 'User who is following (references users.user_id)';
+COMMENT ON COLUMN public.follows.following_id IS 'User being followed (references users.user_id)';
+```

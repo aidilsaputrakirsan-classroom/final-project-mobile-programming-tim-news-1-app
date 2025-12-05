@@ -1,5 +1,6 @@
 // FUNGSI: Mengatur semua operasi data konten
 import { supabase } from './supabase';
+import { createLikeNotification } from './notificationService';
 
 // FUNGSI: Buat konten baru
 export const createContent = async (title, fill, author_id, jenis, status = 'published', cover_image = null) => {
@@ -157,6 +158,25 @@ export const likeContent = async (content_id, user_id) => {
     .select();
   
   if (error) throw new Error('Gagal menyukai konten: ' + error.message);
+
+  // Get content details to create notification
+  const { data: content } = await supabase
+    .from('content')
+    .select('id_author, title')
+    .eq('id_content', content_id)
+    .single();
+
+  if (content) {
+    // Create notification for content owner
+    await createLikeNotification(
+      content.id_author,
+      user_id,
+      'content',
+      content_id,
+      content.title
+    );
+  }
+
   return data;
 };
 

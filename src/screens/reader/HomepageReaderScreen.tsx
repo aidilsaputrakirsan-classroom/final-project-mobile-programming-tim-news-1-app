@@ -28,6 +28,7 @@ interface Promotion {
   cover_image_url: string;
   likes: number;
   saves: number;
+  author_id: string;
   author_name: string;
   author_profile_image?: string;
   is_liked?: boolean;
@@ -117,6 +118,7 @@ const HomepageReaderScreen: React.FC<HomepageReaderScreenProps> = ({ navigation 
           cover_image_url: promo.cover_image || '',
           likes: promo.likes_count || 0,
           saves: promo.saves_count || 0,
+          author_id: promo.id_author?.user_id || '',
           author_name: promo.id_author?.pen_name || promo.id_author?.username || 'Anonymous',
           author_profile_image: promo.id_author?.profile_image || '',
           is_liked: userLikes.includes(promo.id_promotion),
@@ -302,9 +304,16 @@ const HomepageReaderScreen: React.FC<HomepageReaderScreenProps> = ({ navigation 
                 <Text style={[styles.title, { color: COLORS.text }]} numberOfLines={2}>
                   {promotion.title}
                 </Text>
-                {}
+                {/* Author & Category */}
                 <View style={styles.metaRow}>
-                  <View style={styles.authorContainer}>
+                  <TouchableOpacity 
+                    style={styles.authorContainer}
+                    onPress={() => {
+                      if (promotion.author_id) {
+                        navigation.navigate('PublicProfile', { userId: promotion.author_id });
+                      }
+                    }}
+                  >
                     {promotion.author_profile_image ? (
                       <Image
                         source={{ uri: promotion.author_profile_image }}
@@ -316,7 +325,7 @@ const HomepageReaderScreen: React.FC<HomepageReaderScreenProps> = ({ navigation 
                     <Text style={[styles.authorText, { color: COLORS.text }]}>
                       {promotion.author_name}
                     </Text>
-                  </View>
+                  </TouchableOpacity>
                   <View style={[styles.categoryBadge, { backgroundColor: categoryColor }]}>
                     <Text style={[styles.categoryText, { color: '#333' }]}>{promotion.category}</Text>
                   </View>

@@ -6,13 +6,15 @@ import LoginScreen from '../screens/auth/LoginScreen';
 import SuperAdminTabNavigator from './SuperAdminTabNavigator';
 import AuthorTabNavigator from './AuthorTabNavigator';
 import ReaderTabNavigator from './ReaderTabNavigator';
-import WritingScreen from '../screens/author/WritingScreen';
 import ArchiveScreen from '../screens/author/ArchiveScreen';
 import EditScreen from '../screens/author/EditScreen';
 import EditProfileScreen from '../screens/author/EditProfileScreen';
 import CreatePromotionScreen from '../screens/author/CreatePromotionScreen';
-import ChapterWritingScreen from '../screens/author/ChapterWritingScreen';
 import ChapterManagementScreen from '../screens/author/ChapterManagementScreen';
+import ChapterWriting1 from '../screens/author/ChapterWriting1';
+import ChapterWriting2 from '../screens/author/ChapterWriting2';
+import ChapterWriting3 from '../screens/author/ChapterWriting3';
+import ChapterEditor from '../screens/author/ChapterEditor';
 import ContentDetailScreen from '../screens/author/ContentDetailScreen';
 import SuperAdminAllWorksScreen from '../screens/super_admin/SuperAdminAllWorksScreen';
 import SuperAdminAllPromotionsScreen from '../screens/super_admin/SuperAdminAllPromotionsScreen';
@@ -21,6 +23,10 @@ import SuperAdminEducationScreen from '../screens/super_admin/SuperAdminEducatio
 import GamificationScreen from '../screens/author/GamificationScreen';
 import EducationListScreen from '../screens/author/EducationListScreen';
 import EducationDetailScreen from '../screens/author/EducationDetailScreen';
+import PromotionWriting1 from '../screens/author/PromotionWriting1';
+import PromotionWriting2 from '../screens/author/PromotionWriting2';
+import ChatScreen from '../screens/author/ChatScreen';
+import PublicProfileScreen from '../screens/author/PublicProfileScreen';
 
 
 export type RootStackParamList = {
@@ -29,7 +35,6 @@ export type RootStackParamList = {
   ReaderTabs: undefined;
   AuthorStack: undefined;
   SuperAdminScreen: undefined;
-  WritingScreen: undefined;
   ArchiveScreen: undefined;
   EditScreen: { content: any };
   EditProfileScreen: undefined;
@@ -41,6 +46,22 @@ export type RootStackParamList = {
   Gamification: { userPoints: number; userLevel: number };
   EducationList: undefined;
   EducationDetail: { education: any };
+  PublicProfile: { userId: string };
+
+  ChapterWriting1: undefined;
+  ChapterWriting2: { 
+    title: string;
+    jenis: string;
+    selectedKategori: string[];
+    coverImage: string | null;
+  };
+  ChapterWriting3: {
+    title: string;
+    jenis: string;
+    selectedKategori: string[];
+    coverImage: string | null;
+    writingMode: 'single' | 'chapters';
+  };
 
   ChapterWritingScreen: { 
     mode: 'single' | 'chapters'; 
@@ -56,9 +77,24 @@ export type RootStackParamList = {
     onSaveChapters: (chapters: any[]) => void;
   };
 
+  ChapterEditor: {
+    mode: 'chapters';
+    chapterIndex: number;
+    initialContent?: any;
+    onSave: (data: any) => void;
+  };
+
   ContentDetailScreen: {
     content: any;
   };
+
+  PromotionWriting1: undefined;
+  PromotionWriting2: {
+  title: string;
+  coverImage: string | null;
+  jenis: string;
+  }
+  ChatScreen: undefined;
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -83,13 +119,15 @@ const AppNavigator: React.FC = () => (
       <Stack.Screen name="ReaderTabs" component={ReaderTabNavigator} options={{ headerShown: false }} />
       <Stack.Screen name="AuthorStack" component={AuthorTabNavigator} options={{ headerShown: false }} />
       <Stack.Screen name="SuperAdminScreen" component={SuperAdminTabNavigator} options={{ headerShown: false }} />
-      <Stack.Screen name="WritingScreen" component={WritingScreen} options={{ title: 'Tulis Karya Baru' }} />
+      <Stack.Screen name="ChapterWriting1" component={ChapterWriting1} options={{ headerShown: false }} />
+      <Stack.Screen name="ChapterWriting2" component={ChapterWriting2} options={{ headerShown: false }} />
+      <Stack.Screen name="ChapterWriting3" component={ChapterWriting3} options={{ headerShown: false }} />
       <Stack.Screen name="ArchiveScreen" component={ArchiveScreen} options={{ headerShown: false }} />
       <Stack.Screen name="EditScreen" component={EditScreen} options={{ headerShown: false }} />
       <Stack.Screen name="EditProfileScreen" component={EditProfileScreen} options={{ headerShown: false }} />
       <Stack.Screen name="CreatePromotionScreen" component={CreatePromotionScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="ChapterWritingScreen" component={ChapterWritingScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ChapterManagementScreen" component={ChapterManagementScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="ChapterEditor" component={ChapterEditor} options={{ headerShown: false }} />
       <Stack.Screen name="ContentDetailScreen" component={ContentDetailScreen} options={{ headerShown: false }} />
       <Stack.Screen name="SuperAdminAllWorksScreen" component={SuperAdminAllWorksScreen} options={{ headerTitle: '' }} />
       <Stack.Screen name="SuperAdminAllPromotionsScreen" component={SuperAdminAllPromotionsScreen} options={{ headerTitle: '' }} />
@@ -98,6 +136,10 @@ const AppNavigator: React.FC = () => (
       <Stack.Screen name="Gamification" component={GamificationScreen} options={{ headerShown: false }} />
       <Stack.Screen name="EducationList" component={EducationListScreen} options={{ headerShown: false }} />
       <Stack.Screen name="EducationDetail" component={EducationDetailScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="PromotionWriting1" component={PromotionWriting1} options={{ headerShown: false }} />
+      <Stack.Screen name="PromotionWriting2" component={PromotionWriting2} options={{ headerShown: false }} />
+      <Stack.Screen name="ChatScreen" component={ChatScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="PublicProfile" component={PublicProfileScreen} options={{ headerShown: false }} />
     </Stack.Navigator>
   </NavigationContainer>
 );

@@ -2,17 +2,22 @@ import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, Animated, Modal, Easing, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { getUserPoints, getUserPointsHistory } from '../../services/gamificationService';
+import { supabase } from '../../services/supabase';
 
 const { width } = Dimensions.get('window');
 
 const GamificationScreen = ({ navigation, route }) => {
-  const { userPoints = 60, userLevel = 2 } = route.params || {};
+  const [userPoints, setUserPoints] = useState(0);
+  const [userLevel, setUserLevel] = useState(1);
   
   const scaleAnim = useRef(new Animated.Value(0)).current;
   const rotateAnim = useRef(new Animated.Value(0)).current;
   const shimmerAnim = useRef(new Animated.Value(0)).current;
   const [selectedLevel, setSelectedLevel] = useState(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [pointHistory, setPointHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   // Scripto Color Palette
   const SCRIPTO_COLORS = {
@@ -35,28 +40,47 @@ const GamificationScreen = ({ navigation, route }) => {
     { level: 10, minPoints: 450, maxPoints: 500, color: ['#FFD700', '#FFA500'] as const },
   ]);
 
-  // Dummy history poin (TODO: Fetch dari Supabase based on user activity)
-  const [pointHistory] = useState([
-    { date: '2 Des 2025', activity: 'Unggah Karya Baru', points: 5, type: 'Novel' },
-    { date: '1 Des 2025', activity: 'Buat Draft', points: 5, type: 'Cerpen' },
-    { date: '30 Nov 2025', activity: 'Memperbaiki Draft', points: 5, type: 'Puisi' },
-    { date: '29 Nov 2025', activity: 'Buat Promosi', points: 5, type: 'Novel' },
-    { date: '28 Nov 2025', activity: 'Unggah Karya Baru', points: 5, type: 'Prosa' },
-    { date: '27 Nov 2025', activity: 'Buat Draft', points: 5, type: 'Pantun' },
-    { date: '26 Nov 2025', activity: 'Memperbaiki Draft', points: 5, type: 'Syair' },
-    { date: '25 Nov 2025', activity: 'Buat Promosi', points: 5, type: 'Novel' },
-    { date: '24 Nov 2025', activity: 'Unggah Karya Baru', points: 5, type: 'Cerpen' },
-    { date: '23 Nov 2025', activity: 'Buat Draft', points: 5, type: 'Novel' },
-    { date: '22 Nov 2025', activity: 'Memperbaiki Draft', points: 5, type: 'Puisi' },
-    { date: '21 Nov 2025', activity: 'Buat Promosi', points: 5, type: 'Novel' },
-  ]);
+  // Load data real dari database
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        setLoading(true);
+        const { data: { session } } = await supabase.auth.getSession();
+        const userId = session?.user?.id;
+        
+        if (userId) {
+          // Fetch user points dan level
+          const pointsData = await getUserPoints(userId);
+          if (pointsData) {
+            setUserPoints(pointsData.points);
+            setUserLevel(pointsData.level);
+          }
+          
+          // Fetch point history
+          const history = await getUserPointsHistory(userId);
+          setPointHistory(history);
+        }
+      } catch (error) {
+        console.error('Error loading gamification data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    loadData();
+    
+    // Reload saat screen focus
+    const unsubscribe = navigation.addListener('focus', loadData);
+    return unsubscribe;
+  }, [navigation]);
 
   const getCurrentLevel = () => {
     return levels.find(l => userPoints >= l.minPoints && userPoints < l.maxPoints) || levels[levels.length - 1];
   };
 
   const currentLevel = getCurrentLevel();
-  const progress = ((userPoints - currentLevel.minPoints) / 50) * 100;
+  const pointsInCurrentLevel = userPoints - currentLevel.minPoints;
+  const progress = (pointsInCurrentLevel / 50) * 100;
 
   const animateLevel = () => {
     scaleAnim.setValue(0);
@@ -196,7 +220,7 @@ const GamificationScreen = ({ navigation, route }) => {
               <View style={[styles.progressBar, { width: `${progress}%` }]} />
             </View>
             <Text style={styles.progressText}>
-              {userPoints - currentLevel.minPoints} / 50 poin untuk level berikutnya
+              {pointsInCurrentLevel} / 50 poin untuk level berikutnya
             </Text>
           </LinearGradient>
         </Animated.View>
@@ -322,6 +346,19 @@ const GamificationScreen = ({ navigation, route }) => {
             const isUnlocked = userPoints >= level.minPoints;
             const isCurrent = level.level === currentLevel.level;
             
+            // Hitung progress real untuk level ini
+            let levelProgress = 0;
+            let levelProgressText = `${level.minPoints} - ${level.maxPoints}`;
+            
+            if (isCurrent) {
+              const pointsInLevel = userPoints - level.minPoints;
+              levelProgress = (pointsInLevel / 50) * 100;
+              levelProgressText = `${userPoints} / ${level.maxPoints} poin`;
+            } else if (isUnlocked) {
+              levelProgress = 100;
+              levelProgressText = `${level.maxPoints} / ${level.maxPoints} poin`;
+            }
+            
             return (
               <TouchableOpacity
                 key={level.level}
@@ -338,8 +375,13 @@ const GamificationScreen = ({ navigation, route }) => {
                   <View style={styles.levelInfo}>
                     <Text style={styles.levelItemTitle}>Level {level.level}</Text>
                     <Text style={styles.levelItemRange}>
-                      {level.minPoints} - {level.maxPoints} Poin
+                      {levelProgressText}
                     </Text>
+                    {(isCurrent || isUnlocked) && (
+                      <View style={styles.miniProgressBar}>
+                        <View style={[styles.miniProgressFill, { width: `${levelProgress}%` }]} />
+                      </View>
+                    )}
                   </View>
                   {isCurrent && (
                     <View style={styles.currentBadge}>
@@ -730,6 +772,19 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: 'rgba(255, 255, 255, 0.8)',
     marginTop: 2,
+  },
+  miniProgressBar: {
+    width: '100%',
+    height: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    borderRadius: 2,
+    marginTop: 6,
+    overflow: 'hidden',
+  },
+  miniProgressFill: {
+    height: '100%',
+    backgroundColor: '#FFF',
+    borderRadius: 2,
   },
   currentBadge: {
     backgroundColor: '#FFD700',

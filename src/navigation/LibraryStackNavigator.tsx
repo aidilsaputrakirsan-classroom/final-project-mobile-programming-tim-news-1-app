@@ -2,12 +2,16 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import LibraryReaderScreen from '../screens/reader/LibraryReaderScreen';
 import LibrarySearchScreen from '../screens/reader/LibrarySearchScreen';
+import LibrarySavedScreen from '../screens/reader/LibrarySavedScreen';
+import LibraryLikedScreen from '../screens/reader/LibraryLikedScreen';
 import ContentDetailReaderScreen from '../screens/reader/ContentDetailReaderScreen';
 import ChapterReaderScreen from '../screens/reader/ChapterReaderScreen';
 
 export type LibraryStackParamList = {
   LibraryHome: undefined;
   LibrarySearch: { jenis: string; kategori: string[] };
+  LibrarySaved: undefined;
+  LibraryLiked: undefined;
   ContentDetailReader: { contentId: string };
   ChapterReaderScreen: { contentTitle: string; chapter: any; chapterIndex: number; totalChapters: number };
 };
@@ -33,6 +37,16 @@ const LibraryStackNavigator: React.FC = () => {
         name="LibrarySearch" 
         component={LibrarySearchScreen}
         options={{ title: 'Hasil Pencarian' }}
+      />
+      <Stack.Screen 
+        name="LibrarySaved" 
+        component={LibrarySavedScreen}
+        options={{ title: 'Karya Disimpan' }}
+      />
+      <Stack.Screen 
+        name="LibraryLiked" 
+        component={LibraryLikedScreen}
+        options={{ title: 'Karya Disukai' }}
       />
       <Stack.Screen 
         name="ContentDetailReader" 

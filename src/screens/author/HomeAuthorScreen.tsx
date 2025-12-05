@@ -9,6 +9,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
 import { fetchAllPromotions, toggleLikePromotion, toggleSavePromotion } from '../../services/promotionService';
 import { getUserPoints } from '../../services/gamificationService';
+import { fetchNotifications, markAsRead, markAllAsRead, getUnreadCount } from '../../services/notificationService';
 import SearchWithHistory from '../../components/SearchWithHistory';
 
 const { width } = Dimensions.get('window');
@@ -22,17 +23,22 @@ const HomeAuthorScreen = ({ navigation }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [userPoints, setUserPoints] = useState(0);
   const [userLevel, setUserLevel] = useState(1);
-  const [topPromotions, setTopPromotions] = useState([]);
-  const [promotions, setPromotions] = useState([]);
+  const [topPromotions, setTopPromotions] = useState<any[]>([]);
+  const [promotions, setPromotions] = useState<any[]>([]);
   const [news, setNews] = useState([]);
   const [userId, setUserId] = useState(null);
   const [userName, setUserName] = useState('Intniaaa20');
   const [profileImage, setProfileImage] = useState(null);
-  const [notifications, setNotifications] = useState(2);
+  const [notifications, setNotifications] = useState(0);
+  const [notificationList, setNotificationList] = useState([]);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const notificationAnim = useRef(new Animated.Value(0)).current;
   const [showNewsScroll, setShowNewsScroll] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filteredPromotions, setFilteredPromotions] = useState([]);
   const newsAnim = useRef(new Animated.Value(0)).current;
+  const [showTop3, setShowTop3] = useState(false);
+  const top3Anim = useRef(new Animated.Value(0)).current;
 
   // Scripto Color Palette - ONLY THESE COLORS!
   const SCRIPTO_COLORS = {
@@ -91,14 +97,26 @@ const HomeAuthorScreen = ({ navigation }) => {
       setPromotions(promotionsData);
       setFilteredPromotions(promotionsData);
       
-      // Get top 3 by likes
-      const sorted = [...promotionsData].sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0));
-      setTopPromotions(sorted.slice(0, 3));
+      // Top 3 jenis promosi: ambil promosi dengan likes terbanyak per jenis, tanpa duplikat jenis
+      const jenisMap: { [key: string]: any } = {};
+      promotionsData.forEach(promo => {
+        const jenis = promo.jenis || 'Umum';
+        if (!jenisMap[jenis] || (promo.likes_count || 0) > (jenisMap[jenis].likes_count || 0)) {
+          jenisMap[jenis] = promo;
+        }
+      });
+      // Ambil semua promosi unik per jenis, lalu sort likes_count
+      const topPromos = (Object.values(jenisMap) as any[])
+        .sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0))
+        .slice(0, 3);
+      setTopPromotions(topPromos);
 
       // Calculate user level based on points (50 per level)
       const calculatedLevel = Math.floor(userPoints / 50) + 1;
       setUserLevel(calculatedLevel);
 
+      // Load notifications
+      loadNotifications();
       loadNews();
       
     } catch (error) {
@@ -106,6 +124,77 @@ const HomeAuthorScreen = ({ navigation }) => {
       Alert.alert('Error', 'Gagal memuat data');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadNotifications = async () => {
+    try {
+      if (!userId) return;
+      const notifs = await fetchNotifications(userId);
+      setNotificationList(notifs);
+      const unread = await getUnreadCount(userId);
+      setNotifications(unread);
+    } catch (error) {
+      console.error('Error loading notifications:', error);
+    }
+  };
+
+  const toggleNotificationSidebar = () => {
+    if (showNotifications) {
+      Animated.timing(notificationAnim, {
+        toValue: 0,
+        duration: 250,
+        useNativeDriver: true,
+      }).start(() => setShowNotifications(false));
+    } else {
+      setShowNotifications(true);
+      Animated.timing(notificationAnim, {
+        toValue: 1,
+        duration: 250,
+        useNativeDriver: true,
+      }).start();
+    }
+  };
+
+  const toggleTop3Sidebar = () => {
+    if (showTop3) {
+      Animated.timing(top3Anim, {
+        toValue: 0,
+        duration: 250,
+        useNativeDriver: false,
+      }).start(() => setShowTop3(false));
+    } else {
+      setShowTop3(true);
+      Animated.timing(top3Anim, {
+        toValue: 1,
+        duration: 250,
+        useNativeDriver: false,
+      }).start();
+    }
+  };
+
+  const handleNotificationPress = async (notif) => {
+    // Mark as read
+    if (!notif.is_read) {
+      await markAsRead(notif.id_notification);
+      loadNotifications();
+    }
+
+    // Navigate to target
+    if (notif.target_type === 'content') {
+      navigation.navigate('ContentDetailReader', { contentId: notif.target_id });
+    } else if (notif.target_type === 'promotion') {
+      // Close sidebar and scroll to promotion
+      toggleNotificationSidebar();
+    }
+  };
+
+  const handleMarkAllAsRead = async () => {
+    try {
+      await markAllAsRead(userId);
+      loadNotifications();
+    } catch (error) {
+      Alert.alert('Error', 'Gagal menandai semua sebagai dibaca');
     }
   };
 
@@ -272,6 +361,37 @@ const HomeAuthorScreen = ({ navigation }) => {
     }
   };
 
+  const handleDeletePromotion = async (promotionId, index) => {
+    Alert.alert(
+      'Hapus Promosi',
+      'Apakah Anda yakin ingin menghapus promosi ini?',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Hapus',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const { error } = await supabase
+                .from('promotion')
+                .delete()
+                .eq('id_promotion', promotionId);
+
+              if (error) throw error;
+
+              const updated = promotions.filter((_, i) => i !== index);
+              setPromotions(updated);
+              setFilteredPromotions(updated);
+              Alert.alert('Berhasil', 'Promosi berhasil dihapus!');
+            } catch (error) {
+              Alert.alert('Error', 'Gagal menghapus promosi: ' + error.message);
+            }
+          }
+        }
+      ]
+    );
+  };
+
   const handleComment = (promotionId) => {
     // TODO: Navigate to comment screen
     console.log('Comment:', promotionId);
@@ -313,7 +433,7 @@ const HomeAuthorScreen = ({ navigation }) => {
       {/* Top Bar: Scripto (left), Notification (right) - Tanpa header tambahan */}
       <View style={styles.topBar}>
         <Text style={styles.scriptoText}>Scripto</Text>
-        <TouchableOpacity style={styles.notifIcon}>
+        <TouchableOpacity style={styles.notifIcon} onPress={toggleNotificationSidebar}>
           <Ionicons name="notifications-outline" size={28} color={SCRIPTO_COLORS.dark} />
           {notifications > 0 && (
             <View style={styles.notificationBadge}>
@@ -444,29 +564,50 @@ const HomeAuthorScreen = ({ navigation }) => {
 
         {/* Top 3 Kategori Promosi - BI Dashboard */}
         <View style={styles.section}>
-          <View style={styles.sectionHeader}>
+          <TouchableOpacity 
+            style={styles.sectionHeader}
+            onPress={toggleTop3Sidebar}
+            activeOpacity={0.7}
+          >
             <Ionicons name="trophy" size={20} color={SCRIPTO_COLORS.dark} />
             <Text style={styles.sectionTitle}>Top 3 Jenis dengan Likes Terbanyak</Text>
-          </View>
-          <View style={styles.topPromoList}>
-            {topPromotions.map((promo, index) => (
-              <View key={promo.id_promotion} style={styles.topPromoItem}>
-                <View style={[styles.rankBadge, { 
-                  backgroundColor: index === 0 ? '#FFD700' : index === 1 ? '#C0C0C0' : '#CD7F32' 
-                }]}>
-                  <Text style={styles.rankText}>#{index + 1}</Text>
-                </View>
-                <View style={[styles.jenisTag, { backgroundColor: JENIS_COLORS[promo.jenis] || SCRIPTO_COLORS.dark }]}>
-                  <Text style={styles.jenisTagText}>{promo.jenis}</Text>
-                </View>
-                <View style={{ flex: 1 }} />
-                <View style={styles.likeSection}>
-                  <Ionicons name="heart" size={18} color="#FF3B30" />
-                  <Text style={styles.likeCount}>{promo.likes_count || 0}</Text>
-                </View>
+            <Ionicons 
+              name={showTop3 ? "chevron-up" : "chevron-down"} 
+              size={20} 
+              color={SCRIPTO_COLORS.dark} 
+            />
+          </TouchableOpacity>
+          
+          {showTop3 && (
+            <Animated.View style={{
+              maxHeight: top3Anim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0, 300],
+              }),
+              opacity: top3Anim,
+              overflow: 'hidden',
+            }}>
+              <View style={styles.topPromoList}>
+                {topPromotions.map((promo, index) => (
+                  <View key={promo.id_promotion} style={styles.topPromoItem}>
+                    <View style={[styles.rankBadge, { 
+                      backgroundColor: index === 0 ? SCRIPTO_COLORS.dark : index === 1 ? SCRIPTO_COLORS.dark : SCRIPTO_COLORS.dark 
+                    }]}>
+                      <Text style={styles.rankText}>{index + 1}</Text>
+                    </View>
+                    <View style={[styles.jenisTag, { backgroundColor: JENIS_COLORS[promo.jenis] || SCRIPTO_COLORS.dark }]}>
+                      <Text style={styles.jenisTagText}>{promo.jenis}</Text>
+                    </View>
+                    <View style={{ flex: 1 }} />
+                    <View style={styles.likeSection}>
+                      <Ionicons name="heart" size={18} color="#FF3B30" />
+                      <Text style={styles.likeCount}>{promo.likes_count || 0}</Text>
+                    </View>
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
+            </Animated.View>
+          )}
         </View>
 
         {/* Search Bar for Promotions */}
@@ -488,7 +629,14 @@ const HomeAuthorScreen = ({ navigation }) => {
             }]}>
               {/* Card Header */}
               <View style={styles.cardHeader}>
-                <View style={styles.authorInfo}>
+                <TouchableOpacity 
+                  style={styles.authorInfo}
+                  onPress={() => {
+                    if (item.id_author && item.id_author !== userId) {
+                      navigation.navigate('PublicProfile', { userId: item.id_author });
+                    }
+                  }}
+                >
                   {item.author_profile_image ? (
                     <Image source={{ uri: item.author_profile_image }} style={styles.authorAvatar} />
                   ) : (
@@ -511,7 +659,16 @@ const HomeAuthorScreen = ({ navigation }) => {
                       )}
                     </View>
                   </View>
-                </View>
+                </TouchableOpacity>
+                {/* Delete button for own promotions */}
+                {item.id_author === userId && (
+                  <TouchableOpacity
+                    style={styles.deleteButton}
+                    onPress={() => handleDeletePromotion(item.id_promotion, index)}
+                  >
+                    <Ionicons name="trash-outline" size={22} color="#FF3B30" />
+                  </TouchableOpacity>
+                )}
               </View>
 
               {/* Cover Image */}
@@ -595,13 +752,98 @@ const HomeAuthorScreen = ({ navigation }) => {
         )}
       </ScrollView>
 
-      {/* FAB */}
+      {/* FAB - Simple Plus Icon */}
       <TouchableOpacity 
-        style={[styles.fab, { backgroundColor: SCRIPTO_COLORS.dark }]}
-        onPress={() => navigation.navigate('CreatePromotionScreen')}
+        style={styles.fab}
+        onPress={() => navigation.navigate('PromotionWriting1')}
       >
-        <Ionicons name="add" size={32} color="#FFF" />
+        <Ionicons name="add" size={30} color="#FFF" />
       </TouchableOpacity>
+
+      {/* Notification Sidebar */}
+      <Animated.View
+        style={[
+          styles.notificationSidebar,
+          {
+            transform: [{
+              translateX: notificationAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [400, 0]
+              })
+            }]
+          }
+        ]}
+      >
+        <View style={styles.notificationHeader}>
+          <Text style={styles.notificationTitle}>Notifikasi</Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {notifications > 0 && (
+              <TouchableOpacity onPress={handleMarkAllAsRead}>
+                <Ionicons name="checkmark-done" size={24} color="#A53860" />
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity onPress={toggleNotificationSidebar}>
+              <Ionicons name="close" size={28} color="#A53860" />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <ScrollView style={styles.notificationList} showsVerticalScrollIndicator={false}>
+          {notificationList.length > 0 ? (
+            notificationList.map((notif, index) => (
+              <TouchableOpacity
+                key={notif.id_notification}
+                style={[
+                  styles.notificationItem,
+                  !notif.is_read && styles.notificationUnread
+                ]}
+                onPress={() => handleNotificationPress(notif)}
+              >
+                <View style={styles.notificationIcon}>
+                  {notif.actor?.profile_image ? (
+                    <Image source={{ uri: notif.actor.profile_image }} style={styles.notificationAvatar} />
+                  ) : (
+                    <View style={[styles.notificationAvatar, styles.avatarPlaceholder]}>
+                      <Ionicons name="person" size={20} color="#999" />
+                    </View>
+                  )}
+                </View>
+                <View style={styles.notificationContent}>
+                  <Text style={[styles.notificationMessage, !notif.is_read && styles.notificationTextBold]}>
+                    <Text style={styles.notificationActor}>
+                      {notif.actor?.pen_name || notif.actor?.username || 'Seseorang'}
+                    </Text>
+                    {' '}{notif.message}
+                  </Text>
+                  <Text style={styles.notificationTime}>
+                    {new Date(notif.created_at).toLocaleDateString('id-ID', { 
+                      day: 'numeric', 
+                      month: 'short', 
+                      hour: '2-digit', 
+                      minute: '2-digit' 
+                    })}
+                  </Text>
+                </View>
+                {!notif.is_read && <View style={styles.unreadDot} />}
+              </TouchableOpacity>
+            ))
+          ) : (
+            <View style={styles.emptyNotifications}>
+              <Ionicons name="notifications-off-outline" size={60} color="#ccc" />
+              <Text style={styles.emptyNotificationText}>Belum ada notifikasi</Text>
+            </View>
+          )}
+        </ScrollView>
+      </Animated.View>
+
+      {/* Notification Overlay */}
+      {showNotifications && (
+        <TouchableOpacity
+          style={styles.notificationOverlay}
+          activeOpacity={1}
+          onPress={toggleNotificationSidebar}
+        />
+      )}
     </View>
   );
 };
@@ -918,6 +1160,12 @@ const styles = StyleSheet.create({
   authorInfo: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+  },
+  deleteButton: {
+    padding: 8,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 59, 48, 0.1)',
   },
   authorAvatar: {
     width: 40,
@@ -994,12 +1242,111 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
+    backgroundColor: '#A53860',
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
     shadowOpacity: 0.3,
     shadowRadius: 5,
     elevation: 10,
+  },
+  notificationSidebar: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: 350,
+    backgroundColor: '#fff',
+    shadowColor: '#000',
+    shadowOffset: { width: -2, height: 0 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 10,
+    zIndex: 1000,
+  },
+  notificationHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 60,
+    paddingBottom: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(165, 56, 96, 0.1)',
+  },
+  notificationTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#A53860',
+  },
+  notificationList: {
+    flex: 1,
+    paddingHorizontal: 10,
+  },
+  notificationItem: {
+    flexDirection: 'row',
+    padding: 12,
+    marginVertical: 4,
+    marginHorizontal: 8,
+    borderRadius: 10,
+    backgroundColor: '#f8f8f8',
+  },
+  notificationUnread: {
+    backgroundColor: '#FFF3E0',
+  },
+  notificationIcon: {
+    marginRight: 12,
+  },
+  notificationAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+  },
+  notificationContent: {
+    flex: 1,
+  },
+  notificationMessage: {
+    fontSize: 13,
+    color: '#333',
+    lineHeight: 18,
+  },
+  notificationTextBold: {
+    fontWeight: '600',
+  },
+  notificationActor: {
+    fontWeight: 'bold',
+    color: '#A53860',
+  },
+  notificationTime: {
+    fontSize: 11,
+    color: '#999',
+    marginTop: 4,
+  },
+  unreadDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#A53860',
+    marginLeft: 8,
+  },
+  emptyNotifications: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 100,
+  },
+  emptyNotificationText: {
+    fontSize: 14,
+    color: '#999',
+    marginTop: 12,
+  },
+  notificationOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    zIndex: 999,
   },
 });
 

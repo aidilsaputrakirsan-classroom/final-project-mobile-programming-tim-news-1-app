@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useContext } from 'react';
-import {View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Image, RefreshControl, Alert,} from 'react-native';
+import React, { useState, useEffect, useContext, useRef } from 'react';
+import {View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Image, RefreshControl, Alert, Animated, Dimensions,} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeContext } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
@@ -30,31 +30,92 @@ interface LibrarySearchScreenProps {
   navigation: LibrarySearchNavigationProp;
 }
 
+const JENIS_LIST = [
+  { name: 'Semua', color: '#A53860' },
+  { name: 'Novel', color: '#A53860' },
+  { name: 'Cerpen', color: '#FF6B35' },
+  { name: 'Prosa', color: '#F7931E' },
+  { name: 'Puisi', color: '#FDC830' },
+  { name: 'Pantun', color: '#37B7C3' },
+  { name: 'Syair', color: '#088395' },
+  { name: 'Umum', color: '#71C9CE' },
+];
+
+const KATEGORI_LIST = [
+  { id: 'Semua', name: 'Semua', color: '#A53860', icon: 'apps' },
+  { id: 'Horor', name: 'Horor', color: '#fb2727ff', icon: 'skull' },
+  { id: 'Romansa', name: 'Romansa', color: '#ff1db4ff', icon: 'heart' },
+  { id: 'Fiksi', name: 'Fiksi', color: '#36fa33ff', icon: 'planet' },
+  { id: 'Fiksi Ilmiah', name: 'Fiksi Ilmiah', color: '#1f66ffff', icon: 'rocket' },
+  { id: 'Misteri', name: 'Misteri', color: '#7719f1ff', icon: 'search' },
+  { id: 'Aksi Petualangan', name: 'Aksi Petualangan', color: '#fb7814ff', icon: 'bicycle' },
+  { id: 'Komedi', name: 'Komedi', color: '#fffb13ef', icon: 'happy' },
+  { id: 'Biografi', name: 'Biografi', color: '#32f1f7ff', icon: 'person' },
+];
+
 const getjenisColor = (jenis: string): string => {
-  const JENIS: { [key: string]: string } = {
-    'Semua': '#A53860',
-    'Novel': '#9E335E',
-    'Cerpen': '#6A5ACD',
-    'Prosa': '#FFB5A7',
-    'Puisi': '#81C784',
-    'Pantun': '#FFD700',
-    'Syair': '#008080',
-    'Umum': '#C39BD3',
-  };
-  return JENIS[jenis] || '#A53860';
+  const found = JENIS_LIST.find(j => j.name === jenis);
+  return found?.color || '#A53860';
 };
+
 const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, navigation }) => {
-  const { jenis, kategori } = route.params;
+  const initialJenis = route.params?.jenis || 'Semua';
+  const initialKategori = route.params?.kategori || ['Semua'];
+  
   const { COLORS } = useContext(ThemeContext);
+  const [selectedJenis, setSelectedJenis] = useState<string>(initialJenis);
+  const [selectedKategori, setSelectedKategori] = useState<string[]>(initialKategori);
+  const [showFilter, setShowFilter] = useState(false);
+  const filterAnim = useRef(new Animated.Value(0)).current;
   const [allContents, setAllContents] = useState<Content[]>([]);
   const [filteredContents, setFilteredContents] = useState<Content[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [userId, setUserId] = useState<string | null>(null);
+  
+  const toggleSidebar = () => {
+    if (showFilter) {
+      Animated.timing(filterAnim, {
+        toValue: 0,
+        duration: 250,
+        useNativeDriver: true,
+      }).start(() => setShowFilter(false));
+    } else {
+      setShowFilter(true);
+      Animated.timing(filterAnim, {
+        toValue: 1,
+        duration: 250,
+        useNativeDriver: true,
+      }).start();
+    }
+  };
+
+  const handleJenisSelect = (jenisName: string) => {
+    setSelectedJenis(jenisName);
+  };
+
+  const handleKategoriSelect = (kategoriId: string) => {
+    if (kategoriId === 'Semua') {
+      setSelectedKategori(['Semua']);
+    } else {
+      const newKategori = selectedKategori.filter(k => k !== 'Semua');
+      if (newKategori.includes(kategoriId)) {
+        const filtered = newKategori.filter((g) => g !== kategoriId);
+        setSelectedKategori(filtered.length === 0 ? ['Semua'] : filtered);
+      } else {
+        if (newKategori.length < 3) {
+          setSelectedKategori([...newKategori, kategoriId]);
+        } else {
+          Alert.alert('Maksimal 3 Kategori', 'Anda hanya bisa memilih maksimal 3 kategori');
+        }
+      }
+    }
+  };
+
   useEffect(() => {
     loadContents();
-  }, [jenis, kategori]);
+  }, [selectedJenis, selectedKategori]);
   useEffect(() => {
     if (searchQuery.trim() === '') {
       setFilteredContents(allContents);
@@ -67,7 +128,7 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
   }, [searchQuery, allContents]);
   const loadContents = async () => {
     try {
-      console.log('[LibrarySearch] Fetching contents...', { jenis, kategori });
+      console.log('[LibrarySearch] Fetching contents...', { selectedJenis, selectedKategori });
       const { data: { user } } = await supabase.auth.getUser();
       setUserId(user?.id || null);
       const stripHtmlTags = (html: string): string => {
@@ -94,8 +155,8 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
         `)
         .eq('status', 'published')
         .order('created_at', { ascending: false });
-      if (jenis !== 'Semua') {
-        query = query.eq('jenis', jenis);
+      if (selectedJenis !== 'Semua') {
+        query = query.eq('jenis', selectedJenis);
       }
       const { data: contentData, error } = await query;
       if (error) {
@@ -104,10 +165,10 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
       }
       console.log('[LibrarySearch] Raw contents fetched:', contentData?.length || 0);
       let filtered = contentData || [];
-      if (!kategori.includes('Semua')) {
+      if (!selectedKategori.includes('Semua')) {
         filtered = filtered.filter((content) => {
           const contentkategori = content.kategori || [];
-          return kategori.some((selectedkategori) => contentkategori.includes(selectedkategori));
+          return selectedKategori.some((selectedkat) => contentkategori.includes(selectedkat));
         });
       }
       console.log('[LibrarySearch] After kategori filter:', filtered.length);
@@ -279,65 +340,32 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
   }
   return (
     <View style={[styles.container, { backgroundColor: COLORS.background }]}>
-      {}
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+      {/* Header Simple */}
+      <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+          <Ionicons name="arrow-back" size={28} color="#A53860" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Hasil Pencarian</Text>
-        <View style={{ width: 28 }} />
+        <TouchableOpacity onPress={toggleSidebar} style={styles.filterButton}>
+          <Ionicons name="options" size={28} color="#A53860" />
+        </TouchableOpacity>
       </View>
-      {}
-      <View style={[styles.filterInfo, { backgroundColor: COLORS.card, borderBottomColor: COLORS.border }]}>
-        <View style={styles.filterHeader}>
-          <Ionicons name="filter" size={18} color={COLORS.primary} />
-          <Text style={[styles.filterHeaderText, { color: COLORS.text }]}>Filter Aktif</Text>
+      
+      {/* Filter Active Indicator */}
+      {(selectedJenis !== 'Semua' || !selectedKategori.includes('Semua')) && (
+        <View style={styles.filterIndicator}>
+          <Text style={styles.filterIndicatorText}>
+            Filter Aktif: {selectedJenis !== 'Semua' ? selectedJenis : 'Semua Jenis'}
+            {!selectedKategori.includes('Semua') && ` - ${selectedKategori.join(', ')}`}
+          </Text>
+          <TouchableOpacity onPress={() => {
+            setSelectedJenis('Semua');
+            setSelectedKategori(['Semua']);
+          }}>
+            <Text style={styles.resetText}>Reset</Text>
+          </TouchableOpacity>
         </View>
-        <View style={styles.filterContent}>
-          {}
-          <View style={styles.filterItem}>
-            <Text style={[styles.filterItemLabel, { color: COLORS.lightText }]}>KATEGORI</Text>
-            <View style={[styles.kategoriTag, { backgroundColor: getjenisColor(jenis) }]}>
-              <Ionicons name="bookmark" size={10} color="#333" />
-              <Text style={[styles.kategoriTagText, { color: '#333' }]}>{jenis}</Text>
-            </View>
-          </View>
-          {}
-          <View style={[styles.filterDivider, { backgroundColor: COLORS.border }]} />
-          {}
-          <View style={styles.filterItem}>
-            <Text style={[styles.filterItemLabel, { color: COLORS.lightText }]}>kategori</Text>
-            <View style={styles.kategoriList}>
-              {kategori.map((kategori, index) => {
-                const kategoriColors: { [key: string]: string } = {
-                  'Semua': '#A53860',
-                  'Horor': '#fb2727ff',
-                  'Romansa': '#ff1db4ff',
-                  'Fiksi': '#36fa33ff',
-                  'Fiksi Ilmiah': '#1f66ffff',
-                  'Misteri': '#7719f1ff',
-                  'Aksi Petualangan': '#fb7814ff',
-                  'Komedi': '#fffbf13ef',
-                  'Biografi': '#32f1f7ff',
-                };
-                const kategoriColor = kategoriColors[kategori] || '#A53860';
-                return (
-                  <View key={index} style={[styles.kategoriTag, { backgroundColor: kategoriColor }]}>
-                    <Ionicons name="pricetag" size={10} color="#333" />
-                    <Text style={[styles.kategoriTagText, { color: '#333' }]}>{kategori}</Text>
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        </View>
-      </View>
-      {}
-      <View style={styles.instructionSection}>
-        <Text style={[styles.instructionText, { color: COLORS.text }]}>
-          Silakan cari yang Anda inginkan
-        </Text>
-      </View>
+      )}
       {}
       <View style={styles.searchSection}>
         <SearchWithHistory
@@ -466,6 +494,97 @@ const LibrarySearchScreen: React.FC<LibrarySearchScreenProps> = ({ route, naviga
           </React.Fragment>
         )}
       </ScrollView>
+
+      {/* Sidebar Filter */}
+      <Animated.View
+        style={[
+          styles.sidebar,
+          {
+            transform: [{
+              translateX: filterAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [300, 0]
+              })
+            }]
+          }
+        ]}
+      >
+        <View style={styles.sidebarHeader}>
+          <Text style={styles.sidebarTitle}>Filter Karya</Text>
+          <TouchableOpacity onPress={toggleSidebar}>
+            <Ionicons name="close" size={28} color="#A53860" />
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView style={styles.sidebarContent} showsVerticalScrollIndicator={false}>
+          {/* Jenis Filter */}
+          <View style={styles.filterGroup}>
+            <Text style={styles.filterGroupTitle}>Jenis Karya</Text>
+            <View style={styles.filterOptions}>
+              {JENIS_LIST.map((jenis) => (
+                <TouchableOpacity
+                  key={jenis.name}
+                  style={[
+                    styles.filterChip,
+                    {
+                      backgroundColor: selectedJenis === jenis.name ? jenis.color : '#fff',
+                      borderColor: selectedJenis === jenis.name ? jenis.color : '#ddd'
+                    }
+                  ]}
+                  onPress={() => handleJenisSelect(jenis.name)}
+                >
+                  <Text style={[
+                    styles.filterChipText,
+                    selectedJenis === jenis.name && { color: '#fff' }
+                  ]}>
+                    {jenis.name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          {/* Kategori Filter */}
+          <View style={styles.filterGroup}>
+            <Text style={styles.filterGroupTitle}>Kategori</Text>
+            <Text style={styles.filterGroupSubtitle}>Maksimal 3 kategori</Text>
+            <View style={styles.filterOptions}>
+              {KATEGORI_LIST.map((kategori) => {
+                const isSelected = selectedKategori.includes(kategori.name);
+                return (
+                  <TouchableOpacity
+                    key={kategori.id}
+                    style={[
+                      styles.filterChip,
+                      {
+                        backgroundColor: isSelected ? kategori.color : '#fff',
+                        borderColor: isSelected ? kategori.color : '#ddd'
+                      }
+                    ]}
+                    onPress={() => handleKategoriSelect(kategori.name)}
+                  >
+                    <Text style={[
+                      styles.filterChipText,
+                      isSelected && { color: '#fff' }
+                    ]}>
+                      {kategori.name}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        </ScrollView>
+      </Animated.View>
+
+      {/* Sidebar Overlay */}
+      {showFilter && (
+        <TouchableOpacity
+          style={styles.sidebarOverlay}
+          activeOpacity={1}
+          onPress={toggleSidebar}
+        />
+      )}
     </View>
   );
 };
@@ -477,122 +596,50 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingHorizontal: 20,
     paddingTop: 50,
     paddingBottom: 15,
-    paddingHorizontal: 16,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(165, 56, 96, 0.1)',
   },
   backButton: {
-    width: 28,
+    padding: 5,
   },
   headerTitle: {
-    fontSize: 20,
+    fontSize: 24,
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: '#A53860',
+    letterSpacing: 0.5,
   },
-  filterInfo: {
+  filterButton: {
+    padding: 5,
+  },
+  filterIndicator: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#FFF3E0',
     padding: 12,
-    borderBottomWidth: 1,
+    marginHorizontal: 16,
+    marginTop: 12,
+    borderRadius: 8,
   },
-  filterHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center', 
-    gap: 8,
-    marginBottom: 10,
-  },
-  filterHeaderText: {
-    fontSize: 13,
-    fontWeight: 'bold',
-  },
-  filterContent: {
-    flexDirection: 'row',
-    alignItems: 'stretch', 
-    gap: 12,
-  },
-  filterItem: {
-    flex: 1, 
-    gap: 6,
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-  },
-  filterDivider: {
-    width: 2, 
-    alignSelf: 'stretch',
-    opacity: 0.3,
-  },
-  filterItemLabel: {
-    fontSize: 10,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-    textAlign: 'center',
-    marginBottom: 4, 
-  },
-  filterBadgeContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    width: '100%',
-  },
-  filterRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
-    flexWrap: 'wrap',
-  },
-  filterLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginRight: 8,
-  },
-  filterBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4, 
-    paddingHorizontal: 10, 
-    paddingVertical: 5, 
-    borderRadius: 14, 
-  },
-  filterBadgeText: {
-    fontSize: 12, 
-    fontWeight: 'bold',
-  },
-  kategoriListContainer: {
-    width: '100%',
-    alignItems: 'center',
-  },
-  kategoriList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 4, 
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  kategoriTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2, 
-    paddingHorizontal: 6, 
-    paddingVertical: 3, 
-    borderRadius: 10,
-    borderWidth: 1.5,
-  },
-  kategoriTagText: {
-    fontSize: 9, 
-    fontWeight: '700',
-  },
-  instructionSection: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
-  },
-  instructionText: {
+  filterIndicatorText: {
+    flex: 1,
     fontSize: 14,
-    fontWeight: '500',
-    letterSpacing: 0.3,
+    color: '#E65100',
+    fontWeight: '600',
+  },
+  resetText: {
+    fontSize: 14,
+    color: '#A53860',
+    fontWeight: 'bold',
   },
   searchSection: {
     paddingHorizontal: 16,
     paddingBottom: 12,
+    paddingTop: 12,
   },
   scrollContent: {
     padding: 16,
@@ -702,6 +749,82 @@ const styles = StyleSheet.create({
     padding: 8,
     borderRadius: 6,
     backgroundColor: 'rgba(0,0,0,0.05)',
+  },
+  sidebar: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: 280,
+    backgroundColor: '#fff',
+    shadowColor: '#000',
+    shadowOffset: { width: -2, height: 0 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 10,
+    zIndex: 1000,
+  },
+  sidebarHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 60,
+    paddingBottom: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(165, 56, 96, 0.1)',
+  },
+  sidebarTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#A53860',
+  },
+  sidebarContent: {
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+  },
+  filterGroup: {
+    marginBottom: 24,
+  },
+  filterGroupTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 4,
+  },
+  filterGroupSubtitle: {
+    fontSize: 12,
+    color: '#666',
+    marginBottom: 12,
+  },
+  filterOptions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  filterChip: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: '#ddd',
+    backgroundColor: '#fff',
+    marginBottom: 8,
+  },
+  filterChipText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#333',
+  },
+  sidebarOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    zIndex: 999,
   },
 });
 export default LibrarySearchScreen;

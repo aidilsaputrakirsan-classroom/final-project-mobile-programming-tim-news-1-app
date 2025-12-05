@@ -24,6 +24,7 @@ interface ContentData {
   cover_image_url: string;
   created_at: string;
   updated_at: string;
+  author_id: string;
   author_name: string;
   author_profile_image: string;
   likes: number;
@@ -68,7 +69,7 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
         .from('content')
         .select(`
           *,
-          id_author:users!content_id_author_fkey(pen_name, username, profile_image)
+          id_author:users!content_id_author_fkey(user_id, pen_name, username, profile_image)
         `)
         .eq('id_content', contentId)
         .single();
@@ -130,6 +131,7 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
         cover_image_url: contentData.cover_image || '',
         created_at: contentData.created_at,
         updated_at: contentData.updated_at,
+        author_id: contentData.id_author?.user_id || '',
         author_name: contentData.id_author?.pen_name || contentData.id_author?.username || 'Anonymous',
         author_profile_image: contentData.id_author?.profile_image || '',
         likes: likesCount || 0,
@@ -295,7 +297,14 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
           {}
           <Text style={[styles.title, { color: COLORS_THEME.text }]}>{content.title}</Text>
           {}
-          <View style={styles.authorRow}>
+          <TouchableOpacity 
+            style={styles.authorSection}
+            onPress={() => {
+              if (content.author_id) {
+                navigation.navigate('PublicProfile', { userId: content.author_id });
+              }
+            }}
+          >
             {content.author_profile_image ? (
               <Image
                 source={{ uri: content.author_profile_image }}
@@ -307,7 +316,8 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
             <Text style={[styles.authorText, { color: COLORS_THEME.lightText }]}>
               {content.author_name}
             </Text>
-          </View>
+            <Ionicons name="chevron-forward" size={16} color={COLORS_THEME.lightText} style={{ marginLeft: 5 }} />
+          </TouchableOpacity>
           {}
           <View style={styles.metaRow}>
             <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(content.category) }]}>
@@ -536,6 +546,12 @@ const styles = StyleSheet.create({
   authorText: {
     fontSize: 14,
     fontWeight: '500',
+  },
+  authorSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 16,
   },
   metaRow: {
     flexDirection: 'row',

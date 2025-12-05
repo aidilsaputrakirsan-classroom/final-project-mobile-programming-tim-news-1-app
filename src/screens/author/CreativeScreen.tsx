@@ -7,26 +7,26 @@ import { fetchAuthorContent, deleteContent, updateContent } from '../../services
 import { supabase } from '../../services/supabase';
 import SearchWithHistory from '../../components/SearchWithHistory';
 
-// Daftar kategori karya sastra
-const CATEGORIES = [
-    { name: 'Semua', color: '#FFF0F5' }, 
-    { name: 'Novel', color: '#FFE4E1' }, 
-    { name: 'Cerpen', color: '#E6F3FF' }, 
-    { name: 'Prosa', color: '#F0E6FF' }, 
-    { name: 'Puisi', color: '#FFE6F0' }, 
-    { name: 'Pantun', color: '#E6FFF5' }, 
-    { name: 'Syair', color: '#FFF9E6' }, 
-    { name: 'Umum', color: '#F5F0FF' }, 
+// Daftar jenis karya sastra dengan warna konsisten dari library
+const JENIS_LIST = [
+    { name: 'Semua', color: '#A53860' },
+    { name: 'Novel', color: '#A53860' },
+    { name: 'Cerpen', color: '#FF6B35' },
+    { name: 'Prosa', color: '#F7931E' },
+    { name: 'Puisi', color: '#FDC830' },
+    { name: 'Pantun', color: '#37B7C3' },
+    { name: 'Syair', color: '#088395' },
+    { name: 'Umum', color: '#71C9CE' },
 ];
 
 const CreativeScreen = ({ navigation }) => {
     const { theme, COLORS } = useTheme(); 
     const isDark = theme.background === COLORS.darkest;
 
-    // Fungsi untuk mendapatkan warna kategori
-    const getCategoryColor = (category) => {
-        const cat = CATEGORIES.find(c => c.name === category);
-        return cat ? cat.color : '#FFB6C1';
+    // Fungsi untuk mendapatkan warna jenis
+    const getJenisColor = (jenis) => {
+        const item = JENIS_LIST.find(c => c.name === jenis);
+        return item ? item.color : '#A53860';
     };
 
     // State untuk menyimpan data karya
@@ -34,7 +34,7 @@ const CreativeScreen = ({ navigation }) => {
     const [publishedWorks, setPublishedWorks] = useState([]); 
     const [draftWorks, setDraftWorks] = useState([]); 
     const [archivedWorks, setArchivedWorks] = useState([]); 
-    const [selectedCategory, setSelectedCategory] = useState('Semua');
+    const [selectedJenis, setSelectedJenis] = useState('Semua');
     const [searchQueryPublished, setSearchQueryPublished] = useState(''); 
     const [searchQueryDraft, setSearchQueryDraft] = useState(''); 
     const [loading, setLoading] = useState(true);
@@ -71,11 +71,11 @@ const CreativeScreen = ({ navigation }) => {
         let drafts = allWorks.filter(work => work.status === 'draft');
         let archived = allWorks.filter(work => work.status === 'archived');
 
-        // Filter berdasarkan kategori yang dipilih
-        if (selectedCategory !== 'Semua') {
-            published = published.filter(work => work.category === selectedCategory);
-            drafts = drafts.filter(work => work.category === selectedCategory);
-            archived = archived.filter(work => work.category === selectedCategory);
+        // Filter berdasarkan jenis yang dipilih
+        if (selectedJenis !== 'Semua') {
+            published = published.filter(work => work.jenis === selectedJenis);
+            drafts = drafts.filter(work => work.jenis === selectedJenis);
+            archived = archived.filter(work => work.jenis === selectedJenis);
         }
 
         // Filter berdasarkan pencarian (karya rilis)
@@ -95,7 +95,7 @@ const CreativeScreen = ({ navigation }) => {
         setPublishedWorks(published);
         setDraftWorks(drafts);
         setArchivedWorks(archived);
-    }, [selectedCategory, allWorks, searchQueryPublished, searchQueryDraft]); 
+    }, [selectedJenis, allWorks, searchQueryPublished, searchQueryDraft]); 
 
     // Fungsi untuk hapus karya
     const handleDelete = async (item) => {
@@ -208,10 +208,10 @@ const CreativeScreen = ({ navigation }) => {
                         </View>
                     )}
 
-                    {/* Badge kategori */}
-                    <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(item.category) }]}>
-                        <Text style={[styles.categoryBadgeText, { color: '#333' }]}>
-                            {item.category}
+                    {/* Badge jenis */}
+                    <View style={[styles.jenisBadge, { backgroundColor: getJenisColor(item.jenis) }]}>
+                        <Text style={[styles.jenisBadgeText, { color: '#fff', fontWeight: 'bold' }]}>
+                            {item.jenis}
                         </Text>
                     </View>
 
@@ -316,10 +316,10 @@ const CreativeScreen = ({ navigation }) => {
                         </View>
                     )}
                     
-                    {/* Badge kategori */}
-                    <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(item.category) }]}>
-                        <Text style={[styles.categoryBadgeText, { color: '#333' }]}>
-                            {item.category}
+                    {/* Badge jenis */}
+                    <View style={[styles.jenisBadge, { backgroundColor: getJenisColor(item.jenis) }]}>
+                        <Text style={[styles.jenisBadgeText, { color: '#fff', fontWeight: 'bold' }]}>
+                            {item.jenis}
                         </Text>
                     </View>
 
@@ -363,8 +363,8 @@ const CreativeScreen = ({ navigation }) => {
     return (
         <View style={[styles.container, { backgroundColor: theme.background }]}>
             
-            {/* Header dengan tombol arsip */}
-            <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+            {/* Header sederhana tanpa gradient */}
+            <View style={styles.header}>
                 <View style={{ width: 28 }} />
                 <Text style={styles.headerTitle}>Karya Saya</Text>
                 
@@ -373,7 +373,7 @@ const CreativeScreen = ({ navigation }) => {
                     onPress={() => navigation.navigate('ArchiveScreen')}
                     style={styles.headerIconButton}
                 >
-                    <Ionicons name="archive" size={24} color="#FFF" />
+                    <Ionicons name="archive" size={24} color="#A53860" />
                     {archivedWorks.length > 0 && (
                         <View style={styles.headerBadgeCount}>
                             <Text style={styles.headerBadgeText}>{archivedWorks.length}</Text>
@@ -382,36 +382,36 @@ const CreativeScreen = ({ navigation }) => {
                 </TouchableOpacity>
             </View>
 
-            {/* Filter kategori */}
+            {/* Filter jenis */}
             <View style={styles.filterContainer}>
-                <Text style={[styles.filterLabel, {color: theme.text}]}>Filter Kategori:</Text>
+                <Text style={[styles.filterLabel, {color: theme.text}]}>Filter Jenis:</Text>
                 <ScrollView 
                     horizontal 
                     showsHorizontalScrollIndicator={false}
                     contentContainerStyle={styles.chipsContainer}
                 >
-                    {CATEGORIES.map(cat => (
+                    {JENIS_LIST.map(item => (
                         <TouchableOpacity
-                            key={cat.name}
+                            key={item.name}
                             style={[
                                 styles.chip,
                                 {
-                                    backgroundColor: selectedCategory === cat.name ? 
-                                        cat.color : 
+                                    backgroundColor: selectedJenis === item.name ? 
+                                        item.color : 
                                         (isDark ? COLORS.dark : '#F5F5F5'),
-                                    borderColor: cat.color,
+                                    borderColor: item.color,
                                 }
                             ]}
-                            onPress={() => setSelectedCategory(cat.name)}
+                            onPress={() => setSelectedJenis(item.name)}
                         >
                             <Text style={[
                                 styles.chipText,
                                 {
-                                    color: selectedCategory === cat.name ? '#333' : theme.text,
-                                    fontWeight: selectedCategory === cat.name ? 'bold' : 'normal',
+                                    color: selectedJenis === item.name ? '#fff' : theme.text,
+                                    fontWeight: selectedJenis === item.name ? 'bold' : 'normal',
                                 }
                             ]}>
-                                {cat.name}
+                                {item.name}
                             </Text>
                         </TouchableOpacity>
                     ))}
@@ -519,7 +519,7 @@ const CreativeScreen = ({ navigation }) => {
             {/* Tombol floating untuk tulis karya baru */}
             <TouchableOpacity 
                 style={styles.fab} 
-                onPress={() => navigation.navigate('WritingScreen')}
+                onPress={() => navigation.navigate('ChapterWriting1')}
             >
                 <Ionicons name="add" size={30} color={COLORS.white} />
             </TouchableOpacity>
@@ -537,11 +537,14 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
         paddingTop: 50,
         paddingBottom: 15,
+        backgroundColor: '#fff',
+        borderBottomWidth: 1,
+        borderBottomColor: 'rgba(165, 56, 96, 0.1)',
     },
     headerTitle: {
-        fontSize: 20,
+        fontSize: 24,
         fontWeight: 'bold',
-        color: '#FFF',
+        color: '#A53860',
     },
     headerIconButton: {
         position: 'relative',
@@ -787,7 +790,7 @@ const styles = StyleSheet.create({
         fontSize: 12,
         marginBottom: 4,
     },
-    categoryBadge: {
+    jenisBadge: {
         paddingHorizontal: 10,
         paddingVertical: 4,
         borderRadius: 12,
@@ -795,7 +798,7 @@ const styles = StyleSheet.create({
         marginTop: 6,
         marginBottom: 4,
     },
-    categoryBadgeText: {
+    jenisBadgeText: {
         fontSize: 11,
         fontWeight: '600',
     },

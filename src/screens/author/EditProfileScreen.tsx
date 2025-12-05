@@ -123,18 +123,18 @@ const EditProfileScreen = ({ navigation }) => {
     };
     return (
         <View style={[styles.container, { backgroundColor: theme.background }]}>
-            {}
-            <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+            {/* Header sederhana tanpa background */}
+            <View style={styles.header}>
                 <TouchableOpacity onPress={() => navigation.goBack()}>
-                    <Ionicons name="arrow-back" size={24} color="#FFF" />
+                    <Ionicons name="arrow-back" size={24} color="#A53860" />
                 </TouchableOpacity>
-                <Text style={styles.headerTitle}>Edit Profil</Text>
+                <Text style={styles.headerTitle}>Edit akun</Text>
                 <View style={{ width: 24 }} />
             </View>
             <ScrollView contentContainerStyle={styles.content}>
-                {}
+                {/* Foto Profil */}
                 <View style={styles.imageSection}>
-                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>📸 FOTO PROFIL</Text>
+                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>Foto Akun</Text>
                     <View style={styles.imageContainer}>
                         {profileImage ? (
                             <>
@@ -162,9 +162,9 @@ const EditProfileScreen = ({ navigation }) => {
                         </Text>
                     </TouchableOpacity>
                 </View>
-                {}
+                {/* Nama Pena */}
                 <View style={styles.inputSection}>
-                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>✍️ NAMA PENA</Text>
+                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>Nama Pena</Text>
                     <TextInput
                         style={[styles.input, {
                             backgroundColor: isDark ? COLORS.dark : COLORS.white,
@@ -180,9 +180,9 @@ const EditProfileScreen = ({ navigation }) => {
                         Nama pena akan ditampilkan di setiap karya Anda
                     </Text>
                 </View>
-                {}
+                {/* Bio */}
                 <View style={styles.inputSection}>
-                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>📝 BIO</Text>
+                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>Bio</Text>
                     <TextInput
                         style={[styles.textArea, {
                             backgroundColor: isDark ? COLORS.dark : COLORS.white,
@@ -203,7 +203,7 @@ const EditProfileScreen = ({ navigation }) => {
                 </View>
                 {}
                 <TouchableOpacity
-                    style={[styles.saveButton, { backgroundColor: COLORS.primary }]}
+                    style={[styles.saveButton, { backgroundColor: '#A53860' }]}
                     onPress={handleSave}
                     disabled={loading}
                 >
@@ -231,11 +231,14 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
         paddingTop: 50,
         paddingBottom: 15,
+        backgroundColor: '#fff',
+        borderBottomWidth: 1,
+        borderBottomColor: 'rgba(165, 56, 96, 0.1)',
     },
     headerTitle: {
-        fontSize: 20,
+        fontSize: 24,
         fontWeight: 'bold',
-        color: '#FFF',
+        color: '#A53860',
     },
     content: {
         padding: 20,
@@ -324,7 +327,7 @@ const styles = StyleSheet.create({
         paddingVertical: 15,
         borderRadius: 10,
         gap: 8,
-        shadowColor: '#000',
+        shadowColor: '#670D2F',
         shadowOpacity: 0.2,
         shadowRadius: 4,
         elevation: 3,

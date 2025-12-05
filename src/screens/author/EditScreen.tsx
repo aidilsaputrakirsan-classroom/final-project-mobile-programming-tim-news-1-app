@@ -11,8 +11,8 @@ import { addPointsForUpdate } from '../../services/gamificationService';
 
 
 
-// Daftar kategori konten
-const CATEGORIES = ['Novel', 'Cerpen', 'Prosa', 'Puisi', 'Pantun', 'Syair', 'Umum'];
+// Daftar jenis konten
+const JENIS_LIST = ['Novel', 'Cerpen', 'Prosa', 'Puisi', 'Pantun', 'Syair', 'Umum'];
 
 // FUNGSI: Hitung jumlah kata dari HTML
 const countWordsFromHTML = (html) => {
@@ -36,7 +36,7 @@ const EditScreen = ({ route, navigation }) => {
     // State untuk data konten
     const [title, setTitle] = useState(initialContent.title || '');
     const [content, setContent] = useState(initialContent.fill || '');
-    const [category, setCategory] = useState(initialContent.category || CATEGORIES[0]);
+    const [jenis, setJenis] = useState(initialContent.jenis || JENIS_LIST[0]);
     const [coverImage, setCoverImage] = useState(initialContent.cover_image || null);
     const [loading, setLoading] = useState(false);
     const [wordCount, setWordCount] = useState(0); 
@@ -149,8 +149,8 @@ const EditScreen = ({ route, navigation }) => {
             Alert.alert("Error", "Judul dan konten wajib diisi.");
             return;
         }
-        if (!category) {
-            Alert.alert("Error", "Jenis Karya Sastra (Kategori) wajib dipilih.");
+        if (!jenis) {
+            Alert.alert("Error", "Jenis Karya Sastra wajib dipilih.");
             return;
         }
 
@@ -160,7 +160,7 @@ const EditScreen = ({ route, navigation }) => {
             console.log("🔄 EditScreen - Starting update...");
             console.log("📝 Content to save:", finalContent.substring(0, 100) + "...");
             console.log("📄 Title:", title);
-            console.log("📚 Category:", category);
+            console.log("📚 Jenis:", jenis);
             console.log("🆔 Content ID:", initialContent.id_content);
 
             // Upload gambar sampul baru (kalau ada)
@@ -174,7 +174,7 @@ const EditScreen = ({ route, navigation }) => {
             const updates: any = {
                 title: title.trim(),
                 fill: finalContent.trim(), 
-                category,
+                jenis,
                 cover_image: coverImageUrl,
             };
 
@@ -236,28 +236,29 @@ const EditScreen = ({ route, navigation }) => {
     // RENDER: Main UI
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
-            {/* Header */}
-            <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-                <TouchableOpacity onPress={() => navigation.goBack()}>
-                    <Ionicons name="arrow-back" size={24} color="#FFF" />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle}>Edit Karya</Text>
-                <View style={{ width: 24 }} />
-            </View>
+            {/* Floating Back Button */}
+            <TouchableOpacity 
+                style={styles.backButton}
+                onPress={() => navigation.goBack()}
+            >
+                <Ionicons name="arrow-back" size={24} color="#FFF" />
+            </TouchableOpacity>
+
+            {/* Scripto Text */}
+            <Text style={styles.scriptoText}>Scripto</Text>
 
             <KeyboardAvoidingView 
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 style={{ flex: 1 }}
-                keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
             >
                 <ScrollView 
                     contentContainerStyle={styles.scrollContent} 
                     style={[styles.container, { backgroundColor: theme.background }]}
                     keyboardShouldPersistTaps="handled"
-                    showsVerticalScrollIndicator={true}
+                    showsVerticalScrollIndicator={false}
                 >
                     {/* Input Judul */}
-                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>📝 JUDUL KARYA</Text>
+                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>Judul karya</Text>
                     <TextInput 
                         style={[inputStyle, styles.titleInput, {color: theme.text}]} 
                         placeholder="Contoh: Laskar Pelangi" 
@@ -272,12 +273,12 @@ const EditScreen = ({ route, navigation }) => {
                         }}
                         placeholderTextColor={isDark ? COLORS.light : '#999'}
                     />
-                    <Text style={[styles.wordCounter, { color: theme.text }]}>
+                    <Text style={[styles.wordCounter, { color: theme.accent }]}>
                         {title.trim().split(/\s+/).filter(Boolean).length}/20 kata
                     </Text>
 
                     {/* Upload Gambar Sampul */}
-                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>🖼️ GAMBAR SAMPUL (Opsional)</Text>
+                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>Gambar sampul (Opsional)</Text>
                     <TouchableOpacity 
                         style={[styles.imagePickerButton, { 
                             borderColor: COLORS.primary,
@@ -308,26 +309,26 @@ const EditScreen = ({ route, navigation }) => {
                         )}
                     </TouchableOpacity>
 
-                    {/* Pilih Kategori */}
-                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>📚 JENIS KARYA SASTRA</Text>
+                    {/* Pilih Jenis */}
+                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>Jenis karya</Text>
                     <View style={[styles.pickerContainer, { 
                         borderColor: COLORS.primary,
                         backgroundColor: isDark ? COLORS.dark : COLORS.white 
                     }]}>
                         <Picker
-                            selectedValue={category}
-                            onValueChange={(itemValue) => setCategory(itemValue)}
+                            selectedValue={jenis}
+                            onValueChange={(itemValue) => setJenis(itemValue)}
                             style={[styles.picker, pickerStyle]}
                             dropdownIconColor={theme.text}
                         >
-                            {CATEGORIES.map(cat => (
-                                <Picker.Item key={cat} label={cat} value={cat} />
+                            {JENIS_LIST.map(item => (
+                                <Picker.Item key={item} label={item} value={item} />
                             ))}
                         </Picker>
                     </View>
 
                     {/* Rich Text Editor untuk Konten */}
-                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>✍️ ISI KARYA (Editor Teks)</Text>
+                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>Isi karya (Editor teks)</Text>
                     
                     {/* Toolbar untuk formatting */}
                     <RichToolbar
@@ -387,7 +388,7 @@ const EditScreen = ({ route, navigation }) => {
                     />
 
                     {/* Counter kata */}
-                    <Text style={[styles.wordCounter, { color: wordCount > 5000 ? 'red' : theme.text }]}>
+                    <Text style={[styles.wordCounter, { color: wordCount > 5000 ? 'red' : theme.accent }]}>
                         {wordCount}/5000 kata
                     </Text>
 
@@ -404,7 +405,7 @@ const EditScreen = ({ route, navigation }) => {
                             ) : (
                                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                                     <Ionicons name="save" size={20} color={COLORS.white} />
-                                    <Text style={styles.buttonText}>  Simpan Perubahan</Text>
+                                    <Text style={styles.buttonText}>Simpan perubahan</Text>
                                 </View>
                             )}
                         </TouchableOpacity>
@@ -418,7 +419,7 @@ const EditScreen = ({ route, navigation }) => {
                             >
                                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                                     <Ionicons name="cloud-upload" size={20} color={COLORS.white} />
-                                    <Text style={styles.buttonText}>  Simpan & Publikasikan</Text>
+                                    <Text style={styles.buttonText}>Simpan & publikasikan</Text>
                                 </View>
                             </TouchableOpacity>
                         )}
@@ -432,7 +433,7 @@ const EditScreen = ({ route, navigation }) => {
                             >
                                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                                     <Ionicons name="cloud-upload" size={20} color={COLORS.white} />
-                                    <Text style={styles.buttonText}>  Pulihkan & Publikasikan</Text>
+                                    <Text style={styles.buttonText}>Pulihkan & publikasikan</Text>
                                 </View>
                             </TouchableOpacity>
                         )}
@@ -452,37 +453,47 @@ const COLORS_CONST = {
 };
 const styles = StyleSheet.create({
     container: { flex: 1 },
-    header: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
+    backButton: {
+        position: 'absolute',
+        top: 50,
+        left: 20,
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: 'rgba(165, 56, 96, 0.9)',
         alignItems: 'center',
-        paddingHorizontal: 20,
-        paddingTop: 50, 
-        paddingBottom: 15,
+        justifyContent: 'center',
+        zIndex: 10,
+        elevation: 5,
     },
-    headerTitle: {
-        fontSize: 20,
+    scriptoText: {
+        position: 'absolute',
+        top: 55,
+        right: 20,
+        fontSize: 18,
         fontWeight: 'bold',
-        color: '#FFF',
+        color: '#A53860',
+        zIndex: 10,
     },
     scrollContent: {
         padding: 20,
+        paddingTop: 100,
         paddingBottom: 100, 
         flexGrow: 1,
     },
     sectionLabel: {
-        fontSize: 16,
-        fontWeight: 'bold',
+        fontSize: 14,
+        fontWeight: '600',
         marginBottom: 10,
-        marginTop: 5,
-        letterSpacing: 0.5,
+        marginTop: 15,
     },
     titleInput: {
-        fontSize: 18,
-        fontWeight: '600',
-        paddingVertical: 15,
+        fontSize: 16,
+        fontWeight: '500',
+        paddingVertical: 14,
         paddingHorizontal: 15,
-        marginBottom: 20,
+        borderRadius: 10,
+        borderWidth: 2,
     },
     input: {
         borderWidth: 2,
@@ -558,7 +569,7 @@ const styles = StyleSheet.create({
         fontSize: 12,
         textAlign: 'right',
         marginTop: 4,
-        marginRight: 8,
+        marginBottom: 10,
     },
     buttonContainer: {
         marginTop: 25,
@@ -586,6 +597,7 @@ const styles = StyleSheet.create({
         color: COLORS_CONST.white,
         fontSize: 16,
         fontWeight: 'bold',
+        marginLeft: 8,
     },
     buttonDisabled: {
         backgroundColor: COLORS_CONST.light,

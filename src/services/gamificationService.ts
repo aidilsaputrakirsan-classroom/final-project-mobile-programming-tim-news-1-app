@@ -159,3 +159,80 @@ export const addPointsForUpdate = async (userId: string) => {
 export const addPointsForPromotion = async (userId: string) => {
   return await addUserPoints(userId, POINTS.CREATE_PROMOTION, 'Membuat Promosi');
 };
+
+/**
+ * Fungsi untuk mendapatkan riwayat poin user
+ */
+export const getUserPointsHistory = async (userId: string): Promise<any[]> => {
+  try {
+    // Fetch semua aktivitas yang menghasilkan poin
+    const activities = [];
+
+    // 1. Publish karya
+    const { data: publishedWorks } = await supabase
+      .from('content')
+      .select('title, jenis, created_at')
+      .eq('author_id', userId)
+      .eq('status', 'published')
+      .order('created_at', { ascending: false });
+
+    if (publishedWorks) {
+      publishedWorks.forEach(work => {
+        activities.push({
+          date: new Date(work.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+          activity: 'Unggah Karya Baru',
+          points: POINTS.PUBLISH_WORK,
+          type: work.jenis || 'Umum',
+          timestamp: new Date(work.created_at).getTime()
+        });
+      });
+    }
+
+    // 2. Draft karya
+    const { data: draftWorks } = await supabase
+      .from('content')
+      .select('title, jenis, created_at')
+      .eq('author_id', userId)
+      .eq('status', 'draft')
+      .order('created_at', { ascending: false });
+
+    if (draftWorks) {
+      draftWorks.forEach(work => {
+        activities.push({
+          date: new Date(work.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+          activity: 'Buat Draft',
+          points: POINTS.CREATE_DRAFT,
+          type: work.jenis || 'Umum',
+          timestamp: new Date(work.created_at).getTime()
+        });
+      });
+    }
+
+    // 3. Promosi
+    const { data: promotions } = await supabase
+      .from('promotion')
+      .select('title, jenis, created_at')
+      .eq('id_author', userId)
+      .order('created_at', { ascending: false });
+
+    if (promotions) {
+      promotions.forEach(promo => {
+        activities.push({
+          date: new Date(promo.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+          activity: 'Buat Promosi',
+          points: POINTS.CREATE_PROMOTION,
+          type: promo.jenis || 'Umum',
+          timestamp: new Date(promo.created_at).getTime()
+        });
+      });
+    }
+
+    // Sort by timestamp descending (newest first)
+    activities.sort((a, b) => b.timestamp - a.timestamp);
+
+    return activities;
+  } catch (error) {
+    console.error('Error fetching points history:', error);
+    return [];
+  }
+};

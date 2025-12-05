@@ -1,10 +1,13 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Image, Alert } from 'react-native';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Image, Alert, Animated, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons'; 
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
+
 import { fetchAuthorContent } from '../../services/dataService';
+import { fetchAuthorPromotions } from '../../services/promotionService';
+import { getFollowersCount, getFollowingCount, getFollowersList, getFollowingList } from '../../services/followService';
 
 
 const ProfileScreen = ({ navigation }) => {
@@ -13,6 +16,7 @@ const ProfileScreen = ({ navigation }) => {
     // State untuk data user dan statistik
     const [userData, setUserData] = useState(null);
     const [stats, setStats] = useState({ published: 0, draft: 0, archived: 0 });
+    const [promotionsCount, setPromotionsCount] = useState(0);
     const [likesSavesStats, setLikesSavesStats] = useState({
         promotionLikes: 0,
         promotionSaves: 0,
@@ -20,6 +24,19 @@ const ProfileScreen = ({ navigation }) => {
         contentSaves: 0
     });
     const [loading, setLoading] = useState(true);
+    const [showProfileModal, setShowProfileModal] = useState(false);
+    const [showFollowersModal, setShowFollowersModal] = useState(false);
+    const [showFollowingModal, setShowFollowingModal] = useState(false);
+    const [followersCount, setFollowersCount] = useState(0);
+    const [followingCount, setFollowingCount] = useState(0);
+    const [followersList, setFollowersList] = useState([]);
+    const [followingList, setFollowingList] = useState([]);
+    const [loadingFollowers, setLoadingFollowers] = useState(false);
+    const [loadingFollowing, setLoadingFollowing] = useState(false);
+    const modalAnim = useRef(new Animated.Value(0)).current;
+    const scaleAnim = useRef(new Animated.Value(0.3)).current;
+    const followersModalAnim = useRef(new Animated.Value(0)).current;
+    const followingModalAnim = useRef(new Animated.Value(0)).current;
 
     const isDark = theme?.background === COLORS?.darkest;
 
@@ -80,9 +97,6 @@ const ProfileScreen = ({ navigation }) => {
                 const user_id = session?.user?.id;
                 const email = session?.user?.email;
 
-                console.log('ProfileScreen - User ID:', user_id);
-                console.log('ProfileScreen - Email:', email);
-
                 if (user_id) {
                     // Ambil data user dari tabel users
                     const { data: user, error } = await supabase
@@ -91,20 +105,9 @@ const ProfileScreen = ({ navigation }) => {
                         .eq('user_id', user_id)
                         .single();
 
-                    console.log('ProfileScreen - Raw response:', { user, error });
-
                     // Handle error
                     if (error) {
-                        console.error('ProfileScreen - Supabase error:', {
-                            message: error.message,
-                            details: error.details,
-                            hint: error.hint,
-                            code: error.code
-                        });
-
-                        // Kalau user belum ada di tabel users
                         if (error.code === 'PGRST116' || error.message.includes('no rows')) {
-                            console.warn('ProfileScreen - User not found in users table for user_id:', user_id);
                             Alert.alert(
                                 'Data Tidak Ditemukan',
                                 'Akun Anda belum terdaftar di tabel users. Silakan logout dan login kembali.'
@@ -115,41 +118,54 @@ const ProfileScreen = ({ navigation }) => {
                     // Kalau data user berhasil diambil
                     if (!error && user) {
                         setUserData({ ...user, email });
-                        console.log('ProfileScreen - UserData set:', { ...user, email });
 
                         try {
                             // Ambil semua konten milik author
                             const content = await fetchAuthorContent(user_id);
-                            console.log('ProfileScreen - Content fetched:', content);
-
                             // Hitung jumlah konten berdasarkan status
                             const published = content.filter(w => w.status === 'published').length;
                             const draft = content.filter(w => w.status === 'draft').length;
                             const archived = content.filter(w => w.status === 'archived').length;
-
                             setStats({ published, draft, archived });
-                            console.log('ProfileScreen - Stats set:', { published, draft, archived });
                         } catch (contentError) {
-                            console.error('ProfileScreen - Content fetch error:', contentError);
                             setStats({ published: 0, draft: 0, archived: 0 });
+                        }
+
+                        // Ambil jumlah promosi
+                        try {
+                            const promos = await fetchAuthorPromotions(user_id);
+                            setPromotionsCount(promos ? promos.length : 0);
+                        } catch (e) {
+                            setPromotionsCount(0);
                         }
 
                         // Ambil statistik likes/saves
                         await fetchLikesSavesStats();
+
+                        // Ambil jumlah followers dan following
+                        try {
+                            const [followersNum, followingNum] = await Promise.all([
+                                getFollowersCount(user_id),
+                                getFollowingCount(user_id)
+                            ]);
+                            setFollowersCount(followersNum);
+                            setFollowingCount(followingNum);
+                        } catch (followError) {
+                            console.error('Error fetching followers/following:', followError);
+                            setFollowersCount(0);
+                            setFollowingCount(0);
+                        }
                     }
                 } else {
-                    console.error('ProfileScreen - No user_id found in session');
                     Alert.alert('Error', 'Session tidak ditemukan. Silakan login kembali.');
                 }
             } catch (error) {
-                console.error("ProfileScreen - Fetch Profile Error:", error);
             } finally {
                 setLoading(false);
             }
         };
 
         fetchProfile();
-
         // Re-fetch profile saat screen di-focus
         const unsubscribe = navigation.addListener('focus', fetchProfile);
         return unsubscribe;
@@ -182,17 +198,33 @@ const ProfileScreen = ({ navigation }) => {
 
     // RENDER: Main UI
     return (
-        <View style={[styles.container, { backgroundColor: theme.background }]}>
-            {/* Header */}
-            <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-                <View style={{ width: 28 }} />
-                <Text style={styles.headerTitle}>Akun</Text>
-                <View style={{ width: 28 }} />
-            </View>
+        <View style={[styles.container, { backgroundColor: theme.background }]}> 
+            {/* FAB Chat Button */}
+            <TouchableOpacity
+                style={{
+                    position: 'absolute',
+                    bottom: 30,
+                    right: 30,
+                    zIndex: 100,
+                    backgroundColor: '#A53860',
+                    width: 60,
+                    height: 60,
+                    borderRadius: 30,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    shadowColor: '#000',
+                    shadowOpacity: 0.2,
+                    shadowRadius: 6,
+                    elevation: 6,
+                }}
+                onPress={() => navigation.navigate('ChatScreen')}
+            >
+                <Ionicons name="chatbubble-ellipses" size={30} color="#FFF" />
+            </TouchableOpacity>
 
             <ScrollView style={styles.scrollContent}>
                 {/* Header Background dengan Profile Picture */}
-                <View style={[styles.headerBg, { backgroundColor: '#FFE4E1' }]}>
+                <View style={[styles.headerBg, { backgroundColor: '#FFF' }]}>
                     {/* Profile Image */}
                     <View style={styles.profileImageContainer}>
                         {userData.profile_image ? (
@@ -206,11 +238,6 @@ const ProfileScreen = ({ navigation }) => {
 
                     {/* Email */}
                     <Text style={[styles.email, { color: '#333' }]}>{userData.email}</Text>
-
-                    {/* Role Badge */}
-                    <Text style={[styles.role, { color: COLORS.primary }]}>
-                        {userData.role === 'author' ? '✍️ Pengarang' : userData.role}
-                    </Text>
 
                     {/* Pen Name (Nama Pena) */}
                     {userData.pen_name && (
@@ -228,6 +255,62 @@ const ProfileScreen = ({ navigation }) => {
                             {userData.bio}
                         </Text>
                     )}
+
+                    {/* Pengikut & Diikuti */}
+                    <View style={{ flexDirection: 'row', gap: 20, marginTop: 15 }}>
+                        <TouchableOpacity 
+                            onPress={async () => {
+                                setShowFollowersModal(true);
+                                setLoadingFollowers(true);
+                                Animated.timing(followersModalAnim, {
+                                    toValue: 1,
+                                    duration: 300,
+                                    useNativeDriver: true,
+                                }).start();
+                                try {
+                                    const { data: { user } } = await supabase.auth.getUser();
+                                    if (user) {
+                                        const list = await getFollowersList(user.id);
+                                        setFollowersList(list);
+                                    }
+                                } catch (error) {
+                                    console.error('Error loading followers:', error);
+                                } finally {
+                                    setLoadingFollowers(false);
+                                }
+                            }}
+                            style={{ alignItems: 'center' }}
+                        >
+                            <Text style={{ fontSize: 18, fontWeight: 'bold', color: COLORS.primary }}>{followersCount}</Text>
+                            <Text style={{ fontSize: 13, color: '#555' }}>Pengikut</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity 
+                            onPress={async () => {
+                                setShowFollowingModal(true);
+                                setLoadingFollowing(true);
+                                Animated.timing(followingModalAnim, {
+                                    toValue: 1,
+                                    duration: 300,
+                                    useNativeDriver: true,
+                                }).start();
+                                try {
+                                    const { data: { user } } = await supabase.auth.getUser();
+                                    if (user) {
+                                        const list = await getFollowingList(user.id);
+                                        setFollowingList(list);
+                                    }
+                                } catch (error) {
+                                    console.error('Error loading following:', error);
+                                } finally {
+                                    setLoadingFollowing(false);
+                                }
+                            }}
+                            style={{ alignItems: 'center' }}
+                        >
+                            <Text style={{ fontSize: 18, fontWeight: 'bold', color: COLORS.primary }}>{followingCount}</Text>
+                            <Text style={{ fontSize: 13, color: '#555' }}>Diikuti</Text>
+                        </TouchableOpacity>
+                    </View>
                 </View>
 
                 {/* Statistik Karya (Published, Draft, Archived) */}
@@ -246,24 +329,44 @@ const ProfileScreen = ({ navigation }) => {
                     </View>
                 </View>
 
-                {/* Tombol Action (Lihat Profil & Edit Profil) */}
+                {/* Statistik Promosi Diunggah */}
+                <View style={{ paddingHorizontal: 20, marginBottom: 20 }}>
+                    <View style={[styles.statBox, { backgroundColor: isDark ? COLORS.dark : '#F3E5F5' }]}>
+                        <Text style={[styles.statValue, { color: '#9C27B0' }]}>{promotionsCount}</Text>
+                        <Text style={[styles.statLabel, { color: theme.text }]}>Promosi Diunggah</Text>
+                    </View>
+                </View>
+
+                {/* Tombol Action (Lihat Akun & Edit Akun) */}
                 <View style={styles.actionContainer}>
                     <TouchableOpacity 
                         style={[styles.actionButton, { backgroundColor: isDark ? COLORS.dark : COLORS.white, borderColor: COLORS.primary }]}
                         onPress={() => {
-                            Alert.alert('Info', 'Fitur Lihat Profil akan segera tersedia');
+                            setShowProfileModal(true);
+                            Animated.parallel([
+                                Animated.timing(modalAnim, {
+                                    toValue: 1,
+                                    duration: 300,
+                                    useNativeDriver: true,
+                                }),
+                                Animated.spring(scaleAnim, {
+                                    toValue: 1,
+                                    friction: 8,
+                                    useNativeDriver: true,
+                                })
+                            ]).start();
                         }}
                     >
                         <Ionicons name="eye-outline" size={20} color={COLORS.primary} />
-                        <Text style={[styles.actionButtonText, { color: COLORS.primary }]}>Lihat Profil</Text>
+                        <Text style={[styles.actionButtonText, { color: COLORS.primary }]}>Lihat Akun</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity 
-                        style={[styles.actionButton, styles.actionButtonPrimary, { backgroundColor: COLORS.primary }]}
+                        style={[styles.actionButton, styles.actionButtonPrimary, { backgroundColor: '#A53860' }]}
                         onPress={() => navigation.navigate('EditProfileScreen')}
                     >
                         <Ionicons name="create-outline" size={20} color="#FFF" />
-                        <Text style={[styles.actionButtonText, { color: '#FFF' }]}>Edit Profil</Text>
+                        <Text style={[styles.actionButtonText, { color: '#FFF' }]}>Edit Akun</Text>
                     </TouchableOpacity>
                 </View>
 
@@ -274,20 +377,20 @@ const ProfileScreen = ({ navigation }) => {
                         backgroundColor: isDark ? COLORS.dark : '#FFEEF3',
                         borderRightWidth: 1,
                         borderRightColor: isDark ? COLORS.accent : '#FFD6E0'
-                    }]}>
-                        <Text style={[styles.likesSavesSectionTitle, { color: COLORS.primary }]}>
+                    }]}> 
+                        <Text style={[styles.likesSavesSectionTitle, { color: COLORS.primary }]}> 
                             Promosi
                         </Text>
                         <View style={styles.likesSavesRow}>
                             <View style={styles.likesSavesItem}>
                                 <Ionicons name="heart" size={20} color={COLORS.primary} />
-                                <Text style={[styles.likesSavesValue, { color: theme.text }]}>
+                                <Text style={[styles.likesSavesValue, { color: theme.text }]}> 
                                     {likesSavesStats.promotionLikes}
                                 </Text>
                             </View>
                             <View style={styles.likesSavesItem}>
                                 <Ionicons name="bookmark" size={20} color={COLORS.primary} />
-                                <Text style={[styles.likesSavesValue, { color: theme.text }]}>
+                                <Text style={[styles.likesSavesValue, { color: theme.text }]}> 
                                     {likesSavesStats.promotionSaves}
                                 </Text>
                             </View>
@@ -323,6 +426,331 @@ const ProfileScreen = ({ navigation }) => {
                     Member Scripto sejak {formatJoinDate(userData.created_at)} 📚
                 </Text>
             </ScrollView>
+
+            {/* Modal Slidebar Akun */}
+            <Modal
+                visible={showProfileModal}
+                transparent={true}
+                animationType="none"
+                onRequestClose={() => {
+                    Animated.parallel([
+                        Animated.timing(modalAnim, {
+                            toValue: 0,
+                            duration: 250,
+                            useNativeDriver: true,
+                        }),
+                        Animated.timing(scaleAnim, {
+                            toValue: 0.3,
+                            duration: 250,
+                            useNativeDriver: true,
+                        })
+                    ]).start(() => setShowProfileModal(false));
+                }}
+            >
+                <TouchableOpacity
+                    activeOpacity={1}
+                    style={{
+                        flex: 1,
+                        backgroundColor: '#EF88AD',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                    }}
+                    onPress={() => {
+                        Animated.parallel([
+                            Animated.timing(modalAnim, {
+                                toValue: 0,
+                                duration: 250,
+                                useNativeDriver: true,
+                            }),
+                            Animated.timing(scaleAnim, {
+                                toValue: 0.3,
+                                duration: 250,
+                                useNativeDriver: true,
+                            })
+                        ]).start(() => setShowProfileModal(false));
+                    }}
+                >
+                    <Animated.View
+                        style={{
+                            width: '85%',
+                            backgroundColor: isDark ? COLORS.dark : '#FFF',
+                            borderRadius: 20,
+                            padding: 30,
+                            alignItems: 'center',
+                            opacity: modalAnim,
+                            transform: [{ scale: scaleAnim }],
+                            shadowColor: '#000',
+                            shadowOpacity: 0.3,
+                            shadowRadius: 10,
+                            elevation: 10,
+                        }}
+                        onStartShouldSetResponder={() => true}
+                    >
+                        <TouchableOpacity
+                            style={{
+                                position: 'absolute',
+                                top: 15,
+                                right: 15,
+                                zIndex: 10,
+                            }}
+                            onPress={() => {
+                                Animated.parallel([
+                                    Animated.timing(modalAnim, {
+                                        toValue: 0,
+                                        duration: 250,
+                                        useNativeDriver: true,
+                                    }),
+                                    Animated.timing(scaleAnim, {
+                                        toValue: 0.3,
+                                        duration: 250,
+                                        useNativeDriver: true,
+                                    })
+                                ]).start(() => setShowProfileModal(false));
+                            }}
+                        >
+                            <Ionicons name="close-circle" size={28} color={COLORS.primary} />
+                        </TouchableOpacity>
+
+                        {/* Profile Image */}
+                        {userData.profile_image ? (
+                            <Image source={{ uri: userData.profile_image }} style={{ width: 100, height: 100, borderRadius: 50, marginBottom: 15, borderWidth: 3, borderColor: COLORS.primary }} />
+                        ) : (
+                            <View style={{ width: 100, height: 100, borderRadius: 50, backgroundColor: '#F0F0F0', justifyContent: 'center', alignItems: 'center', marginBottom: 15, borderWidth: 3, borderColor: COLORS.primary }}>
+                                <Ionicons name="person" size={50} color="#ccc" />
+                            </View>
+                        )}
+
+                        {/* Username */}
+                        <Text style={{ fontSize: 20, fontWeight: 'bold', color: theme.text, marginBottom: 5 }}>
+                            {userData.username || 'User'}
+                        </Text>
+
+                        {/* Pen Name */}
+                        {userData.pen_name && (
+                            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8, backgroundColor: isDark ? COLORS.darkest : '#FFF0F5', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 15 }}>
+                                <Ionicons name="create" size={14} color={COLORS.primary} />
+                                <Text style={{ fontSize: 14, color: COLORS.primary, marginLeft: 5, fontWeight: '600' }}>
+                                    {userData.pen_name}
+                                </Text>
+                            </View>
+                        )}
+
+                        {/* Role */}
+                        <Text style={{ fontSize: 14, color: COLORS.primary, fontWeight: '600', marginBottom: 20 }}>
+                            {userData.role === 'author' ? 'Pengarang' : userData.role}
+                        </Text>
+
+                        {/* Divider */}
+                        <View style={{ width: '100%', height: 1, backgroundColor: isDark ? COLORS.accent : '#E0E0E0', marginBottom: 15 }} />
+
+                        {/* Email */}
+                        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+                            <Ionicons name="mail" size={16} color={theme.accent} />
+                            <Text style={{ fontSize: 13, color: theme.accent, marginLeft: 8 }}>
+                                {userData.email}
+                            </Text>
+                        </View>
+
+                        {/* Member Since */}
+                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                            <Ionicons name="calendar" size={16} color={theme.accent} />
+                            <Text style={{ fontSize: 13, color: theme.accent, marginLeft: 8 }}>
+                                Bergabung {formatJoinDate(userData.created_at)}
+                            </Text>
+                        </View>
+                    </Animated.View>
+                </TouchableOpacity>
+            </Modal>
+
+            {/* Modal Followers */}
+            <Modal
+                visible={showFollowersModal}
+                transparent={true}
+                animationType="none"
+                onRequestClose={() => {
+                    Animated.timing(followersModalAnim, {
+                        toValue: 0,
+                        duration: 250,
+                        useNativeDriver: true,
+                    }).start(() => setShowFollowersModal(false));
+                }}
+            >
+                <TouchableOpacity
+                    activeOpacity={1}
+                    style={{
+                        flex: 1,
+                        backgroundColor: 'rgba(0,0,0,0.5)',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                    }}
+                    onPress={() => {
+                        Animated.timing(followersModalAnim, {
+                            toValue: 0,
+                            duration: 250,
+                            useNativeDriver: true,
+                        }).start(() => setShowFollowersModal(false));
+                    }}
+                >
+                    <Animated.View
+                        style={{
+                            width: '85%',
+                            maxHeight: '70%',
+                            backgroundColor: isDark ? COLORS.dark : '#FFF',
+                            borderRadius: 20,
+                            padding: 20,
+                            opacity: followersModalAnim,
+                            shadowColor: '#000',
+                            shadowOpacity: 0.3,
+                            shadowRadius: 10,
+                            elevation: 10,
+                        }}
+                        onStartShouldSetResponder={() => true}
+                    >
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15 }}>
+                            <Text style={{ fontSize: 18, fontWeight: 'bold', color: theme.text }}>Pengikut</Text>
+                            <TouchableOpacity onPress={() => {
+                                Animated.timing(followersModalAnim, {
+                                    toValue: 0,
+                                    duration: 250,
+                                    useNativeDriver: true,
+                                }).start(() => setShowFollowersModal(false));
+                            }}>
+                                <Ionicons name="close-circle" size={28} color={COLORS.primary} />
+                            </TouchableOpacity>
+                        </View>
+                        <ScrollView>
+                            {loadingFollowers ? (
+                                <ActivityIndicator size="small" color={COLORS.primary} style={{ marginTop: 20 }} />
+                            ) : followersList.length === 0 ? (
+                                <Text style={{ color: theme.accent, textAlign: 'center', marginTop: 20 }}>
+                                    Belum ada pengikut
+                                </Text>
+                            ) : (
+                                followersList.map((follower, index) => (
+                                    <TouchableOpacity
+                                        key={follower.id}
+                                        style={{
+                                            flexDirection: 'row',
+                                            alignItems: 'center',
+                                            paddingVertical: 12,
+                                            borderBottomWidth: index < followersList.length - 1 ? 1 : 0,
+                                            borderBottomColor: isDark ? COLORS.accent : '#E0E0E0',
+                                        }}
+                                        onPress={() => {
+                                            setShowFollowersModal(false);
+                                            navigation.navigate('PublicProfile', { userId: follower.id });
+                                        }}
+                                    >
+                                        <Image
+                                            source={{ uri: follower.image_url || 'https://via.placeholder.com/50' }}
+                                            style={{ width: 45, height: 45, borderRadius: 22.5, marginRight: 12 }}
+                                        />
+                                        <Text style={{ fontSize: 15, fontWeight: '600', color: theme.text, flex: 1 }}>
+                                            {follower.pen_name || 'User'}
+                                        </Text>
+                                        <Ionicons name="chevron-forward" size={20} color={theme.accent} />
+                                    </TouchableOpacity>
+                                ))
+                            )}
+                        </ScrollView>
+                    </Animated.View>
+                </TouchableOpacity>
+            </Modal>
+
+            {/* Modal Following */}
+            <Modal
+                visible={showFollowingModal}
+                transparent={true}
+                animationType="none"
+                onRequestClose={() => {
+                    Animated.timing(followingModalAnim, {
+                        toValue: 0,
+                        duration: 250,
+                        useNativeDriver: true,
+                    }).start(() => setShowFollowingModal(false));
+                }}
+            >
+                <TouchableOpacity
+                    activeOpacity={1}
+                    style={{
+                        flex: 1,
+                        backgroundColor: 'rgba(0,0,0,0.5)',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                    }}
+                    onPress={() => {
+                        Animated.timing(followingModalAnim, {
+                            toValue: 0,
+                            duration: 250,
+                            useNativeDriver: true,
+                        }).start(() => setShowFollowingModal(false));
+                    }}
+                >
+                    <Animated.View
+                        style={{
+                            width: '85%',
+                            maxHeight: '70%',
+                            backgroundColor: isDark ? COLORS.dark : '#FFF',
+                            borderRadius: 20,
+                            padding: 20,
+                            opacity: followingModalAnim,
+                            shadowColor: '#000',
+                            shadowOpacity: 0.3,
+                            shadowRadius: 10,
+                            elevation: 10,
+                        }}
+                        onStartShouldSetResponder={() => true}
+                    >
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15 }}>
+                            <Text style={{ fontSize: 18, fontWeight: 'bold', color: theme.text }}>Diikuti</Text>
+                            <TouchableOpacity onPress={() => {
+                                Animated.timing(followingModalAnim, {
+                                    toValue: 0,
+                                    duration: 250,
+                                    useNativeDriver: true,
+                                }).start(() => setShowFollowingModal(false));
+                            }}>
+                                <Ionicons name="close-circle" size={28} color={COLORS.primary} />
+                            </TouchableOpacity>
+                        </View>
+                        <ScrollView>
+                            {loadingFollowing ? (
+                                <ActivityIndicator size="small" color={COLORS.primary} style={{ marginTop: 20 }} />
+                            ) : followingList.length === 0 ? (
+                                <Text style={{ color: theme.accent, textAlign: 'center', marginTop: 20 }}>
+                                    Belum mengikuti siapa pun
+                                </Text>
+                            ) : (
+                                followingList.map((following, index) => (
+                                    <TouchableOpacity
+                                        key={following.id}
+                                        style={{
+                                            flexDirection: 'row',
+                                            alignItems: 'center',
+                                            paddingVertical: 12,
+                                            borderBottomWidth: index < followingList.length - 1 ? 1 : 0,
+                                            borderBottomColor: isDark ? COLORS.accent : '#E0E0E0',
+                                        }}
+                                        onPress={() => {
+                                            setShowFollowingModal(false);
+                                            navigation.navigate('PublicProfile', { userId: following.id });
+                                        }}
+                                    >
+                                        <Image
+                                            source={{ uri: following.image_url || 'https://via.placeholder.com/50' }}
+                                            style={{ width: 45, height: 45, borderRadius: 22.5, marginRight: 12 }}
+                                        />
+                                        <Text style={{ fontSize: 15, fontWeight: '600', color: theme.text, flex: 1 }}>
+                                            {following.pen_name || 'User'}
+                                        </Text>
+                                        <Ionicons name="chevron-forward" size={20} color={theme.accent} />
+                                    </TouchableOpacity>
+                                ))
+                            )}
+                        </ScrollView>
+                    </Animated.View>
+                </TouchableOpacity>
+            </Modal>
         </View>
     );
 };
@@ -346,7 +774,7 @@ const styles = StyleSheet.create({
     },
     headerBg: {
         padding: 30,
-        paddingTop: 30,
+        paddingTop: 60,
         alignItems: 'center',
         borderBottomLeftRadius: 30,
         borderBottomRightRadius: 30,
@@ -359,7 +787,7 @@ const styles = StyleSheet.create({
         height: 120,
         borderRadius: 60,
         borderWidth: 4,
-        borderColor: '#FFF',
+        borderColor: '#670D2F',
     },
     profileImagePlaceholder: {
         width: 120,
