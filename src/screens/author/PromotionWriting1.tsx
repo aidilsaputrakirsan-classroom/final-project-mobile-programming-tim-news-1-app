@@ -8,8 +8,8 @@ import { useTheme } from '../../context/ThemeContext';
 const JENIS_LIST = ['Novel', 'Cerpen', 'Prosa', 'Puisi', 'Pantun', 'Syair', 'Umum'];
 
 const PromotionWriting1 = ({ navigation }) => {
-    const { theme, COLORS } = useTheme();
-    const isDark = theme.background === COLORS.darkest;
+    const { theme, COLORS, isDarkMode } = useTheme();
+    const isDark = isDarkMode;
 
     const [title, setTitle] = useState('');
     const [coverImage, setCoverImage] = useState(null);

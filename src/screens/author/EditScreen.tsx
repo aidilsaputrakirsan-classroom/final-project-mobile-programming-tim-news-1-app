@@ -29,9 +29,9 @@ const countWordsFromHTML = (html) => {
 
 
 const EditScreen = ({ route, navigation }) => {
-    const { content: initialContent } = route.params;  // Data konten yang mau diedit
-    const { theme, COLORS } = useTheme();
-    const richText = useRef(null);  // Referensi Rich Text Editor
+    const { content: initialContent } = route.params;  
+    const { theme, COLORS, isDarkMode } = useTheme();
+    const richText = useRef(null);  
 
     // State untuk data konten
     const [title, setTitle] = useState(initialContent.title || '');
@@ -41,7 +41,7 @@ const EditScreen = ({ route, navigation }) => {
     const [loading, setLoading] = useState(false);
     const [wordCount, setWordCount] = useState(0); 
 
-    const isDark = theme.background === COLORS.darkest;
+    const isDark = isDarkMode;
 
     // HOOK: Load konten ke editor saat pertama buka
     useEffect(() => {
@@ -81,12 +81,6 @@ const EditScreen = ({ route, navigation }) => {
 
     // FUNGSI: Pilih gambar cover baru dari galeri
     const pickImage = async () => {
-        // Minta izin akses galeri
-        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (status !== 'granted') {
-            Alert.alert('Permission Denied', 'Kami membutuhkan akses ke galeri untuk memilih gambar sampul.');
-            return;
-        }
 
         // Buka galeri
         const result = await ImagePicker.launchImageLibraryAsync({

@@ -128,33 +128,28 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
           kategori,
           cover_image,
           created_at,
-          id_author,
-          author_data:users!content_id_author_fkey (user_id, username, pen_name, profile_image)
+          id_author:users!content_id_author_fkey (user_id, username, pen_name, profile_image)
         `)
         .eq('status', 'published')
         .order('created_at', { ascending: false });
 
       if (!allError && allData) {
-        // Fetch ALL saves with id_content
-        const { data: saveData } = await supabase
-          .from('content_saves')
-          .select('id_content');
+        // Parallel fetch untuk performa lebih baik
+        const [saveResult, likeResult] = await Promise.all([
+          supabase.from('content_saves').select('id_content'),
+          supabase.from('content_likes').select('id_content, id_user')
+        ]);
         
         // Count saves per content
         const bookmarkCounts: { [key: string]: number } = {};
-        saveData?.forEach((s) => {
+        saveResult.data?.forEach((s) => {
           bookmarkCounts[s.id_content] = (bookmarkCounts[s.id_content] || 0) + 1;
         });
         setBookmarkCounts(bookmarkCounts);
         
-        // Fetch ALL likes with id_content and id_user
-        const { data: likeData } = await supabase
-          .from('content_likes')
-          .select('id_content, id_user');
-        
         // Count likes per content
         const likeCounts: { [key: string]: number } = {};
-        likeData?.forEach((l) => {
+        likeResult.data?.forEach((l) => {
           likeCounts[l.id_content] = (likeCounts[l.id_content] || 0) + 1;
         });
         setLikeCounts(likeCounts);
@@ -684,7 +679,7 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
                     style={[styles.jenisCard, { backgroundColor: getJenisColor(item.jenis) }]}
                     onPress={() => setExpandedJenis(expandedJenis === item.jenis ? null : item.jenis)}
                   >
-                    <Text style={styles.jenisCardRank}>#{index + 1}</Text>
+                    <Text style={styles.jenisCardRank}>{index + 1}</Text>
                     <Text style={styles.jenisCardName}>{item.jenis}</Text>
                     <Text style={styles.jenisCardCount}>{item.count} karya</Text>
                   </TouchableOpacity>

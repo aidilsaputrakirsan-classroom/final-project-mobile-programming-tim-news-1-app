@@ -98,7 +98,18 @@ const LoginScreen = ({ navigation }) => {
             // Navigate ke halaman sesuai role
             navigateByRole(role);
         } catch (error) {
-            displayMessage("Login Gagal. " + error.message, true);
+            // Translate error ke Bahasa Indonesia
+            let errorMsg = error.message;
+            if (errorMsg.includes('Email not confirmed')) {
+                errorMsg = 'Email Anda belum dikonfirmasi. Silakan cek inbox email untuk verifikasi akun.';
+            } else if (errorMsg.includes('Invalid login credentials')) {
+                errorMsg = 'Email atau kata sandi salah. Silakan coba lagi.';
+            } else if (errorMsg.includes('Gagal membuat profil')) {
+                errorMsg = 'Gagal membuat profil pengguna. Silakan hubungi admin.';
+            } else if (errorMsg.includes('Email')) {
+                errorMsg = 'Terjadi kesalahan dengan email Anda.';
+            }
+            displayMessage("Login Gagal. " + errorMsg, true);
         } finally {
             setLoading(false);
         }
@@ -139,7 +150,7 @@ const LoginScreen = ({ navigation }) => {
 
         // Validasi email
         if (!trimmedEmail || !trimmedEmail.includes('@')) {
-            Alert.alert("Error Input", "Mohon masukkan alamat email yang valid di kolom email.");
+            Alert.alert("Input Salah", "Mohon masukkan alamat email yang valid di kolom email.");
             return; 
         }
 

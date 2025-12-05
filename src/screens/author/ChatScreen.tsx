@@ -5,8 +5,8 @@ import { useTheme } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
 
 const ChatScreen = ({ navigation }) => {
-    const { theme, COLORS } = useTheme();
-    const isDark = theme.background === COLORS.darkest;
+    const { theme, COLORS, isDarkMode } = useTheme();
+    const isDark = isDarkMode;
 
     // State untuk daftar chat (sementara dummy, nanti ambil dari Supabase)
     const [chats, setChats] = useState([

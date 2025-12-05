@@ -20,8 +20,8 @@ const JENIS_LIST = [
 ];
 
 const CreativeScreen = ({ navigation }) => {
-    const { theme, COLORS } = useTheme(); 
-    const isDark = theme.background === COLORS.darkest;
+    const { theme, COLORS, isDarkMode } = useTheme(); 
+    const isDark = isDarkMode;
 
     // Fungsi untuk mendapatkan warna jenis
     const getJenisColor = (jenis) => {

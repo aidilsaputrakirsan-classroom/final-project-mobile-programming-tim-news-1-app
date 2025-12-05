@@ -41,9 +41,48 @@ export const signIn = async (email, password) => {
 
     // Ambil ID user yang baru login
     const userId = authData.user.id;
+    const userEmail = authData.user.email;
+
+    // ✅ VALIDASI: Cek apakah user ada di tabel users
+    const { data: userData, error: userError } = await supabase
+        .from('users')
+        .select('user_id, role, username')
+        .eq('user_id', userId)
+        .maybeSingle(); // ✅ Gunakan maybeSingle untuk handle 0 rows
+
+    // ✅ Jika user sudah verify email tapi belum ada di tabel users, auto-insert
+    if (userError || !userData) {
+        // Tentukan role berdasarkan email domain
+        const initialRole = userEmail.endsWith(SUPER_ADMIN_DOMAIN) ? 'super admin' : 'author';
+        
+        // Coba ambil username dari metadata user (jika ada dari registrasi)
+        const savedUsername = authData.user.user_metadata?.username;
+        const defaultUsername = savedUsername || userEmail.split('@')[0];
+
+        // Auto-insert user ke tabel users
+        const { error: insertError } = await supabase
+            .from('users')
+            .insert([{
+                user_id: userId,
+                email: userEmail,
+                username: defaultUsername,
+                role: initialRole,
+                password: password // Simpan password juga
+            }]);
+
+        // Kalau gagal insert, berarti memang ada masalah
+        if (insertError) {
+            console.error('Insert error:', insertError);
+            await supabase.auth.signOut();
+            throw new Error('Gagal membuat profil pengguna. Silakan hubungi admin.');
+        }
+
+        // Return role yang baru dibuat
+        return { role: initialRole };
+    }
 
     // Cek role user (super admin atau author)
-    const userRole = await getUserRole(userId, email); 
+    const userRole = await getUserRole(userId, userEmail); 
 
     // Kembalikan role ke aplikasi
     return { role: userRole };
@@ -51,10 +90,17 @@ export const signIn = async (email, password) => {
 
 // FUNGSI: Register user baru
 export const signUp = async (email, password, username) => {
-    // Buat akun di Supabase Auth
+    // Buat akun di Supabase Auth DENGAN email verifikasi
     const { data, error } = await supabase.auth.signUp({ 
         email, 
-        password 
+        password,
+        options: {
+            // ✅ AKTIFKAN email verifikasi - kirim email confirmation
+            data: {
+                username: username,
+                // Simpan username di metadata untuk dipakai nanti saat login
+            }
+        }
     });
 
     // Kalau gagal register, lempar error
@@ -64,26 +110,10 @@ export const signUp = async (email, password, username) => {
 
     const user = data.user;
 
-    // Tentukan role awal (super admin atau author)
-    const initialRole = email.endsWith(SUPER_ADMIN_DOMAIN) ? 'super admin' : 'author';
-
-    // Simpan data user ke tabel users di database
-    const { error: profileError } = await supabase
-        .from('users') 
-        .insert([
-            { 
-                user_id: user.id, 
-                email: email, 
-                username: username,
-                role: initialRole 
-            }
-        ]);
-
-    // Kalau gagal simpan profil, lempar error
-    if (profileError) {
-        throw new Error('Gagal membuat profil. Silakan coba login kembali atau hubungi admin.');
-    }
-
+    // ✅ JANGAN insert ke tabel users di sini
+    // Biarkan auto-insert saat login pertama kali setelah verify email
+    // Karena kalau user belum verify email, mereka tidak bisa login
+    
     return data; 
 };
 

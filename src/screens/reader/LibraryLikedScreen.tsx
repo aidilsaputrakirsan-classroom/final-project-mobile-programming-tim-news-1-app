@@ -39,7 +39,8 @@ interface LibraryLikedScreenProps {
 }
 
 const LibraryLikedScreen: React.FC<LibraryLikedScreenProps> = ({ navigation }) => {
-  const { theme } = useContext(ThemeContext) || {};
+  const { theme, isDarkMode } = useContext(ThemeContext) || {};
+  const isDark = isDarkMode || false;
   const [selectedJenis, setSelectedJenis] = useState<string>('Semua');
   const [selectedKategori, setSelectedKategori] = useState<string[]>(['Semua']);
   const [showFilter, setShowFilter] = useState(false);
@@ -302,6 +303,7 @@ const LibraryLikedScreen: React.FC<LibraryLikedScreenProps> = ({ navigation }) =
         style={[
           styles.sidebar,
           {
+            backgroundColor: isDark ? '#000' : '#fff',
             transform: [{
               translateX: filterAnim.interpolate({
                 inputRange: [0, 1],
@@ -311,17 +313,17 @@ const LibraryLikedScreen: React.FC<LibraryLikedScreenProps> = ({ navigation }) =
           }
         ]}
       >
-        <View style={styles.sidebarHeader}>
-          <Text style={styles.sidebarTitle}>Filter Karya</Text>
+        <View style={[styles.sidebarHeader, { backgroundColor: isDark ? '#000' : '#fff', borderBottomColor: isDark ? '#333' : '#e0e0e0' }]}>
+          <Text style={[styles.sidebarTitle, { color: isDark ? theme.text : '#333' }]}>Filter Karya</Text>
           <TouchableOpacity onPress={toggleSidebar}>
-            <Ionicons name="close" size={28} color="#A53860" />
+            <Ionicons name="close" size={28} color={isDark ? theme.accent : '#A53860'} />
           </TouchableOpacity>
         </View>
 
         <ScrollView style={styles.sidebarContent} showsVerticalScrollIndicator={false}>
           {/* Jenis Filter */}
           <View style={styles.filterGroup}>
-            <Text style={styles.filterGroupTitle}>Jenis Karya</Text>
+            <Text style={[styles.filterGroupTitle, { color: isDark ? theme.text : '#333' }]}>Jenis Karya</Text>
             <View style={styles.filterOptions}>
               {JENIS_LIST.map((jenis) => (
                 <TouchableOpacity
@@ -329,15 +331,15 @@ const LibraryLikedScreen: React.FC<LibraryLikedScreenProps> = ({ navigation }) =
                   style={[
                     styles.filterChip,
                     {
-                      backgroundColor: selectedJenis === jenis.name ? jenis.color : '#fff',
-                      borderColor: selectedJenis === jenis.name ? jenis.color : '#ddd'
+                      backgroundColor: selectedJenis === jenis.name ? jenis.color : (isDark ? '#222' : '#fff'),
+                      borderColor: selectedJenis === jenis.name ? jenis.color : (isDark ? '#444' : '#ddd')
                     }
                   ]}
                   onPress={() => handleJenisSelect(jenis.name)}
                 >
                   <Text style={[
                     styles.filterChipText,
-                    selectedJenis === jenis.name && { color: '#fff' }
+                    { color: selectedJenis === jenis.name ? '#fff' : (isDark ? theme.text : '#333') }
                   ]}>
                     {jenis.name}
                   </Text>
@@ -348,8 +350,8 @@ const LibraryLikedScreen: React.FC<LibraryLikedScreenProps> = ({ navigation }) =
 
           {/* Kategori Filter */}
           <View style={styles.filterGroup}>
-            <Text style={styles.filterGroupTitle}>Kategori</Text>
-            <Text style={styles.filterGroupSubtitle}>Maksimal 3 kategori</Text>
+            <Text style={[styles.filterGroupTitle, { color: isDark ? theme.text : '#333' }]}>Kategori</Text>
+            <Text style={[styles.filterGroupSubtitle, { color: isDark ? theme.accent : '#666' }]}>Maksimal 3 kategori</Text>
             <View style={styles.filterOptions}>
               {KATEGORI_LIST.map((kategori) => {
                 const isSelected = selectedKategori.includes(kategori.name);
@@ -359,15 +361,15 @@ const LibraryLikedScreen: React.FC<LibraryLikedScreenProps> = ({ navigation }) =
                     style={[
                       styles.filterChip,
                       {
-                        backgroundColor: isSelected ? kategori.color : '#fff',
-                        borderColor: isSelected ? kategori.color : '#ddd'
+                        backgroundColor: isSelected ? kategori.color : (isDark ? '#222' : '#fff'),
+                        borderColor: isSelected ? kategori.color : (isDark ? '#444' : '#ddd')
                       }
                     ]}
                     onPress={() => handleKategoriSelect(kategori.name)}
                   >
                     <Text style={[
                       styles.filterChipText,
-                      isSelected && { color: '#fff' }
+                      { color: isSelected ? '#fff' : (isDark ? theme.text : '#333') }
                     ]}>
                       {kategori.name}
                     </Text>

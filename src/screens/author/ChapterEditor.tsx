@@ -14,8 +14,8 @@ const countWordsFromHTML = (html: string) => {
 
 const ChapterEditor = ({ route, navigation }) => {
     const { mode, chapterIndex, initialContent, onSave } = route.params;
-    const { theme, COLORS } = useTheme();
-    const isDark = theme.background === COLORS.darkest;
+    const { theme, COLORS, isDarkMode } = useTheme();
+    const isDark = isDarkMode;
     const richText = useRef(null);
 
     const [title, setTitle] = useState(initialContent?.title || '');

@@ -15,8 +15,8 @@ const countWordsFromHTML = (html) => {
 
 const PromotionWriting2 = ({ route, navigation }) => {
     const { title, coverImage, jenis } = route.params;
-    const { theme, COLORS } = useTheme();
-    const isDark = theme.background === COLORS.darkest;
+    const { theme, COLORS, isDarkMode } = useTheme();
+    const isDark = isDarkMode;
     const richText = useRef(null);
 
     const [description, setDescription] = useState('');

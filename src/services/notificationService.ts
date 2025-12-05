@@ -14,8 +14,9 @@ export const createLikeNotification = async (
     // Don't create notification if user likes their own content
     if (targetUserId === actorUserId) return;
 
+    // ✅ Skip notification creation if RLS blocks it (graceful fallback)
     // Check if notification already exists
-    const { data: existing } = await supabase
+    const { data: existing, error: checkError } = await supabase
       .from('notifications')
       .select('id_notification')
       .eq('id_user', targetUserId)
@@ -23,7 +24,13 @@ export const createLikeNotification = async (
       .eq('type', 'like')
       .eq('target_type', targetType)
       .eq('target_id', targetId)
-      .single();
+      .maybeSingle();
+
+    // ✅ If RLS blocks read, just skip notification silently
+    if (checkError && checkError.code === '42501') {
+      console.warn('RLS blocks notification read, skipping notification');
+      return null;
+    }
 
     if (existing) return; // Already notified
 
@@ -39,13 +46,20 @@ export const createLikeNotification = async (
         is_read: false,
       })
       .select()
-      .single();
+      .maybeSingle();
+
+    // ✅ If RLS blocks insert, just skip notification silently
+    if (error && error.code === '42501') {
+      console.warn('RLS blocks notification insert, skipping notification');
+      return null;
+    }
 
     if (error) throw error;
     return data;
   } catch (error) {
-    console.error('Error creating like notification:', error);
-    throw error;
+    // ✅ Don't throw error, just log it - prevent breaking like functionality
+    console.error('Error creating like notification (non-critical):', error);
+    return null;
   }
 };
 

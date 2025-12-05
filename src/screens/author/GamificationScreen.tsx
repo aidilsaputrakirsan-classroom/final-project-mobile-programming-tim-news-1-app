@@ -4,10 +4,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getUserPoints, getUserPointsHistory } from '../../services/gamificationService';
 import { supabase } from '../../services/supabase';
+import { useTheme } from '../../context/ThemeContext';
 
 const { width } = Dimensions.get('window');
 
 const GamificationScreen = ({ navigation, route }) => {
+  const { theme, COLORS, isDarkMode } = useTheme();
+  const isDark = isDarkMode;
+  
   const [userPoints, setUserPoints] = useState(0);
   const [userLevel, setUserLevel] = useState(1);
   
@@ -18,14 +22,6 @@ const GamificationScreen = ({ navigation, route }) => {
   const [showHistory, setShowHistory] = useState(false);
   const [pointHistory, setPointHistory] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  // Scripto Color Palette
-  const SCRIPTO_COLORS = {
-    darkest: '#EF88AD',
-    dark: '#A53860',
-    primary: '#000000ff',
-    light: '#3A0519',
-  };
 
   const [levels] = useState([
     { level: 1, minPoints: 0, maxPoints: 50, color: ['#EF88AD', '#A53860'] as const },
@@ -164,10 +160,10 @@ const GamificationScreen = ({ navigation, route }) => {
   }, []);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: isDark ? '#000' : theme.background }]}>
       {/* Floating Header ala referensi */}
       <LinearGradient
-        colors={[SCRIPTO_COLORS.dark, SCRIPTO_COLORS.darkest]}
+        colors={[COLORS.primary, COLORS.light]}
         style={styles.fullHeaderBar}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
@@ -229,7 +225,7 @@ const GamificationScreen = ({ navigation, route }) => {
         <View style={styles.section}>
           <View style={styles.sectionHeaderModern}>
             <LinearGradient
-              colors={[SCRIPTO_COLORS.darkest, SCRIPTO_COLORS.dark] as const}
+              colors={[COLORS.light, COLORS.primary] as const}
               style={styles.sectionIconBg}
             >
               <Ionicons name="diamond" size={20} color="#FFF" />
@@ -297,34 +293,34 @@ const GamificationScreen = ({ navigation, route }) => {
 
           {/* Formula Card - Improved Design */}
           <LinearGradient
-            colors={['#FFF', '#F5F5F5'] as const}
+            colors={isDark ? (['#1a1a1a', '#2a2a2a'] as const) : (['#FFF', '#F5F5F5'] as const)}
             style={styles.formulaCard}
           >
             <View style={styles.formulaIconContainer}>
               <LinearGradient
-                colors={[SCRIPTO_COLORS.darkest, SCRIPTO_COLORS.dark] as const}
+                colors={[COLORS.light, COLORS.primary] as const}
                 style={styles.formulaIcon}
               >
                 <Ionicons name="calculator" size={28} color="#FFF" />
               </LinearGradient>
             </View>
             <View style={styles.formulaContent}>
-              <Text style={styles.formulaTitle}> Rumus Perhitungan Level</Text>
-              <Text style={styles.formulaText}>Setiap level membutuhkan 50 poin untuk naik ke level berikutnya</Text>
+              <Text style={[styles.formulaTitle, { color: isDark ? theme.text : '#333' }]}> Rumus Perhitungan Level</Text>
+              <Text style={[styles.formulaText, { color: isDark ? theme.accent : '#666' }]}>Setiap level membutuhkan 50 poin untuk naik ke level berikutnya</Text>
               <View style={styles.formulaExamples}>
                 <View style={styles.formulaExampleRow}>
                   <View style={[styles.levelDot, { backgroundColor: '#EF88AD' }]} />
-                  <Text style={styles.formulaExample}>Level 1: 0 - 50 poin</Text>
+                  <Text style={[styles.formulaExample, { color: isDark ? theme.text : '#555' }]}>Level 1: 0 - 50 poin</Text>
                 </View>
                 <View style={styles.formulaExampleRow}>
                   <View style={[styles.levelDot, { backgroundColor: '#A53860' }]} />
-                  <Text style={styles.formulaExample}>Level 2: 50 - 100 poin</Text>
+                  <Text style={[styles.formulaExample, { color: isDark ? theme.text : '#555' }]}>Level 2: 50 - 100 poin</Text>
                 </View>
                 <View style={styles.formulaExampleRow}>
                   <View style={[styles.levelDot, { backgroundColor: '#FFD93D' }]} />
-                  <Text style={styles.formulaExample}>Level 3: 100 - 150 poin</Text>
+                  <Text style={[styles.formulaExample, { color: isDark ? theme.text : '#555' }]}>Level 3: 100 - 150 poin</Text>
                 </View>
-                <Text style={styles.formulaContinue}>... dan seterusnya</Text>
+                <Text style={[styles.formulaContinue, { color: isDark ? theme.accent : '#999' }]}>... dan seterusnya</Text>
               </View>
             </View>
           </LinearGradient>
@@ -339,7 +335,7 @@ const GamificationScreen = ({ navigation, route }) => {
             >
               <Ionicons name="trophy" size={20} color="#FFF" />
             </LinearGradient>
-            <Text style={styles.sectionTitle}>Semua Level</Text>
+            <Text style={[styles.sectionTitle, { color: isDark ? theme.text : '#333' }]}>Semua Level</Text>
           </View>
 
           {levels.map((level) => {
@@ -412,16 +408,16 @@ const GamificationScreen = ({ navigation, route }) => {
         onRequestClose={() => setShowHistory(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
+          <View style={[styles.modalContent, { backgroundColor: isDark ? '#1a1a1a' : '#FFF' }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: isDark ? '#333' : '#EEE' }]}>
               <View style={styles.modalTitleContainer}>
-                <Ionicons name="time" size={24} color={SCRIPTO_COLORS.dark} />
-                <Text style={styles.modalTitle}>
+                <Ionicons name="time" size={24} color={COLORS.primary} />
+                <Text style={[styles.modalTitle, { color: isDark ? theme.text : '#333' }]}>
                   Riwayat Level {selectedLevel?.level}
                 </Text>
               </View>
               <TouchableOpacity onPress={() => setShowHistory(false)}>
-                <Ionicons name="close-circle" size={32} color={SCRIPTO_COLORS.dark} />
+                <Ionicons name="close-circle" size={32} color={COLORS.primary} />
               </TouchableOpacity>
             </View>
 
@@ -429,22 +425,22 @@ const GamificationScreen = ({ navigation, route }) => {
               {pointHistory.map((item, index) => (
                 <LinearGradient
                   key={index}
-                  colors={['#FFF', '#F9F9F9'] as const}
+                  colors={isDark ? (['#2a2a2a', '#1f1f1f'] as const) : (['#FFF', '#F9F9F9'] as const)}
                   style={styles.historyItem}
                 >
                   <LinearGradient
-                    colors={[SCRIPTO_COLORS.darkest, SCRIPTO_COLORS.dark] as const}
+                    colors={[COLORS.light, COLORS.primary] as const}
                     style={styles.historyIcon}
                   >
                     <Ionicons name="add" size={20} color="#FFF" />
                   </LinearGradient>
                   <View style={styles.historyContent}>
-                    <Text style={styles.historyActivity}>{item.activity}</Text>
+                    <Text style={[styles.historyActivity, { color: isDark ? theme.text : '#333' }]}>{item.activity}</Text>
                     <View style={styles.historyMeta}>
-                      <View style={[styles.historyTypeBadge, { backgroundColor: SCRIPTO_COLORS.darkest }]}>
+                      <View style={[styles.historyTypeBadge, { backgroundColor: COLORS.light }]}>
                         <Text style={styles.historyType}>{item.type}</Text>
                       </View>
-                      <Text style={styles.historyDate}>{item.date}</Text>
+                      <Text style={[styles.historyDate, { color: isDark ? theme.accent : '#999' }]}>{item.date}</Text>
                     </View>
                   </View>
                   <View style={styles.historyPoints}>

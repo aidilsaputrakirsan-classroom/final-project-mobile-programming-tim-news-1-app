@@ -8,8 +8,8 @@ import { addPointsForPublish, addPointsForDraft } from '../../services/gamificat
 
 const ChapterManagementScreen = ({ route, navigation }) => {
     const { initialChapters, category, onSaveChapters, title, jenis, selectedKategori, coverImage, mode } = route.params;
-    const { theme, COLORS } = useTheme();
-    const isDark = theme.background === COLORS.darkest;
+    const { theme, COLORS, isDarkMode } = useTheme();
+    const isDark = isDarkMode;
     const [chapters, setChapters] = useState(initialChapters || []);
     const [showPublishModal, setShowPublishModal] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -103,11 +103,10 @@ const ChapterManagementScreen = ({ route, navigation }) => {
                 coverImageUrl = await uploadImage(coverImage);
             }
 
-            const combinedContent = chapters.map((ch, idx) => 
-                `<h2>Bab ${idx + 1}: ${ch.title}</h2>${ch.content}`
-            ).join('<br/>');
+            // Simpan chapters sebagai JSON string
+            const chaptersJson = JSON.stringify(chapters);
 
-            await createContent(title, combinedContent, author_id, jenis, 'published', coverImageUrl, mode);
+            await createContent(title, chaptersJson, author_id, jenis, 'published', coverImageUrl, mode);
             await addPointsForPublish(author_id);
 
             setShowPublishModal(false);
@@ -137,11 +136,10 @@ const ChapterManagementScreen = ({ route, navigation }) => {
                 coverImageUrl = await uploadImage(coverImage);
             }
 
-            const combinedContent = chapters.map((ch, idx) => 
-                `<h2>Bab ${idx + 1}: ${ch.title}</h2>${ch.content}`
-            ).join('<br/>');
+            // Simpan chapters sebagai JSON string
+            const chaptersJson = JSON.stringify(chapters);
 
-            await createContent(title, combinedContent, author_id, jenis, 'draft', coverImageUrl, mode);
+            await createContent(title, chaptersJson, author_id, jenis, 'draft', coverImageUrl, mode);
             await addPointsForDraft(author_id);
 
             setShowPublishModal(false);

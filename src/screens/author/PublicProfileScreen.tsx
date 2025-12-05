@@ -180,7 +180,7 @@ const PublicProfileScreen = ({ route, navigation }) => {
                     </View>
 
                     {/* Username */}
-                    <Text style={[styles.username, { color: '#333' }]}>
+                    <Text style={[styles.username, { color: theme.text }]}>>
                         {userData.username || 'User'}
                     </Text>
 
@@ -196,7 +196,7 @@ const PublicProfileScreen = ({ route, navigation }) => {
 
                     {/* Bio */}
                     {userData.bio && (
-                        <Text style={[styles.bio, { color: '#555' }]}>
+                        <Text style={[styles.bio, { color: theme.accent }]}>
                             {userData.bio}
                         </Text>
                     )}
@@ -205,16 +205,16 @@ const PublicProfileScreen = ({ route, navigation }) => {
                     <View style={{ flexDirection: 'row', gap: 20, marginTop: 15 }}>
                         <View style={{ alignItems: 'center' }}>
                             <Text style={{ fontSize: 18, fontWeight: 'bold', color: COLORS.primary }}>{followersCount}</Text>
-                            <Text style={{ fontSize: 13, color: '#555' }}>Pengikut</Text>
+                            <Text style={{ fontSize: 13, color: theme.accent }}>Pengikut</Text>
                         </View>
                         <View style={{ alignItems: 'center' }}>
                             <Text style={{ fontSize: 18, fontWeight: 'bold', color: COLORS.primary }}>{followingCount}</Text>
-                            <Text style={{ fontSize: 13, color: '#555' }}>Diikuti</Text>
+                            <Text style={{ fontSize: 13, color: theme.accent }}>Diikuti</Text>
                         </View>
                     </View>
 
                     {/* Member Since */}
-                    <Text style={[styles.memberSince, { color: '#888' }]}>
+                    <Text style={[styles.memberSince, { color: theme.accent }]}>
                         Bergabung {formatJoinDate(userData.created_at)}
                     </Text>
                 </View>

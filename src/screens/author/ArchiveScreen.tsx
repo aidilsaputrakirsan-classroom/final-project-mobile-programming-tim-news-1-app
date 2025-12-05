@@ -21,8 +21,8 @@ const JENIS_LIST = [
 
 // Tema Dark
 const ArchiveScreen = ({ navigation }) => {
-    const { theme, COLORS } = useTheme();
-    const isDark = theme.background === COLORS.darkest;
+    const { theme, COLORS, isDarkMode } = useTheme();
+    const isDark = isDarkMode;
 
     // Fungsi ambil warna jenis
     const getJenisColor = (jenis) => {
@@ -36,7 +36,7 @@ const ArchiveScreen = ({ navigation }) => {
     const [searchQuery, setSearchQuery] = useState('');
     const [loading, setLoading] = useState(true);
 
-    // Load arsip saat pertama buka & setiap focus
+    // Load arsip saat pertama buka & setiap fokus
     useEffect(() => {
         const loadArchived = async () => {
             setLoading(true);
@@ -64,7 +64,7 @@ const ArchiveScreen = ({ navigation }) => {
 
         loadArchived();
 
-        // Reload saat screen difocus (balik dari screen lain)
+        // Reload saat screen difocus 
         const unsubscribe = navigation.addListener('focus', loadArchived);
         return unsubscribe;
     }, [navigation]);
@@ -84,7 +84,7 @@ const ArchiveScreen = ({ navigation }) => {
         }
     }, [searchQuery, archivedWorks]);
 
-    // Restore konten (archived → published)
+    // Restore konten 
     const handleUnarchive = async (item) => {
         Alert.alert(
             "Pulihkan Karya",

@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, StatusBar } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+
 interface LandingScreenProps {
     navigation: any;
 }
@@ -20,8 +21,8 @@ const LandingScreen: React.FC<LandingScreenProps> = ({ navigation }) => {
                     </View>
                     <Text style={styles.appName}>Scripto</Text>
                     <Text style={styles.tagline}>
-                        Aplikasi Literasi {'\n'}
-                        Kreasi Karya Sastra
+                        Aplikasi Kreasi {'\n'}
+                        Literasi Karya Sastra
                     </Text>
                 </View>
                 {}
@@ -29,12 +30,12 @@ const LandingScreen: React.FC<LandingScreenProps> = ({ navigation }) => {
                     <TouchableOpacity
                         style={styles.ctaButton}
                         onPress={() => navigation.navigate('Login')}
-                        activeOpacity={0.8}
+                        activeOpacity={0.2}
                     >
                         <Text style={styles.ctaButtonText}>Lanjutkan</Text>
                     </TouchableOpacity>
                     <Text style={styles.footerText}>
-                        Mulai perjalanan literasimu hari ini
+                        Mulai perjalanan literasimu hari ini!
                     </Text>
                 </View>
             </LinearGradient>
@@ -94,7 +95,7 @@ const styles = StyleSheet.create({
         paddingVertical: 18,
         paddingHorizontal: 40,
         borderRadius: 30,
-        width: '100%',
+        width: '50%',
         alignItems: 'center',
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },

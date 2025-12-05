@@ -16,8 +16,8 @@ const countWordsFromHTML = (html) => {
 };
 
 const ChapterWriting3 = ({ navigation, route }) => {
-    const { theme, COLORS } = useTheme();
-    const isDark = theme.background === COLORS.darkest;
+    const { theme, COLORS, isDarkMode } = useTheme();
+    const isDark = isDarkMode;
     const richText = useRef(null);
 
     // Ambil data dari screen sebelumnya
@@ -137,7 +137,7 @@ const ChapterWriting3 = ({ navigation, route }) => {
             </TouchableOpacity>
 
             {/* Scripto Text */}
-            <Text style={styles.scriptoText}>Scripto</Text>
+            <Text style={[styles.scriptoText, { color: isDark ? COLORS.light : COLORS.primary }]}>Scripto</Text>
 
             <KeyboardAvoidingView 
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -262,7 +262,7 @@ const ChapterWriting3 = ({ navigation, route }) => {
                     {/* Action Buttons */}
                     <View style={styles.buttonContainer}>
                         <TouchableOpacity 
-                            style={[styles.button, styles.publishButton, { backgroundColor: '#A53860' }]}
+                            style={[styles.button, styles.publishButton, { backgroundColor: COLORS.primary }]}
                             onPress={handlePublish}
                             disabled={loading}
                         >
@@ -278,18 +278,18 @@ const ChapterWriting3 = ({ navigation, route }) => {
 
                         <TouchableOpacity 
                             style={[styles.button, styles.draftButton, { 
-                                borderColor: '#A53860',
+                                borderColor: isDark ? COLORS.light : COLORS.primary,
                                 backgroundColor: 'transparent'
                             }]}
                             onPress={handleSaveDraft}
                             disabled={loading}
                         >
                             {loading ? (
-                                <ActivityIndicator color="#A53860" />
+                                <ActivityIndicator color={isDark ? COLORS.light : COLORS.primary} />
                             ) : (
                                 <>
-                                    <Ionicons name="save-outline" size={20} color="#A53860" />
-                                    <Text style={[styles.buttonText, { color: '#A53860' }]}>Simpan sebagai Draft</Text>
+                                    <Ionicons name="save-outline" size={20} color={isDark ? COLORS.light : COLORS.primary} />
+                                    <Text style={[styles.buttonText, { color: isDark ? COLORS.light : COLORS.primary }]}>Simpan sebagai Draft</Text>
                                 </>
                             )}
                         </TouchableOpacity>
@@ -322,7 +322,6 @@ const styles = StyleSheet.create({
         right: 20,
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#A53860',
         zIndex: 10,
     },
     scrollContent: {

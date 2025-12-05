@@ -237,7 +237,7 @@ const ProfileScreen = ({ navigation }) => {
                     </View>
 
                     {/* Email */}
-                    <Text style={[styles.email, { color: '#333' }]}>{userData.email}</Text>
+                    <Text style={[styles.email, { color: theme.text }]}>{userData.email}</Text>
 
                     {/* Pen Name (Nama Pena) */}
                     {userData.pen_name && (
@@ -251,7 +251,7 @@ const ProfileScreen = ({ navigation }) => {
 
                     {/* Bio */}
                     {userData.bio && (
-                        <Text style={[styles.bio, { color: '#555' }]}>
+                        <Text style={[styles.bio, { color: theme.accent }]}>
                             {userData.bio}
                         </Text>
                     )}
@@ -282,7 +282,7 @@ const ProfileScreen = ({ navigation }) => {
                             style={{ alignItems: 'center' }}
                         >
                             <Text style={{ fontSize: 18, fontWeight: 'bold', color: COLORS.primary }}>{followersCount}</Text>
-                            <Text style={{ fontSize: 13, color: '#555' }}>Pengikut</Text>
+                            <Text style={{ fontSize: 13, color: theme.accent }}>Pengikut</Text>
                         </TouchableOpacity>
                         <TouchableOpacity 
                             onPress={async () => {
@@ -308,7 +308,7 @@ const ProfileScreen = ({ navigation }) => {
                             style={{ alignItems: 'center' }}
                         >
                             <Text style={{ fontSize: 18, fontWeight: 'bold', color: COLORS.primary }}>{followingCount}</Text>
-                            <Text style={{ fontSize: 13, color: '#555' }}>Diikuti</Text>
+                            <Text style={{ fontSize: 13, color: theme.accent }}>Diikuti</Text>
                         </TouchableOpacity>
                     </View>
                 </View>

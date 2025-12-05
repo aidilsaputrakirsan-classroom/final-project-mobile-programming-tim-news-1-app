@@ -7,7 +7,7 @@ import LibraryLikedScreen from '../screens/reader/LibraryLikedScreen';
 import ContentDetailReaderScreen from '../screens/reader/ContentDetailReaderScreen';
 import ContentDetailAuthor1Screen from '../screens/author/ContentDetailAuthor1Screen';
 import ContentDetailAuthor2Screen from '../screens/author/ContentDetailAuthor2Screen';
-import ChapterReaderScreen from '../screens/reader/ChapterReaderScreen';
+import ChapterReaderScreen from '../screens/author/ChapterReaderBab';
 
 export type LibraryStackParamList = {
   LibraryHome: undefined;

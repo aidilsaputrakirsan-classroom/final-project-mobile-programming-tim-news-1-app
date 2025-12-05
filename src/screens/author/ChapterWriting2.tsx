@@ -4,8 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 
 const ChapterWriting2 = ({ navigation, route }) => {
-    const { theme, COLORS } = useTheme();
-    const isDark = theme.background === COLORS.darkest;
+    const { theme, COLORS, isDarkMode } = useTheme();
+    const isDark = isDarkMode;
 
     // Ambil data dari screen sebelumnya
     const { title, jenis, selectedKategori, coverImage, mode } = route.params;
@@ -33,7 +33,7 @@ const ChapterWriting2 = ({ navigation, route }) => {
             </TouchableOpacity>
 
             {/* Scripto Text */}
-            <Text style={styles.scriptoText}>Scripto</Text>
+            <Text style={[styles.scriptoText, { color: isDark ? COLORS.light : COLORS.primary }]}>Scripto</Text>
 
             <ScrollView 
                 style={{ flex: 1 }}
@@ -162,7 +162,6 @@ const styles = StyleSheet.create({
         right: 20,
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#A53860',
         zIndex: 10,
     },
     progressContainer: {

@@ -2,8 +2,12 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { WebView } from 'react-native-webview';
+import { useTheme } from '../../context/ThemeContext';
 
 const EducationDetailScreen = ({ navigation, route }) => {
+  const { theme, COLORS, isDarkMode } = useTheme();
+  const isDark = isDarkMode;
+  
   const { education } = route.params;
   
   const JENIS_COLORS = {

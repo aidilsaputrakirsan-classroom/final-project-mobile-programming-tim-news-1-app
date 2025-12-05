@@ -159,83 +159,37 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
     return colors[category] || '#F0F0F0';
   };
   const handleLike = async () => {
-    if (!userId) {
-      Alert.alert(
-        'Login Required',
-        'Anda harus login untuk menyukai konten ini.',
-        [
-          { text: 'Batal', style: 'cancel' },
-          { text: 'Login', onPress: () => navigation.navigate('Login') },
-        ]
-      );
-      return;
-    }
-    if (!content) return;
-    try {
-      if (content.is_liked) {
-        await supabase
-          .from('content_likes')
-          .delete()
-          .eq('id_content', contentId)
-          .eq('id_user', userId);
-      } else {
-        await supabase
-          .from('content_likes')
-          .insert({ id_content: contentId, id_user: userId });
-      }
-      setContent({
-        ...content,
-        is_liked: !content.is_liked,
-        likes: content.is_liked ? content.likes - 1 : content.likes + 1,
-      });
-    } catch (error) {
-      console.error('[ContentDetailReader] Error toggling like:', error);
-      Alert.alert('Error', 'Gagal mengubah status like');
-    }
+    // Selalu tampilkan alert login required untuk reader role
+    Alert.alert(
+      'Peringatan',
+      'Anda harus login sebagai user untuk menyukai konten ini.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        { text: 'Login', onPress: () => navigation.navigate('Login') },
+      ]
+    );
   };
   const handleSave = async () => {
-    if (!userId) {
-      Alert.alert(
-        'Login Required',
-        'Anda harus login untuk menyimpan konten ini.',
-        [
-          { text: 'Batal', style: 'cancel' },
-          { text: 'Login', onPress: () => navigation.navigate('Login') },
-        ]
-      );
-      return;
-    }
-    if (!content) return;
-    try {
-      if (content.is_saved) {
-        await supabase
-          .from('content_saves')
-          .delete()
-          .eq('id_content', contentId)
-          .eq('id_user', userId);
-      } else {
-        await supabase
-          .from('content_saves')
-          .insert({ id_content: contentId, id_user: userId });
-      }
-      setContent({
-        ...content,
-        is_saved: !content.is_saved,
-        saves: content.is_saved ? content.saves - 1 : content.saves + 1,
-      });
-    } catch (error) {
-      console.error('[ContentDetailReader] Error toggling save:', error);
-      Alert.alert('Error', 'Gagal mengubah status simpan');
-    }
+    // Selalu tampilkan alert login required untuk reader role
+    Alert.alert(
+      'Peringatan',
+      'Anda harus login sebagai user untuk menyimpan konten ini.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        { text: 'Login', onPress: () => navigation.navigate('Login') },
+      ]
+    );
   };
   const handleReadChapter = (chapterIndex: number) => {
-    if (!content) return;
-    navigation.navigate('ChapterReaderScreen', {
-      contentTitle: content.title,
-      chapter: content.chapters[chapterIndex],
-      chapterIndex: chapterIndex,
-      totalChapters: content.chapters.length,
-    });
+    // Selalu tampilkan alert login required untuk reader role
+    Alert.alert(
+      'Peringatan',
+      'Anda harus login sebagai user untuk membaca konten ini.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        { text: 'Login', onPress: () => navigation.navigate('Login') },
+      ]
+    );
   };
   if (loading) {
     return (
@@ -389,38 +343,26 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
               </Text>
             </View>
           )}
-          {}
-          {content.chapters && content.chapters.length > 0 ? (
-            <View style={styles.chaptersSection}>
-              <Text style={[styles.sectionTitle, { color: COLORS_THEME.text }]}>Daftar Bab</Text>
-              {content.chapters.map((chapter: any, index: number) => (
-                <TouchableOpacity
-                  key={index}
-                  style={[styles.chapterCard, { backgroundColor: COLORS_THEME.background, borderColor: COLORS_THEME.border }]}
-                  onPress={() => handleReadChapter(index)}
-                >
-                  <View style={styles.chapterInfo}>
-                    <Text style={[styles.chapterNumber, { color: COLORS.primary }]}>Bab {index + 1}</Text>
-                    <Text style={[styles.chapterTitle, { color: COLORS_THEME.text }]}>{chapter.title}</Text>
-                    {chapter.wordCount && (
-                      <Text style={[styles.chapterMeta, { color: COLORS_THEME.lightText }]}>
-                        {chapter.wordCount} kata
-                      </Text>
-                    )}
-                  </View>
-                  <Ionicons name="chevron-forward" size={24} color={COLORS_THEME.lightText} />
-                </TouchableOpacity>
-              ))}
-            </View>
-          ) : content.content ? (
-            <View style={styles.contentSection}>
-              <Text style={[styles.sectionTitle, { color: COLORS_THEME.text }]}>Isi Karya</Text>
-              <Text style={[styles.contentText, { color: COLORS_THEME.text }]}>
-                {content.content}
-              </Text>
-            </View>
-          ) : null}
-          {}
+
+          {/* Button Baca */}
+          <TouchableOpacity
+            style={[styles.readButton, { backgroundColor: COLORS.primary }]}
+            onPress={() => {
+              Alert.alert(
+                'Peringatan',
+                'Anda harus login sebagai user untuk membaca konten ini.',
+                [
+                  { text: 'Batal', style: 'cancel' },
+                  { text: 'Login', onPress: () => navigation.navigate('Login') },
+                ]
+              );
+            }}
+          >
+            <Ionicons name="book-outline" size={24} color="#FFF" />
+            <Text style={styles.readButtonText}>Baca Karya</Text>
+          </TouchableOpacity>
+
+          {/* Action Row */}
           <View style={styles.actionRow}>
             <TouchableOpacity
               style={[
@@ -673,6 +615,25 @@ const styles = StyleSheet.create({
   actionRow: {
     flexDirection: 'row',
     gap: 12,
+  },
+  readButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingVertical: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  readButtonText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#FFF',
   },
   actionButton: {
     flex: 1,

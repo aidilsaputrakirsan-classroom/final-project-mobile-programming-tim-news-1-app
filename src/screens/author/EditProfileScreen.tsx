@@ -6,8 +6,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
 const EditProfileScreen = ({ navigation }) => {
-    const { theme, COLORS } = useTheme();
-    const isDark = theme.background === COLORS.darkest;
+    const { theme, COLORS, isDarkMode } = useTheme();
+    const isDark = isDarkMode;
     const [profileImage, setProfileImage] = useState(null);
     const [penName, setPenName] = useState('');
     const [bio, setBio] = useState('');

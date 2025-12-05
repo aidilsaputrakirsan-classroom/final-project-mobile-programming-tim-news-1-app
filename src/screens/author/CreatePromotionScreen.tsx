@@ -19,8 +19,8 @@ const countWordsFromHTML = (html) => {
     return words.length;
 };
 const CreatePromotionScreen = ({ navigation }) => {
-  const { theme, COLORS } = useTheme();
-  const isDark = theme.background === COLORS.darkest;
+  const { theme, COLORS, isDarkMode } = useTheme();
+  const isDark = isDarkMode;
   const richText = useRef(null);
   const [title, setTitle] = useState('');
   const [jenis, setJenis] = useState(JENIS_LIST[0]);

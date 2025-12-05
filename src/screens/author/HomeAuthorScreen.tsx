@@ -17,8 +17,8 @@ const CARD_WIDTH = (width - 60) / 3;
 const NEWS_API_KEY = '926f86952eb84fb3b847264aeaf4df2d';
 
 const HomeAuthorScreen = ({ navigation }) => {
-  const { theme, COLORS } = useTheme();
-  const isDark = theme.background === COLORS.darkest;
+  const { theme, COLORS, isDarkMode } = useTheme();
+  const isDark = isDarkMode;
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [userPoints, setUserPoints] = useState(0);
@@ -39,14 +39,6 @@ const HomeAuthorScreen = ({ navigation }) => {
   const newsAnim = useRef(new Animated.Value(0)).current;
   const [showTop3, setShowTop3] = useState(false);
   const top3Anim = useRef(new Animated.Value(0)).current;
-
-  // Scripto Color Palette - ONLY THESE COLORS!
-  const SCRIPTO_COLORS = {
-    darkest: '#EF88AD',
-    dark: '#A53860',
-    primary: '#000000ff',
-    light: '#3A0519',
-  };
 
   const JENIS_COLORS = {
     'Novel': '#9E335E',
@@ -423,7 +415,7 @@ const HomeAuthorScreen = ({ navigation }) => {
   if (loading) {
     return (
       <View style={[styles.container, { backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={SCRIPTO_COLORS.dark} />
+        <ActivityIndicator size="large" color={isDark ? COLORS.light : COLORS.primary} />
         <Text style={{ color: theme.text, marginTop: 10 }}>Memuat...</Text>
       </View>
     );
@@ -432,10 +424,10 @@ const HomeAuthorScreen = ({ navigation }) => {
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}> 
       {/* Top Bar: Scripto (left), Notification (right) - Tanpa header tambahan */}
-      <View style={styles.topBar}>
-        <Text style={styles.scriptoText}>Scripto</Text>
+      <View style={[styles.topBar, { backgroundColor: isDark ? '#000' : '#fff' }]}>
+        <Text style={[styles.scriptoText, { color: isDark ? COLORS.light : COLORS.primary }]}>Scripto</Text>
         <TouchableOpacity style={styles.notifIcon} onPress={toggleNotificationSidebar}>
-          <Ionicons name="notifications-outline" size={28} color={SCRIPTO_COLORS.dark} />
+          <Ionicons name="notifications-outline" size={28} color={isDark ? COLORS.light : COLORS.primary} />
           {notifications > 0 && (
             <View style={styles.notificationBadge}>
               <Text style={styles.notificationText}>{notifications}</Text>
@@ -447,7 +439,7 @@ const HomeAuthorScreen = ({ navigation }) => {
       <ScrollView 
         style={styles.feed}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[SCRIPTO_COLORS.dark]} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />
         }
         showsVerticalScrollIndicator={false}
       >
@@ -458,7 +450,7 @@ const HomeAuthorScreen = ({ navigation }) => {
           onPress={() => navigation.navigate('Gamification', { userPoints, userLevel })}
         >
           <LinearGradient
-            colors={[SCRIPTO_COLORS.darkest, SCRIPTO_COLORS.dark] as const}
+            colors={[COLORS.light, COLORS.primary] as const}
             style={styles.gamificationCard}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
@@ -480,10 +472,10 @@ const HomeAuthorScreen = ({ navigation }) => {
             </View>
 
             <View style={styles.progressSection}>
-              <View style={styles.progressBarBg}>
-                <View style={[styles.progressBarFill, { width: `${progress}%` }]} />
+              <View style={[styles.progressBarBg, { backgroundColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.3)' }]}>
+                <View style={[styles.progressBarFill, { width: `${progress}%`, backgroundColor: isDark ? '#FFF' : '#FFF' }]} />
               </View>
-              <Text style={styles.progressText}>{userPoints}/{currentLevelMax} Poin</Text>
+              <Text style={[styles.progressText, { color: isDark ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.8)' }]}>{userPoints}/{currentLevelMax} Poin</Text>
             </View>
 
             <View style={styles.levelBadge}>
@@ -500,33 +492,33 @@ const HomeAuthorScreen = ({ navigation }) => {
         {/* Menu Grid - 3 Cards */}
         <View style={styles.menuGrid}>
           <TouchableOpacity 
-            style={styles.menuCard}
+            style={[styles.menuCard, { backgroundColor: isDark ? '#1a1a1a' : '#fff' }]}
             onPress={handleShowNewsScroll}
           >
-            <View style={[styles.menuIcon, { backgroundColor: '#FFEBED' }]}>
-              <Ionicons name="document-text" size={28} color={SCRIPTO_COLORS.dark} />
+            <View style={[styles.menuIcon, { backgroundColor: isDark ? '#2a2a2a' : '#FFEBED' }]}>
+              <Ionicons name="document-text" size={28} color={COLORS.primary} />
             </View>
-            <Text style={styles.menuText}>Berita Terkini</Text>
+            <Text style={[styles.menuText, { color: theme.text }]}>Berita Terkini</Text>
           </TouchableOpacity>
 
           <TouchableOpacity 
-            style={styles.menuCard}
+            style={[styles.menuCard, { backgroundColor: isDark ? '#1a1a1a' : '#fff' }]}
             onPress={() => Linking.openURL('https://ufukliterasi.com')}
           >
-            <View style={[styles.menuIcon, { backgroundColor: '#FFEBED' }]}>
-              <Ionicons name="globe-outline" size={28} color={SCRIPTO_COLORS.dark} />
+            <View style={[styles.menuIcon, { backgroundColor: isDark ? '#2a2a2a' : '#FFEBED' }]}>
+              <Ionicons name="globe-outline" size={28} color={COLORS.primary} />
             </View>
-            <Text style={styles.menuText}>Ragam Ufuk Literasi</Text>
+            <Text style={[styles.menuText, { color: theme.text }]}>Ragam Ufuk Literasi</Text>
           </TouchableOpacity>
 
           <TouchableOpacity 
-            style={styles.menuCard}
+            style={[styles.menuCard, { backgroundColor: isDark ? '#1a1a1a' : '#fff' }]}
             onPress={() => navigation.navigate('EducationList')}
           >
-            <View style={[styles.menuIcon, { backgroundColor: '#FFEBED' }]}>
-              <Ionicons name="school-outline" size={28} color={SCRIPTO_COLORS.dark} />
+            <View style={[styles.menuIcon, { backgroundColor: isDark ? '#2a2a2a' : '#FFEBED' }]}>
+              <Ionicons name="school-outline" size={28} color={COLORS.primary} />
             </View>
-            <Text style={styles.menuText}>Edukasi</Text>
+            <Text style={[styles.menuText, { color: theme.text }]}>Edukasi</Text>
           </TouchableOpacity>
         </View>
 
@@ -547,7 +539,7 @@ const HomeAuthorScreen = ({ navigation }) => {
                     <Image source={{ uri: item.urlToImage }} style={styles.newsImage} />
                   )}
                   <View style={styles.newsContent}>
-                    <Text style={[styles.newsSource, { color: SCRIPTO_COLORS.dark }]} numberOfLines={1}>
+                    <Text style={[styles.newsSource, { color: isDark ? COLORS.light : COLORS.primary }]} numberOfLines={1}>
                       {item.source?.name || 'Berita'}
                     </Text>
                     <Text style={[styles.newsTitle, { color: theme.text }]} numberOfLines={3}>
@@ -566,16 +558,16 @@ const HomeAuthorScreen = ({ navigation }) => {
         {/* Top 3 Kategori Promosi - BI Dashboard */}
         <View style={styles.section}>
           <TouchableOpacity 
-            style={styles.sectionHeader}
+            style={[styles.sectionHeader, { backgroundColor: isDark ? '#1a1a1a' : '#fff' }]}
             onPress={toggleTop3Sidebar}
             activeOpacity={0.7}
           >
-            <Ionicons name="trophy" size={20} color={SCRIPTO_COLORS.dark} />
-            <Text style={styles.sectionTitle}>Top 3 Jenis dengan Likes Terbanyak</Text>
+            <Ionicons name="trophy" size={20} color={COLORS.primary} />
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Top 3 Jenis dengan Likes Terbanyak</Text>
             <Ionicons 
               name={showTop3 ? "chevron-up" : "chevron-down"} 
               size={20} 
-              color={SCRIPTO_COLORS.dark} 
+              color={COLORS.primary} 
             />
           </TouchableOpacity>
           
@@ -590,19 +582,19 @@ const HomeAuthorScreen = ({ navigation }) => {
             }}>
               <View style={styles.topPromoList}>
                 {topPromotions.map((promo, index) => (
-                  <View key={promo.id_promotion} style={styles.topPromoItem}>
+                  <View key={promo.id_promotion} style={[styles.topPromoItem, { backgroundColor: isDark ? '#1a1a1a' : '#FFF3E0' }]}>
                     <View style={[styles.rankBadge, { 
-                      backgroundColor: index === 0 ? SCRIPTO_COLORS.dark : index === 1 ? SCRIPTO_COLORS.dark : SCRIPTO_COLORS.dark 
+                      backgroundColor: COLORS.primary 
                     }]}>
                       <Text style={styles.rankText}>{index + 1}</Text>
                     </View>
-                    <View style={[styles.jenisTag, { backgroundColor: JENIS_COLORS[promo.jenis] || SCRIPTO_COLORS.dark }]}>
+                    <View style={[styles.jenisTag, { backgroundColor: JENIS_COLORS[promo.jenis] || COLORS.primary }]}>
                       <Text style={styles.jenisTagText}>{promo.jenis}</Text>
                     </View>
                     <View style={{ flex: 1 }} />
                     <View style={styles.likeSection}>
                       <Ionicons name="heart" size={18} color="#FF3B30" />
-                      <Text style={styles.likeCount}>{promo.likes_count || 0}</Text>
+                      <Text style={[styles.likeCount, { color: theme.text }]}>{promo.likes_count || 0}</Text>
                     </View>
                   </View>
                 ))}
@@ -650,7 +642,7 @@ const HomeAuthorScreen = ({ navigation }) => {
                       {item.pen_name || 'Anonymous'}
                     </Text>
                     <View style={styles.authorMeta}>
-                      <View style={[styles.jenisTag, { backgroundColor: JENIS_COLORS[item.jenis] || SCRIPTO_COLORS.dark }]}>
+                      <View style={[styles.jenisTag, { backgroundColor: JENIS_COLORS[item.jenis] || COLORS.primary }]}>
                         <Text style={styles.jenisTagText}>{item.jenis || 'Umum'}</Text>
                       </View>
                       {item.created_at && (
@@ -724,7 +716,7 @@ const HomeAuthorScreen = ({ navigation }) => {
                   <Ionicons 
                     name={item.isSaved ? "bookmark" : "bookmark-outline"} 
                     size={24} 
-                    color={item.isSaved ? SCRIPTO_COLORS.dark : theme.text} 
+                    color={item.isSaved ? COLORS.primary : theme.text} 
                   />
                   <Text style={[styles.actionText, { color: theme.text }]}>
                     {item.saves_count || 0}
@@ -766,6 +758,7 @@ const HomeAuthorScreen = ({ navigation }) => {
         style={[
           styles.notificationSidebar,
           {
+            backgroundColor: isDark ? '#000' : '#fff',
             transform: [{
               translateX: notificationAnim.interpolate({
                 inputRange: [0, 1],
@@ -775,16 +768,16 @@ const HomeAuthorScreen = ({ navigation }) => {
           }
         ]}
       >
-        <View style={styles.notificationHeader}>
-          <Text style={styles.notificationTitle}>Notifikasi</Text>
+        <View style={[styles.notificationHeader, { backgroundColor: isDark ? '#000' : '#fff', borderBottomColor: isDark ? COLORS.dark : '#eee' }]}>
+          <Text style={[styles.notificationTitle, { color: isDark ? COLORS.light : COLORS.primary }]}>Notifikasi</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {notifications > 0 && (
               <TouchableOpacity onPress={handleMarkAllAsRead}>
-                <Ionicons name="checkmark-done" size={24} color="#A53860" />
+                <Ionicons name="checkmark-done" size={24} color={isDark ? COLORS.light : COLORS.primary} />
               </TouchableOpacity>
             )}
             <TouchableOpacity onPress={toggleNotificationSidebar}>
-              <Ionicons name="close" size={28} color="#A53860" />
+              <Ionicons name="close" size={28} color={isDark ? COLORS.light : COLORS.primary} />
             </TouchableOpacity>
           </View>
         </View>
@@ -796,7 +789,11 @@ const HomeAuthorScreen = ({ navigation }) => {
                 key={notif.id_notification}
                 style={[
                   styles.notificationItem,
-                  !notif.is_read && styles.notificationUnread
+                  {
+                    backgroundColor: !notif.is_read 
+                      ? (isDark ? '#1a1a1a' : '#f0f0f0')
+                      : (isDark ? '#0a0a0a' : '#f8f8f8')
+                  }
                 ]}
                 onPress={() => handleNotificationPress(notif)}
               >
@@ -805,18 +802,22 @@ const HomeAuthorScreen = ({ navigation }) => {
                     <Image source={{ uri: notif.actor.profile_image }} style={styles.notificationAvatar} />
                   ) : (
                     <View style={[styles.notificationAvatar, styles.avatarPlaceholder]}>
-                      <Ionicons name="person" size={20} color="#999" />
+                      <Ionicons name="person" size={20} color={isDark ? '#666' : '#999'} />
                     </View>
                   )}
                 </View>
                 <View style={styles.notificationContent}>
-                  <Text style={[styles.notificationMessage, !notif.is_read && styles.notificationTextBold]}>
-                    <Text style={styles.notificationActor}>
+                  <Text style={[
+                    styles.notificationMessage,
+                    { color: isDark ? COLORS.light : '#333' },
+                    !notif.is_read && styles.notificationTextBold
+                  ]}>
+                    <Text style={[styles.notificationActor, { color: isDark ? COLORS.accent : '#A53860' }]}>
                       {notif.actor?.pen_name || notif.actor?.username || 'Seseorang'}
                     </Text>
                     {' '}{notif.message}
                   </Text>
-                  <Text style={styles.notificationTime}>
+                  <Text style={[styles.notificationTime, { color: isDark ? '#666' : '#999' }]}>
                     {new Date(notif.created_at).toLocaleDateString('id-ID', { 
                       day: 'numeric', 
                       month: 'short', 
@@ -830,8 +831,8 @@ const HomeAuthorScreen = ({ navigation }) => {
             ))
           ) : (
             <View style={styles.emptyNotifications}>
-              <Ionicons name="notifications-off-outline" size={60} color="#ccc" />
-              <Text style={styles.emptyNotificationText}>Belum ada notifikasi</Text>
+              <Ionicons name="notifications-off-outline" size={60} color={isDark ? '#444' : '#ccc'} />
+              <Text style={[styles.emptyNotificationText, { color: isDark ? '#666' : '#999' }]}>Belum ada notifikasi</Text>
             </View>
           )}
         </ScrollView>
@@ -852,7 +853,7 @@ const HomeAuthorScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    // backgroundColor handled inline with theme
   },
   topBar: {
     flexDirection: 'row',
@@ -861,7 +862,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 50,
     paddingBottom: 15,
-    backgroundColor: '#fff',
+    // backgroundColor handled inline with theme
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(165, 56, 96, 0.1)',
     shadowColor: '#000',
@@ -921,7 +922,7 @@ const styles = StyleSheet.create({
   feed: {
     flex: 1,
     paddingHorizontal: 20,
-    backgroundColor: '#fff',
+    // backgroundColor handled inline with theme
   },
   newsCard: {
     marginBottom: 15,
@@ -930,7 +931,7 @@ const styles = StyleSheet.create({
     elevation: 2,
     width: 220,
     marginRight: 12,
-    backgroundColor: '#fff',
+    // backgroundColor handled inline with isDark check
   },
   newsImage: {
     width: '100%',
@@ -1014,18 +1015,18 @@ const styles = StyleSheet.create({
   },
   progressBarBg: {
     height: 8,
-    backgroundColor: 'rgba(255,255,255,0.3)',
+    // backgroundColor handled inline with dark mode
     borderRadius: 4,
     marginBottom: 8,
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: '#FFF',
+    // backgroundColor handled inline (always white for visibility on gradient)
     borderRadius: 4,
   },
   progressText: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.8)',
+    // color handled inline with dark mode
     textAlign: 'center',
   },
   levelBadge: {
@@ -1052,7 +1053,7 @@ const styles = StyleSheet.create({
   menuCard: {
     flex: 1,
     alignItems: 'center',
-    backgroundColor: '#FFF',
+    // backgroundColor handled inline
     padding: 15,
     marginHorizontal: 5,
     borderRadius: 12,
@@ -1073,7 +1074,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     textAlign: 'center',
-    color: '#333',
+    // color handled inline with theme.text
   },
   section: {
     marginBottom: 20,
@@ -1086,11 +1087,11 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#333',
+    // color handled inline with theme.text
     marginLeft: 8,
   },
   topPromoList: {
-    backgroundColor: '#FFF',
+    // backgroundColor handled inline
     borderRadius: 12,
     padding: 15,
     elevation: 2,
@@ -1140,7 +1141,7 @@ const styles = StyleSheet.create({
   likeCount: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#333',
+    // color handled inline with theme.text
     marginLeft: 4,
   },
   promotionCard: {
@@ -1257,7 +1258,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     width: 350,
-    backgroundColor: '#fff',
+    // backgroundColor handled inline
     shadowColor: '#000',
     shadowOffset: { width: -2, height: 0 },
     shadowOpacity: 0.25,
@@ -1290,10 +1291,10 @@ const styles = StyleSheet.create({
     marginVertical: 4,
     marginHorizontal: 8,
     borderRadius: 10,
-    backgroundColor: '#f8f8f8',
+    // backgroundColor handled inline based on read status and dark mode
   },
   notificationUnread: {
-    backgroundColor: '#FFF3E0',
+    // backgroundColor handled inline based on dark mode
   },
   notificationIcon: {
     marginRight: 12,
@@ -1308,7 +1309,7 @@ const styles = StyleSheet.create({
   },
   notificationMessage: {
     fontSize: 13,
-    color: '#333',
+    // color handled inline with dark mode
     lineHeight: 18,
   },
   notificationTextBold: {
@@ -1316,11 +1317,11 @@ const styles = StyleSheet.create({
   },
   notificationActor: {
     fontWeight: 'bold',
-    color: '#A53860',
+    // color handled inline with dark mode
   },
   notificationTime: {
     fontSize: 11,
-    color: '#999',
+    // color handled inline with dark mode
     marginTop: 4,
   },
   unreadDot: {
@@ -1337,7 +1338,7 @@ const styles = StyleSheet.create({
   },
   emptyNotificationText: {
     fontSize: 14,
-    color: '#999',
+    // color handled inline with dark mode
     marginTop: 12,
   },
   notificationOverlay: {

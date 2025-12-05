@@ -28,11 +28,17 @@ export const getUserPoints = async (userId: string): Promise<{ points: number; l
       .from('users')
       .select('points')
       .eq('user_id', userId)
-      .single();
+      .maybeSingle(); // ✅ Ganti .single() dengan .maybeSingle() untuk handle 0 rows
 
     if (error) {
       console.error('Error fetching user points:', error);
       return null;
+    }
+
+    // ✅ Jika user tidak ditemukan, return default 0 points
+    if (!data) {
+      console.warn('User not found in gamification, returning default points');
+      return { points: 0, level: 1 };
     }
 
     const points = data?.points || 0;

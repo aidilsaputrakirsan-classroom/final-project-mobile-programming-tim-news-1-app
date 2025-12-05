@@ -33,8 +33,8 @@ const KATEGORI_LIST = [
 
 const ContentDetailScreen = ({ route, navigation }) => {
     const { content } = route.params;  // Data konten dari screen sebelumnya
-    const { theme, COLORS } = useTheme();
-    const isDark = theme.background === COLORS.darkest;
+    const { theme, COLORS, isDarkMode } = useTheme();
+    const isDark = isDarkMode;
     
     // State untuk like dan save (status tombol)
     const [isLiked, setIsLiked] = useState(false);

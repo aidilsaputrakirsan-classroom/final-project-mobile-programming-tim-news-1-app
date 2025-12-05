@@ -2,8 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../services/supabase';
+import { useTheme } from '../../context/ThemeContext';
 
 const EducationListScreen = ({ navigation }) => {
+  const { theme, COLORS, isDarkMode } = useTheme();
+  const isDark = isDarkMode;
+  
   const [educations, setEducations] = useState([]);
   const [loading, setLoading] = useState(true);
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {View, Text, StyleSheet, Button, Switch, TouchableOpacity, ScrollView, Linking, ActivityIndicator, Alert,} from 'react-native';
+import {View, Text, StyleSheet, Button, Switch, TouchableOpacity, ScrollView, Linking, ActivityIndicator, Alert, Image, Modal, TextInput,} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { signOut } from '../../services/AuthService';
 import { supabase } from '../../services/supabase';
@@ -12,13 +12,24 @@ const SettingScreen = ({ navigation }) => {
     theme = { background: '#ffffff', text: '#000000', accent: '#A53860' },
     toggleTheme = () => {},
     COLORS = { darkest: '#3A0519', dark: '#670D2F', light: '#EF88AD', white: '#FFFFFF' },
+    isDarkMode = false,
   } = useTheme() || {};
-
-  const isDarkMode = theme.background === COLORS.darkest;
 
   // State untuk UI
   const [userEmail, setUserEmail] = useState('Memuat...');
+  const [username, setUsername] = useState('Memuat...');
+  const [profileImage, setProfileImage] = useState(null);
   const [loading, setLoading] = useState(false);
+  
+  // State untuk modal ubah password
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordLoading, setPasswordLoading] = useState(false);
+  const [showOldPassword, setShowOldPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // HOOK: Load email user saat pertama buka
   useEffect(() => {
@@ -33,13 +44,29 @@ const SettingScreen = ({ navigation }) => {
         if (mounted) {
           if (session) {
             setUserEmail(session.user?.email ?? 'Email tidak tersedia');
+            
+            // Fetch user profile data
+            const { data: userData, error } = await supabase
+              .from('users')
+              .select('username, profile_image')
+              .eq('user_id', session.user.id)
+              .single();
+            
+            if (!error && userData) {
+              setUsername(userData.username || 'Username tidak tersedia');
+              setProfileImage(userData.profile_image || null);
+            }
           } else {
             setUserEmail('Guest/Tidak Terdeteksi');
+            setUsername('Guest');
           }
         }
       } catch (err) {
         console.error('[SettingScreen] getSession error:', err);
-        if (mounted) setUserEmail('Guest/Tidak Terdeteksi');
+        if (mounted) {
+          setUserEmail('Guest/Tidak Terdeteksi');
+          setUsername('Guest');
+        }
       }
     };
 
@@ -87,15 +114,86 @@ const SettingScreen = ({ navigation }) => {
   const handleDeleteAccount = () => {
     // Tampilkan konfirmasi hapus akun
     Alert.alert(
-      'HAPUS AKUN PERMANEN',
+      'Hapus Akun Permanen',
       'Aksi ini tidak bisa dibatalkan. Semua data dan karya Anda akan hilang. Lanjutkan?',
       [
         { text: 'Batal', style: 'cancel' },
         {
-          text: 'HAPUS',
+          text: 'Hapus',
           style: 'destructive',
           onPress: () => Alert.alert('Info', 'Logika hapus akun belum diimplementasikan.'),
         },
+      ]
+    );
+  };
+
+  // HANDLER: Ubah kata sandi
+  const handleChangePassword = async () => {
+    // Validasi input
+    if (!oldPassword || !newPassword || !confirmPassword) {
+      Alert.alert('Peringatan', 'Semua field harus diisi');
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      Alert.alert('Peringatan', 'Kata sandi baru dan konfirmasi tidak cocok');
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      Alert.alert('Peringatan', 'Kata sandi baru minimal 6 karakter');
+      return;
+    }
+
+    // Konfirmasi perubahan
+    Alert.alert(
+      'Konfirmasi',
+      'Yakin ingin mengganti kata sandi?',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Ganti',
+          onPress: async () => {
+            setPasswordLoading(true);
+            try {
+              const { data: { session } } = await supabase.auth.getSession();
+              if (!session) {
+                Alert.alert('Error', 'Sesi tidak ditemukan');
+                return;
+              }
+
+              // Update password di Supabase Auth
+              const { error: authError } = await supabase.auth.updateUser({
+                password: newPassword
+              });
+
+              if (authError) throw authError;
+
+              // Update password di tabel users (optional, untuk backup)
+              const { error: dbError } = await supabase
+                .from('users')
+                .update({ password: newPassword })
+                .eq('user_id', session.user.id);
+
+              if (dbError) {
+                console.error('Error updating password in users table:', dbError);
+              }
+
+              Alert.alert('Berhasil', 'Kata sandi berhasil diubah');
+              
+              // Reset modal
+              setShowPasswordModal(false);
+              setOldPassword('');
+              setNewPassword('');
+              setConfirmPassword('');
+            } catch (error) {
+              console.error('Change password error:', error);
+              Alert.alert('Gagal', error.message || 'Gagal mengubah kata sandi');
+            } finally {
+              setPasswordLoading(false);
+            }
+          }
+        }
       ]
     );
   };
@@ -114,146 +212,507 @@ const SettingScreen = ({ navigation }) => {
   // RENDER UI
   return (
     <View style={[styles.container, dynamicStyles.container]}>
-      {/* Header */}
-      {/* Header */}
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        <View style={{ width: 28 }} />
-        <Text style={styles.headerTitle}>Pengaturan</Text>
-        <View style={{ width: 28 }} />
-      </View>
+      {/* Floating Back Button */}
+      <TouchableOpacity 
+        style={styles.backButton}
+        onPress={() => navigation.goBack()}
+      >
+        <Ionicons name="arrow-back" size={24} color="#FFF" />
+      </TouchableOpacity>
+
+      {/* Scripto Text */}
+      <Text style={styles.scriptoText}>Scripto</Text>
 
       {/* Konten Settings */}
       <ScrollView
         style={styles.scrollContent}
-        contentContainerStyle={{ flexGrow: 1, padding: 20 }}
+        contentContainerStyle={{ flexGrow: 1, padding: 20, paddingTop: 100 }}
         keyboardShouldPersistTaps="handled"
       >
         {/* SECTION: Status Akun */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>STATUS AKUN</Text>
-          <Text style={[styles.statusText, dynamicStyles.settingLabel]}>Masuk sebagai: {userEmail}</Text>
-          <Text style={[styles.statusText, dynamicStyles.settingLabel]}>Peran: Pengarang</Text>
-        </View>
-
-        {/* SECTION: Tampilan & Keamanan */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>TAMPILAN & KEAMANAN</Text>
-          
-          {/* Toggle Dark Mode */}
-          <View style={[styles.settingRow, dynamicStyles.settingRow]}>
-            <Text style={dynamicStyles.settingLabel}>Mode Gelap (Dark Mode)</Text>
-            <Switch
-              trackColor={{ false: COLORS.light, true: COLORS.dark }}
-              thumbColor={COLORS.white}
-              onValueChange={toggleTheme}
-              value={isDarkMode}
-            />
-          </View>
-
-          {/* Ubah Password */}
-          <TouchableOpacity
-            style={[styles.settingRow, dynamicStyles.settingRow]}
-            onPress={() => Alert.alert('Fitur', 'Navigasi ke Ganti Password')}
-          >
-            <Text style={dynamicStyles.settingLabel}>Ubah Kata Sandi</Text>
-            <Ionicons name="chevron-forward" size={24} color={theme.text} />
-          </TouchableOpacity>
-        </View>
-
-        {/* SECTION: Bantuan & Info */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>BANTUAN & INFO</Text>
-          
-          {/* Laporkan Bug */}
-          <TouchableOpacity style={[styles.settingRow, dynamicStyles.settingRow]} onPress={handleReportBug}>
-            <Text style={dynamicStyles.settingLabel}>Laporkan Kendala & Saran</Text>
-            <Ionicons name="mail" size={24} color={theme.text} />
-          </TouchableOpacity>
-
-          {/* Privacy Policy */}
-          <TouchableOpacity
-            style={[styles.settingRow, dynamicStyles.settingRow]}
-            onPress={() => Linking.openURL('https://scripto.app/privacy-policy')}
-          >
-            <Text style={dynamicStyles.settingLabel}>Kebijakan Privasi</Text>
-            <Ionicons name="document-text" size={24} color={theme.text} />
-          </TouchableOpacity>
-
-          {/* Info Versi */}
-          <View style={[styles.appInfo, { backgroundColor: 'transparent' }]}>
-            <Text style={[styles.versionText, dynamicStyles.settingLabel]}>Versi Aplikasi: 1.0.0</Text>
+        <View style={[styles.accountSection, { backgroundColor: isDarkMode ? COLORS.dark : '#F5F5F5', borderColor: theme.accent }]}>
+          <View style={styles.accountHeader}>
+            {profileImage ? (
+              <Image source={{ uri: profileImage }} style={styles.profileImage} />
+            ) : (
+              <View style={[styles.profileImagePlaceholder, { backgroundColor: theme.accent }]}>
+                <Ionicons name="person" size={40} color="#FFF" />
+              </View>
+            )}
+            <View style={styles.accountInfo}>
+              <Text style={[styles.accountUsername, { color: theme.text }]}>{username}</Text>
+              <Text style={[styles.accountRole, { color: theme.accent }]}>Pengarang</Text>
+              <Text style={[styles.accountEmail, { color: theme.text }]}>{userEmail}</Text>
+            </View>
           </View>
         </View>
 
-        {/* SECTION: Penghapusan Akun */}
+        {/* SECTION: Tampilan */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitleDanger}>PENGHAPUSAN</Text>
-          <TouchableOpacity style={[styles.settingRowDanger, dynamicStyles.settingRow]} onPress={handleDeleteAccount}>
-            <Text style={styles.settingLabelDanger}>Hapus Akun Permanen</Text>
-            <Ionicons name="trash" size={24} color={'red'} />
-          </TouchableOpacity>
+          <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>Tampilan</Text>
+          
+          <View style={[styles.settingCard, { backgroundColor: isDarkMode ? COLORS.dark : '#FFF', borderColor: isDarkMode ? '#444' : '#E0E0E0' }]}>
+            {/* Toggle Dark Mode */}
+            <View style={styles.settingRow}>
+              <View style={styles.settingLeft}>
+                <Ionicons name={isDarkMode ? "moon" : "sunny"} size={24} color={theme.accent} style={styles.settingIcon} />
+                <Text style={[styles.settingLabel, { color: theme.text }]}>Mode Gelap</Text>
+              </View>
+              <Switch
+                trackColor={{ false: '#E0E0E0', true: theme.accent }}
+                thumbColor={COLORS.white}
+                onValueChange={toggleTheme}
+                value={isDarkMode}
+              />
+            </View>
+          </View>
+        </View>
+
+        {/* SECTION: Keamanan */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>Keamanan</Text>
+          
+          <View style={[styles.settingCard, { backgroundColor: isDarkMode ? COLORS.dark : '#FFF', borderColor: isDarkMode ? '#444' : '#E0E0E0' }]}>
+            {/* Ubah Password */}
+            <TouchableOpacity
+              style={styles.settingRow}
+              onPress={() => setShowPasswordModal(true)}
+            >
+              <View style={styles.settingLeft}>
+                <Ionicons name="lock-closed" size={24} color={theme.accent} style={styles.settingIcon} />
+                <Text style={[styles.settingLabel, { color: theme.text }]}>Ubah Kata Sandi</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={theme.accent} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* SECTION: Bantuan */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>Bantuan & Informasi</Text>
+          
+          <View style={[styles.settingCard, { backgroundColor: isDarkMode ? COLORS.dark : '#FFF', borderColor: isDarkMode ? '#444' : '#E0E0E0' }]}>
+            {/* Laporkan Bug */}
+            <TouchableOpacity style={styles.settingRow} onPress={handleReportBug}>
+              <View style={styles.settingLeft}>
+                <Ionicons name="mail" size={24} color={theme.accent} style={styles.settingIcon} />
+                <Text style={[styles.settingLabel, { color: theme.text }]}>Laporkan Kendala & Saran</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={theme.accent} />
+            </TouchableOpacity>
+
+            <View style={[styles.settingDivider, { backgroundColor: isDarkMode ? '#444' : '#E0E0E0' }]} />
+
+            {/* Privacy Policy */}
+            <TouchableOpacity
+              style={styles.settingRow}
+              onPress={() => Alert.alert('Kebijakan Privasi', 'Scripto berkomitmen melindungi privasi Anda. Data Anda tersimpan aman di database terenkripsi dan tidak akan dibagikan kepada pihak ketiga.')}
+            >
+              <View style={styles.settingLeft}>
+                <Ionicons name="document-text" size={24} color={theme.accent} style={styles.settingIcon} />
+                <Text style={[styles.settingLabel, { color: theme.text }]}>Kebijakan Privasi</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={theme.accent} />
+            </TouchableOpacity>
+
+            <View style={[styles.settingDivider, { backgroundColor: isDarkMode ? '#444' : '#E0E0E0' }]} />
+
+            {/* Info Versi */}
+            <View style={styles.settingRow}>
+              <View style={styles.settingLeft}>
+                <Ionicons name="information-circle" size={24} color={theme.accent} style={styles.settingIcon} />
+                <Text style={[styles.settingLabel, { color: theme.text }]}>Versi Aplikasi</Text>
+              </View>
+              <Text style={[styles.versionText, { color: theme.accent }]}>1.0.0</Text>
+            </View>
+          </View>
         </View>
 
         {/* Tombol Logout */}
-        <View style={styles.logoutButtonContainer}>
+        <TouchableOpacity
+          style={[styles.logoutButton, { backgroundColor: isDarkMode ? COLORS.dark : '#FFF', borderColor: theme.accent }]}
+          onPress={performLogout}
+          disabled={loading}
+        >
           {loading ? (
-            <ActivityIndicator size="small" color={COLORS.dark} />
+            <ActivityIndicator size="small" color={theme.accent} />
           ) : (
-            <Button title="Logout dari Akun" onPress={performLogout} color={COLORS.dark} />
+            <>
+              <Ionicons name="log-out-outline" size={24} color={theme.accent} />
+              <Text style={[styles.logoutButtonText, { color: theme.accent }]}>Keluar dari Akun</Text>
+            </>
           )}
-        </View>
+        </TouchableOpacity>
+
+        {/* Tombol Hapus Akun */}
+        <TouchableOpacity
+          style={styles.deleteAccountButton}
+          onPress={handleDeleteAccount}
+        >
+          <Ionicons name="trash-outline" size={24} color="#FFF" />
+          <Text style={styles.deleteAccountButtonText}>Hapus Akun</Text>
+        </TouchableOpacity>
       </ScrollView>
+
+      {/* Modal Ubah Kata Sandi */}
+      <Modal
+        visible={showPasswordModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowPasswordModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: isDarkMode ? COLORS.dark : '#FFF' }]}>
+            <Text style={[styles.modalTitle, { color: theme.text }]}>Ubah Kata Sandi</Text>
+            
+            {/* Input Kata Sandi Lama */}
+            <View style={styles.inputGroup}>
+              <Text style={[styles.inputLabel, { color: theme.text }]}>Kata Sandi Lama</Text>
+              <View style={styles.passwordInputContainer}>
+                <TextInput
+                  style={[styles.passwordInput, { 
+                    backgroundColor: isDarkMode ? '#000' : '#F5F5F5',
+                    color: theme.text,
+                    borderColor: theme.accent
+                  }]}
+                  placeholder="Masukkan kata sandi lama"
+                  placeholderTextColor={isDarkMode ? '#999' : '#666'}
+                  secureTextEntry={!showOldPassword}
+                  value={oldPassword}
+                  onChangeText={setOldPassword}
+                />
+                <TouchableOpacity
+                  style={styles.eyeIcon}
+                  onPress={() => setShowOldPassword(!showOldPassword)}
+                >
+                  <Ionicons name={showOldPassword ? "eye" : "eye-off"} size={22} color={theme.accent} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Input Kata Sandi Baru */}
+            <View style={styles.inputGroup}>
+              <Text style={[styles.inputLabel, { color: theme.text }]}>Kata Sandi Baru</Text>
+              <View style={styles.passwordInputContainer}>
+                <TextInput
+                  style={[styles.passwordInput, { 
+                    backgroundColor: isDarkMode ? '#000' : '#F5F5F5',
+                    color: theme.text,
+                    borderColor: theme.accent
+                  }]}
+                  placeholder="Masukkan kata sandi baru"
+                  placeholderTextColor={isDarkMode ? '#999' : '#666'}
+                  secureTextEntry={!showNewPassword}
+                  value={newPassword}
+                  onChangeText={setNewPassword}
+                />
+                <TouchableOpacity
+                  style={styles.eyeIcon}
+                  onPress={() => setShowNewPassword(!showNewPassword)}
+                >
+                  <Ionicons name={showNewPassword ? "eye" : "eye-off"} size={22} color={theme.accent} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Input Konfirmasi Kata Sandi Baru */}
+            <View style={styles.inputGroup}>
+              <Text style={[styles.inputLabel, { color: theme.text }]}>Konfirmasi Kata Sandi Baru</Text>
+              <View style={styles.passwordInputContainer}>
+                <TextInput
+                  style={[styles.passwordInput, { 
+                    backgroundColor: isDarkMode ? '#000' : '#F5F5F5',
+                    color: theme.text,
+                    borderColor: theme.accent
+                  }]}
+                  placeholder="Konfirmasi kata sandi baru"
+                  placeholderTextColor={isDarkMode ? '#999' : '#666'}
+                  secureTextEntry={!showConfirmPassword}
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                />
+                <TouchableOpacity
+                  style={styles.eyeIcon}
+                  onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                >
+                  <Ionicons name={showConfirmPassword ? "eye" : "eye-off"} size={22} color={theme.accent} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Buttons */}
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.cancelButton, { borderColor: theme.accent }]}
+                onPress={() => {
+                  setShowPasswordModal(false);
+                  setOldPassword('');
+                  setNewPassword('');
+                  setConfirmPassword('');
+                }}
+              >
+                <Text style={[styles.cancelButtonText, { color: theme.accent }]}>Batal</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.modalButton, styles.submitButton, { backgroundColor: theme.accent }]}
+                onPress={handleChangePassword}
+                disabled={passwordLoading}
+              >
+                {passwordLoading ? (
+                  <ActivityIndicator size="small" color="#FFF" />
+                ) : (
+                  <Text style={styles.submitButtonText}>Ganti</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  backButton: {
+    position: 'absolute',
+    top: 50,
+    left: 20,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(165, 56, 96, 0.9)',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 50,
-    paddingBottom: 15,
+    justifyContent: 'center',
+    zIndex: 10,
+    elevation: 5,
   },
-  headerTitle: {
-    fontSize: 20,
+  scriptoText: {
+    position: 'absolute',
+    top: 55,
+    right: 20,
+    fontSize: 18,
     fontWeight: 'bold',
-    color: '#FFF',
+    color: '#A53860',
+    zIndex: 10,
   },
   scrollContent: {
     flex: 1,
   },
+  accountSection: {
+    padding: 20,
+    borderRadius: 16,
+    borderWidth: 2,
+    marginBottom: 30,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  accountHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  profileImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: '#E0E0E0',
+  },
+  profileImagePlaceholder: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accountInfo: {
+    flex: 1,
+    gap: 4,
+  },
+  accountUsername: {
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  accountRole: {
+    fontSize: 15,
+    fontWeight: '600',
+    letterSpacing: 0.3,
+  },
+  accountEmail: {
+    fontSize: 12,
+    opacity: 0.7,
+  },
   section: { marginBottom: 30, width: '100%' },
-  sectionTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 10, paddingHorizontal: 5 },
-  sectionTitleDanger: { fontSize: 18, fontWeight: 'bold', color: 'red', marginBottom: 10, paddingHorizontal: 5 },
-  statusText: { fontSize: 14, marginBottom: 5, paddingHorizontal: 5 },
+  sectionTitle: { 
+    fontSize: 16, 
+    fontWeight: '600', 
+    marginBottom: 12, 
+    paddingHorizontal: 5,
+    textTransform: 'capitalize',
+  },
+  settingCard: {
+    borderRadius: 12,
+    borderWidth: 1,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 2,
+  },
   settingRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 15,
-    paddingHorizontal: 10,
-    borderBottomWidth: 1,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
   },
-  settingRowDanger: {
+  settingLeft: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    paddingHorizontal: 10,
-    borderBottomColor: 'red',
+    flex: 1,
   },
-  settingLabel: { fontSize: 16 },
-  settingLabelDanger: { fontSize: 16, color: 'red' },
-  appInfo: { marginTop: 15, alignItems: 'center' },
-  versionText: { fontSize: 12, color: '#670D2F' },
-  logoutButtonContainer: {
-    marginTop: 30,
-    borderRadius: 8,
-    overflow: 'hidden',
-    paddingHorizontal: 0,
+  settingIcon: {
+    marginRight: 12,
+  },
+  settingLabel: { 
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  settingDivider: {
+    height: 1,
+    marginLeft: 52,
+  },
+  versionText: { 
+    fontSize: 14, 
+    fontWeight: '600',
+  },
+  logoutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingVertical: 16,
+    borderRadius: 12,
+    borderWidth: 2,
+    marginTop: 10,
+    marginBottom: 12,
+  },
+  logoutButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  deleteAccountButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingVertical: 16,
+    borderRadius: 12,
+    backgroundColor: '#DC2626',
+    marginBottom: 40,
+    shadowColor: '#DC2626',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  deleteAccountButtonText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#FFF',
+  },
+  // Modal styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalContent: {
+    width: '100%',
+    maxWidth: 400,
+    borderRadius: 16,
+    padding: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  modalTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  inputGroup: {
+    marginBottom: 16,
+  },
+  inputLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  passwordInputContainer: {
+    position: 'relative',
+  },
+  passwordInput: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    paddingRight: 50,
+    fontSize: 16,
+  },
+  eyeIcon: {
+    position: 'absolute',
+    right: 16,
+    top: 12,
+    padding: 4,
+  },
+  input: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 16,
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 24,
+  },
+  modalButton: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelButton: {
+    borderWidth: 2,
+    backgroundColor: 'transparent',
+  },
+  cancelButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  submitButton: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  submitButtonText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#FFF',
   },
 });
 export default SettingScreen;

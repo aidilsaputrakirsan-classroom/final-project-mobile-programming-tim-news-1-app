@@ -1,521 +1,907 @@
-# 📢 SISTEM PROMOSI SCRIPTO - Panduan Lengkap
+# SCRIPTO - Platform Menulis dan Berbagi Karya Literasi
 
-## 🎯 Overview
-Sistem promosi memungkinkan penulis untuk mempromosikan karya mereka dalam feed Instagram-style dengan fitur like, save, dan sidebar news.
+![React Native](https://img.shields.io/badge/React_Native-19.1-61DAFB?style=flat&logo=react&logoColor=white)
+![Expo](https://img.shields.io/badge/Expo-54.0-000020?style=flat&logo=expo&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat&logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-2.78-3ECF8E?style=flat&logo=supabase&logoColor=white)
+![License](https://img.shields.io/badge/License-ISC-green.svg)
 
----
+**Scripto** adalah platform mobile berbasis React Native yang memungkinkan pengarang (author) untuk menulis, mempublikasikan, dan mempromosikan karya kreasi sastra mereka. Selain itu juga memberikan wadah bagi pengarang dalam mendapatkan referensi ide, pengajaran, hingga bersosialisasi dengan sesama pengguna. Platform ini juga memungkinkan pembaca (reader) untuk menemukan, membaca, menyimpan, dan berinteraksi dengan berbagai karya seperti novel, cerpen, puisi, dan syair. Dan pastinya didukung dengan Super Admin yang memiliki tujuan dalam proses pemantauan
 
-## 📁 File Structure
+## Daftar Isi
 
-```
-src/
-├── services/
-│   └── promotionService.ts       # Service layer (CRUD, like, save)
-├── screens/author/
-│   ├── HomeAuthorScreen.tsx      # Feed dengan sidebar news
-│   └── CreatePromotionScreen.tsx # Form buat promosi baru
-└── navigation/
-    └── AppNavigator.tsx          # Routes (sudah diupdate)
+- [Fitur Utama](#fitur-utama)
+- [Tech Stack](#tech-stack)
+- [Persyaratan Sistem](#persyaratan-sistem)
+- [Instalasi](#instalasi)
+- [Konfigurasi](#konfigurasi)
+- [Role & Permissions](#role--permissions)
+- [Fitur Berdasarkan Role](#fitur-berdasarkan-role)
+- [Struktur Database](#struktur-database)
+- [Gamification System](#gamification-system)
+- [Notification System](#notification-system)
+- [Dark Mode](#dark-mode)
+- [Screenshot](#screenshot)
+- [Penggunaan](#penggunaan)
+- [Deployment](#deployment)
+- [Troubleshooting](#troubleshooting)
+- [Kontribusi](#kontribusi)
+- [Lisensi](#lisensi)
 
-docs/
-└── promotion-schema.sql          # Database schema lengkap
-```
+## Fitur Utama
 
----
+### Manajemen Konten
+- ✅ **Menulis Karya** - Author dapat menulis berbagai jenis karya sastra dengan rich text editor
+- ✅ **Chapter Management** - Organisasi karya dalam bentuk chapter/bab
+- ✅ **Dual Writing Mode** - Mode chapter (bab per bab) dan single (satu halaman)
+- ✅ **Draft & Publish** - Simpan sebagai draft atau publish langsung
+- ✅ **Edit & Archive** - Edit karya yang sudah dipublikasi atau arsipkan
+- ✅ **Cover Image Upload** - Upload gambar cover untuk setiap karya
+- ✅ **Genre Categorization** - Kategorisasi karya berdasarkan jenis dan kategori
 
-## 🗄️ STEP 1: Database Migration
+### Promosi & Marketing
+- ✅ **Create Promotion** - Author dapat membuat promosi untuk karya mereka
+- ✅ **Promotion Types** - Berbagai jenis promosi untuk jenis dan umum
+- ✅ **Rich Text Description** - Deskripsi promosi dengan format HTML
+- ✅ **Promotion Analytics** - Tracking likes dan saves
+- ✅ **Top Promotions** - Dashboard menampilkan top 3 promosi dengan likes terbanyak per genre dengan BI dashboard
 
-### Jalankan SQL di Supabase Dashboard:
+### Interaksi Sosial
+- ✅ **Like & Save** - Pembaca dapat like dan save karya/promosi favorit
+- ✅ **Follow System** - Follow author favorit untuk update terbaru
+- ✅ **Real-time Notifications** - Notifikasi saat ada yang like karya 
+- ✅ **Public Profile** - Profil publik author dengan statistik lengkap
+- ✅ **View Count** - Tracking jumlah pembaca untuk setiap karya
 
-1. **Buka Supabase Dashboard** → Pilih project Anda
-2. **Klik "SQL Editor"** di sidebar kiri
-3. **Klik "New query"**
-4. **Copy semua isi file** `docs/promotion-schema.sql`
-5. **Paste** di SQL Editor
-6. **Klik "Run"** (atau tekan `Ctrl+Enter`)
+### Library & Discovery
+- ✅ **Homepage Feed** - Discover karya-karya terbaru dari berbagai author
+- ✅ **Search & Filter** - Pencarian karya berdasarkan judul, author, atau genre
+- ✅ **Search History** - Riwayat pencarian dengan fitur quick access
+- ✅ **Library - Liked** - Koleksi karya yang disukai
+- ✅ **Library - Saved** - Koleksi karya yang disimpan untuk 
+- ✅ **Author's Works** - Lihat semua karya dari author tertentu
 
-### Yang Akan Dibuat:
+### Gamification
+- ✅ **Point System** - Dapatkan poin dari 4 aktivitas
+- ✅ **Level System** - Level up berdasarkan total poin (50 poin per level)
+- ✅ **Achievement Badges** - Badge untuk milestone tertentu
+- ✅ **Progress Tracking** - Visualisasi progress menuju level berikutnya
 
-✅ **3 Tabel:**
-- `promotion` - Data promosi (title, category, description, cover, counts)
-- `promotion_likes` - Many-to-many likes
-- `promotion_saves` - Many-to-many saves
+### Edukasi & Referensi
+- ✅ **Education Resources** - Artikel dan panduan menulis
+- ✅ **News** - Berita terkini dalam penulisan
+- ✅ **News Feed** - Berita terkini seputar dunia literasi
 
-✅ **5 Indexes** untuk performa query
+### Administrasi (Super Admin)
+- ✅ **Analytics Dashboard** - Statistik platform secara keseluruhan
+- ✅ **Education Management** - Kelola konten edukasi dan referensi
 
-✅ **6 RLS Policies:**
-- Anyone view promotions
-- Author CRUD own promotions
-- Users like/save promotions
+### Fitur Modern
+- ✅ **Dark Mode** - Dukungan tema gelap dan terang dengan auto-switch
+- ✅ **Real-time Sync** - Data sinkronisasi real-time dengan Supabase
+- ✅ **Responsive Design** - Swipe Reading
+- ✅ **Image Optimization** - Kompresi dan lazy loading untuk performa optimal
+- ✅ **Pull to Refresh** - Refresh data dengan pull gesture
+- ✅ **Smooth Animations** - Animasi smooth menggunakan Reanimated
+- ✅ **Rich Text Editor** - WYSIWYG editor untuk konten berkualitas
 
-✅ **3 Trigger Functions:**
-- Auto-update `likes_count` saat INSERT/DELETE like
-- Auto-update `saves_count` saat INSERT/DELETE save
-- Auto-update `updated_at` saat UPDATE promotion
+## Tech Stack
 
-✅ **1 RPC Function:**
-- `increment_promotion_views(promotion_id)` untuk tracking views
+### Frontend (Mobile)
+- **React Native 19.1** - Mobile framework
+- **Expo 54.0** - Development platform untuk React Native
+- **TypeScript 5.9** - Type-safe JavaScript
+- **React Navigation 7.x** - Routing dan navigasi
+  - Stack Navigator
+  - Bottom Tab Navigator
+  - Native Stack Navigator
+- **Expo Linear Gradient 15.0** - Gradient backgrounds
+- **Expo Image Picker 17.0** - Upload foto dari galeri/kamera
 
-✅ **2 Helper Functions:**
-- `user_liked_promotion(promotion_id, user_id)` 
-- `user_saved_promotion(promotion_id, user_id)`
+### Backend & Database
+- **Supabase 2.78** - Backend-as-a-Service
+  - PostgreSQL Database
+  - Authentication & Authorization
+  - Row Level Security (RLS)
+  - Storage (untuk cover images)
+  - Real-time subscriptions
+- **Supabase Storage** - Cloud storage untuk gambar
 
-✅ **1 View:**
-- `promotion_with_author` untuk JOIN dengan users table
+### UI Components & Styling
+- **@expo/vector-icons 15.0** - Icon library (Ionicons, MaterialIcons, etc)
+- **React Native Safe Area Context 5.6** - Safe area handling
+- **React Native Gesture Handler 2.28** - Touch gestures
+- **React Native Reanimated 4.1** - Smooth animations
+- **React Native Linear Gradient** - Gradient effects
 
----
+### Content & Rich Text
+- **React Native Pell Rich Editor 1.10** - WYSIWYG rich text editor
+- **React Native Render HTML 6.3** - Render HTML content
+- **React Native WebView 13.15** - WebView untuk konten HTML
 
-## 📦 STEP 2: Supabase Storage Setup
+### State Management & Storage
+- **AsyncStorage 2.2** - Local data persistence
+- **React Context API** - Global state management (Theme, Auth, dll)
 
-### Buat Bucket untuk Cover Images:
+### Development Tools
+- **TypeScript** - Type checking
+- **Jest 29.5** - Unit testing
+- **React Test Renderer 19.1** - Component testing
+- **Node.js & npm** - Package management
 
-1. **Buka Supabase Dashboard** → Pilih project
-2. **Klik "Storage"** di sidebar
-3. **Klik "Create new bucket"**
-4. **Nama:** `content-covers`
-5. **Public:** ✅ **Centang** (agar gambar bisa diakses publik)
-6. **Klik "Create bucket"**
+## Persyaratan Sistem
 
-### Set Storage Policy (Public Read):
+### Development Environment
+- **Node.js** >= 18.x
+- **npm** >= 9.x atau **Yarn** >= 1.22
+- **Expo CLI** (otomatis terinstall dengan Expo)
+- **Git** untuk version control
 
-```sql
--- Jalankan di SQL Editor
-CREATE POLICY "Public Access"
-ON storage.objects FOR SELECT
-USING ( bucket_id = 'content-covers' );
+### Mobile Testing
+- **Expo Go App** (untuk testing di device fisik)
+  - Download dari App Store (iOS)
+  - Download dari Google Play (Android)
 
-CREATE POLICY "Authenticated users can upload"
-ON storage.objects FOR INSERT
-WITH CHECK ( bucket_id = 'content-covers' AND auth.role() = 'authenticated' );
-```
+### Supabase Setup
+- **Supabase Account** - Gratis di https://supabase.com
+- **PostgreSQL Database** (otomatis disediakan Supabase)
+- **Supabase Storage** untuk upload gambar
 
----
+### Platform Support
+- **iOS** >= 13.0
+- **Android** >= 6.0 (API level 23)
+- **Web** (via Expo Web - experimental)
 
-## 🚀 STEP 3: Install Dependencies (Jika Belum Ada)
+## Instalasi
+
+### 1. Clone Repository
 
 ```bash
-npm install react-native-pell-rich-editor
-npm install expo-image-picker
-npm install @react-native-picker/picker
+git clone https://github.com/aidilsaputrakirsan-classroom/final-project-mobile-programming-tim-news-1-app.git
+cd final-project-mobile-programming-tim-news-1-app
 ```
 
----
+### 2. Install Dependencies
 
-## 🔑 STEP 4: News API Setup (OPSIONAL)
+```bash
+# Install semua packages
+npm install
 
-### Cara Mendapatkan API Key:
+# Atau menggunakan Yarn
+yarn install
+```
 
-1. **Daftar gratis** di https://newsapi.org
-2. **Verifikasi email** Anda
-3. **Copy API Key** dari dashboard
-4. **Ganti API key** di `HomeAuthorScreen.tsx` baris **67**:
+### 3. Setup Supabase
+
+#### 3.1 Buat Project Supabase
+1. Login ke https://supabase.com
+2. Klik `New Project`
+3. Isi detail project:
+   - **Name**: scripto-app
+   - **Database Password**: Buat password yang kuat
+4. Tunggu project selesai dibuat (~2 menit)
+
+#### 3.2 Dapatkan API Keys
+1. Di dashboard Supabase, klik `Settings` > `API`
+2. Copy nilai berikut:
+   - **Project URL**: `https://xxxxx.supabase.co`
+   - **anon public key**: `key` 
+
+#### 3.3 Setup Database Tables
+
+Buka **SQL Editor** di Supabase Dashboard dan jalankan script berikut:
+
+**1. Table Users:**
+```sql
+CREATE TABLE users (
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL DEFAULT 'author' CHECK (role IN ('author', 'reader', 'super admin')),
+  username TEXT UNIQUE NOT NULL,
+  email TEXT UNIQUE NOT NULL,
+  bio TEXT,
+  pen_name TEXT,
+  profile_image TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  points INTEGER DEFAULT 0,
+  password TEXT
+);
+
+-- Enable RLS
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+
+-- Policies
+CREATE POLICY "Public profiles are viewable by everyone"
+  ON users FOR SELECT USING (true);
+
+CREATE POLICY "Users can update own profile"
+  ON users FOR UPDATE USING (auth.uid() = user_id);
+```
+
+**2. Table Content (Karya):**
+```sql
+CREATE TABLE content (
+  id_content UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  id_author UUID REFERENCES users(user_id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('Novel', 'Cerpen', 'Puisi', 'Syair')),
+  genre TEXT,
+  synopsis TEXT,
+  content_html TEXT,
+  cover_image TEXT,
+  status TEXT DEFAULT 'draft' CHECK (status IN ('draft', 'published', 'archived')),
+  writing_mode TEXT DEFAULT 'chapter' CHECK (writing_mode IN ('chapter', 'single')),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  likes_count INTEGER DEFAULT 0,
+  saves_count INTEGER DEFAULT 0,
+  views_count INTEGER DEFAULT 0
+);
+
+-- Enable RLS
+ALTER TABLE content ENABLE ROW LEVEL SECURITY;
+
+-- Policies
+CREATE POLICY "Published content viewable by everyone"
+  ON content FOR SELECT USING (status = 'published' OR auth.uid() = id_author);
+
+CREATE POLICY "Authors can insert own content"
+  ON content FOR INSERT WITH CHECK (auth.uid() = id_author);
+
+CREATE POLICY "Authors can update own content"
+  ON content FOR UPDATE USING (auth.uid() = id_author);
+
+CREATE POLICY "Authors can delete own content"
+  ON content FOR DELETE USING (auth.uid() = id_author);
+```
+
+**3. Table Chapters:**
+```sql
+CREATE TABLE chapters (
+  id_chapter UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  id_content UUID REFERENCES content(id_content) ON DELETE CASCADE,
+  chapter_number INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  content_html TEXT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE(id_content, chapter_number)
+);
+
+-- Enable RLS
+ALTER TABLE chapters ENABLE ROW LEVEL SECURITY;
+
+-- Policy
+CREATE POLICY "Chapters viewable if content is published"
+  ON chapters FOR SELECT USING (
+    EXISTS (
+      SELECT 1 FROM content 
+      WHERE content.id_content = chapters.id_content 
+      AND (content.status = 'published' OR content.id_author = auth.uid())
+    )
+  );
+```
+
+**4. Table Promotion:**
+```sql
+CREATE TABLE promotion (
+  id_promotion UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  id_author UUID REFERENCES users(user_id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  jenis TEXT NOT NULL CHECK (jenis IN ('Novel', 'Cerpen', 'Puisi', 'Syair', 'Umum')),
+  description TEXT,
+  cover_image TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  likes_count INTEGER DEFAULT 0,
+  saves_count INTEGER DEFAULT 0,
+  views_count INTEGER DEFAULT 0
+);
+
+-- Enable RLS
+ALTER TABLE promotion ENABLE ROW LEVEL SECURITY;
+
+-- Policies
+CREATE POLICY "Promotions viewable by everyone"
+  ON promotion FOR SELECT USING (true);
+
+CREATE POLICY "Authors can insert own promotions"
+  ON promotion FOR INSERT WITH CHECK (auth.uid() = id_author);
+
+CREATE POLICY "Authors can update own promotions"
+  ON promotion FOR UPDATE USING (auth.uid() = id_author);
+```
+
+**5. Table Notifications:**
+```sql
+CREATE TABLE notifications (
+  id_notification UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  id_user UUID REFERENCES users(user_id) ON DELETE CASCADE,
+  id_actor UUID REFERENCES users(user_id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('like', 'follow', 'comment')),
+  target_type TEXT CHECK (target_type IN ('content', 'promotion')),
+  target_id UUID,
+  message TEXT NOT NULL,
+  is_read BOOLEAN DEFAULT false,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Enable RLS
+ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
+
+-- Policies
+CREATE POLICY "Users can insert notifications"
+  ON notifications FOR INSERT TO authenticated WITH CHECK (true);
+
+CREATE POLICY "Users can view own notifications"
+  ON notifications FOR SELECT TO authenticated USING (auth.uid() = id_user);
+
+CREATE POLICY "Users can update own notifications"
+  ON notifications FOR UPDATE TO authenticated 
+  USING (auth.uid() = id_user) WITH CHECK (auth.uid() = id_user);
+```
+
+**6. Table Follows:**
+```sql
+CREATE TABLE follows (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  follower_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+  following_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE(follower_id, following_id),
+  CHECK (follower_id != following_id)
+);
+
+-- Enable RLS
+ALTER TABLE follows ENABLE ROW LEVEL SECURITY;
+
+-- Policies
+CREATE POLICY "Follows viewable by everyone"
+  ON follows FOR SELECT USING (true);
+
+CREATE POLICY "Users can follow others"
+  ON follows FOR INSERT WITH CHECK (auth.uid() = follower_id);
+
+CREATE POLICY "Users can unfollow"
+  ON follows FOR DELETE USING (auth.uid() = follower_id);
+```
+
+**7. Table Content Likes & Saves:**
+```sql
+CREATE TABLE content_likes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  id_content UUID REFERENCES content(id_content) ON DELETE CASCADE,
+  id_user UUID REFERENCES users(user_id) ON DELETE CASCADE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE(id_content, id_user)
+);
+
+CREATE TABLE content_saves (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  id_content UUID REFERENCES content(id_content) ON DELETE CASCADE,
+  id_user UUID REFERENCES users(user_id) ON DELETE CASCADE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE(id_content, id_user)
+);
+
+-- Enable RLS
+ALTER TABLE content_likes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE content_saves ENABLE ROW LEVEL SECURITY;
+
+-- Policies for Likes
+CREATE POLICY "Anyone can view likes"
+  ON content_likes FOR SELECT USING (true);
+
+CREATE POLICY "Authenticated users can like"
+  ON content_likes FOR INSERT WITH CHECK (auth.uid() = id_user);
+
+CREATE POLICY "Users can unlike"
+  ON content_likes FOR DELETE USING (auth.uid() = id_user);
+
+-- Policies for Saves (sama seperti likes)
+CREATE POLICY "Anyone can view saves"
+  ON content_saves FOR SELECT USING (true);
+
+CREATE POLICY "Authenticated users can save"
+  ON content_saves FOR INSERT WITH CHECK (auth.uid() = id_user);
+
+CREATE POLICY "Users can unsave"
+  ON content_saves FOR DELETE USING (auth.uid() = id_user);
+```
+
+**8. Table Promotion Likes & Saves:**
+```sql
+CREATE TABLE promotion_likes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  id_promotion UUID REFERENCES promotion(id_promotion) ON DELETE CASCADE,
+  id_user UUID REFERENCES users(user_id) ON DELETE CASCADE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE(id_promotion, id_user)
+);
+
+CREATE TABLE promotion_saves (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  id_promotion UUID REFERENCES promotion(id_promotion) ON DELETE CASCADE,
+  id_user UUID REFERENCES users(user_id) ON DELETE CASCADE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE(id_promotion, id_user)
+);
+
+-- Enable RLS
+ALTER TABLE promotion_likes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE promotion_saves ENABLE ROW LEVEL SECURITY;
+
+-- Policies (sama seperti content_likes/saves)
+CREATE POLICY "Anyone can view promotion likes"
+  ON promotion_likes FOR SELECT USING (true);
+
+CREATE POLICY "Authenticated users can like promotions"
+  ON promotion_likes FOR INSERT WITH CHECK (auth.uid() = id_user);
+
+CREATE POLICY "Users can unlike promotions"
+  ON promotion_likes FOR DELETE USING (auth.uid() = id_user);
+
+CREATE POLICY "Anyone can view promotion saves"
+  ON promotion_saves FOR SELECT USING (true);
+
+CREATE POLICY "Authenticated users can save promotions"
+  ON promotion_saves FOR INSERT WITH CHECK (auth.uid() = id_user);
+
+CREATE POLICY "Users can unsave promotions"
+  ON promotion_saves FOR DELETE USING (auth.uid() = id_user);
+```
+
+**9. Auto-create User Function:**
+```sql
+-- Function untuk auto-insert user ke table users saat signup
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER AS $$
+DECLARE
+  user_role TEXT := 'author';
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.users WHERE user_id = NEW.id) THEN
+    
+    -- Cek email untuk role super admin
+    IF NEW.email LIKE '%scriptomin.ac.id%' THEN
+      user_role := 'super admin';
+    END IF;
+    
+    -- Insert user baru
+    INSERT INTO public.users (user_id, email, role, username)
+    VALUES (
+      NEW.id,
+      NEW.email,
+      user_role,
+      split_part(NEW.email, '@', 1)
+    );
+  END IF;
+  
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Trigger
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+```
+
+#### 3.4 Setup Storage Bucket
+
+1. Di Supabase Dashboard, buka **Storage**
+2. Klik `Create a new bucket`
+3. Bucket name: `content-covers`
+4. Public bucket: **Yes** (centang)
+5. Klik `Create bucket`
+6. Buat folders di dalam bucket:
+   - `contents/` (untuk cover karya)
+   - `promotions/` (untuk cover promosi)
+   - `profiles/` (untuk foto profil)
+
+#### 3.5 Setup Authentication
+
+1. Di Supabase Dashboard, buka **Authentication** > **Providers**
+2. Aktifkan **Email** provider
+3. Konfigurasi:
+   - **Enable Email provider**: ON
+   - **Confirm email**: OFF (untuk development, ON untuk production)
+   - **Secure email change**: ON
+   - **Secure password change**: ON
+
+### 4. Konfigurasi Environment
+
+Buat file `src/services/supabase.ts` dan edit dengan API keys 
 
 ```typescript
-// Baris 67
-const API_KEY = 'GANTI_DENGAN_API_KEY_ANDA_DI_SINI';
+import { createClient } from '@supabase/supabase-js';
+
+const SUPABASE_URL = 'https://xxxxx.supabase.co'; 
+const SUPABASE_ANON_KEY = 'key'; 
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 ```
 
-### Alternatif: Gunakan Dummy Data
+### 5. Jalankan Aplikasi
 
-Jika tidak mau pakai News API, **uncomment dummy data** di baris 72-81 (sudah ada fallback).
+```bash
+# Start Expo development server
+npm start
 
----
+# Atau langsung ke platform tertentu
+npm run android  # Untuk Android
+npm run ios      # Untuk iOS (Mac only)
+npm run web      # Untuk Web browser
+```
 
-## ✅ STEP 5: Testing Checklist
+### 6. Testing di Device
 
-### 5.1 Test Database:
+#### Menggunakan Expo Go (Recommended untuk Development)
+1. Install **Expo Go** di smartphone:
+   - [iOS - App Store](https://apps.apple.com/app/expo-go/id982107779)
+   - [Android - Google Play](https://play.google.com/store/apps/details?id=host.exp.exponent)
+
+2. Scan QR code yang muncul di terminal dengan:
+   - **iOS**: Buka Camera app, scan QR code
+   - **Android**: Buka Expo Go app, tap "Scan QR Code"
+
+3. Tunggu build selesai dan aplikasi akan terbuka otomatis
+
+#### Menggunakan Emulator
+- **Android Emulator**: `npm run android`
+- **iOS Simulator** (Mac only): `npm run ios`
+
+## Konfigurasi
+
+### Environment Variables
+
+Untuk production, gunakan environment variables dengan expo-constants:
+
+```bash
+# Install package
+npm install expo-constants
+```
+
+Buat file `app.config.js`:
+```javascript
+export default {
+  expo: {
+    // ... config lainnya
+    extra: {
+      supabaseUrl: process.env.SUPABASE_URL,
+      supabaseAnonKey: process.env.SUPABASE_ANON_KEY,
+    },
+  },
+};
+```
+
+## Role & Permissions
+
+Sistem menggunakan 3 role utama:
+
+| Role | Deskripsi | Database Value |
+|------|-----------|----------------|
+| **Author** | Penulis yang membuat dan mempublikasi karya | `'author'` |
+| **Reader** | Pembaca yang mengonsumsi konten | `'reader'` |
+| **Super Admin** | Administrator platform | `'super admin'` |
+
+### Default Role Assignment
+
+- User dengan email `@scriptomin.ac.id` → **Super Admin**
+- User autentikasi → **Author** (default)
+- User tamu menjadi reader
+
+## Fitur Berdasarkan Role
+
+### 👨‍💼 Author
+
+#### Kreasi Konten
+- ✍️ **Menulis Karya Baru**
+  - Pilih Mode Bab atau Single
+  - Menulis identitas karya
+  - Pilih jenis dan kategori karya
+  - Rich text editor dengan formatting
+  - Upload cover image
+  - Draft atau publish langsung
+  - Edit atau Arsip Karya
+  
+- 📚 **Chapter Management**
+  - Mode Chapter: Organisasi karya dalam bab-bab
+  - Mode Single: Satu halaman penuh
+  - Add, edit, delete chapter
+  - Reorder chapters
+
+- 📝 **Edit & Update**
+  - Edit karya yang sudah dipublikasi melalui arsip
+  - Update cover, deskripsi, atau konten
+  - Perbarui Karya Rilis
+
+#### Promosi
+- 📢 **Create Promotion**
+  - Buat promosi untuk karya
+  - Pilih jenis promosi
+  - Rich description dengan HTML
+  - Upload cover promosi
+  
+- 📊 **Promotion Analytics**
+  - Tracking likes, saves, views
+  - Top 3 dashboard per jenis promosi
+  - Real-time statistics
+
+#### Library & Archive
+- 📖 **Karya Rilis** - Semua karya yang dibuat
+- 🗃️ **Rancangan** - Karya yang diarsipkan
+- 💾 **Arsip** - Karya dalam status draft
+
+#### Gamification
+- ⭐ **Earn Points**
+  - +5 Unggah Karya Baru
+  - +5 Buat Draft
+  - +5 Perbaiki Draft
+  - +5 Buat Promosi
+  
+- 🏆 **Level System**
+  - Level up setiap 50 poin
+  - Badge achievements
+  - Progress visualization
+
+#### Profile & Settings
+- 👤 **Public Profile**
+  - Upload foto profil
+  - Set pen name (nama pena)
+  - Bio dan social links
+  - Statistik: followers, works, points
+  
+- ⚙️ **Settings**
+  - Dark mode toggle
+  - Notification preferences
+  - Privacy settings
+  - Account management
+
+#### Notifications
+- 🔔 **Real-time Alerts**
+  - Someone likes your work
+  - New follower
+  - Badge counter on icon
+
+
+#### Library
+- ❤️ **Liked Works** - Karya yang disukai
+- 💾 **Saved Works** - Karya disimpan untuk nanti
+
+#### Interaksi
+- 👍 **Like & Save** - Like dan save karya favorit
+- 👥 **Follow Authors** - Follow author untuk update
+
+=
+- ⚙️ **Settings**
+  - Reading preferences
+  - Dark mode
+  - Privacy
+
+### 🛡️ Super Admin
+
+#### User Management & Moderasi Konten
+
+### ERD (Entity Relationship Diagram)
+
+### Database Schema Details
+
+#### Table: users
 ```sql
--- Di Supabase SQL Editor, test query berikut:
-SELECT * FROM promotion;
-SELECT * FROM promotion_with_author;
-SELECT * FROM promotion_likes;
-SELECT * FROM promotion_saves;
+user_id         UUID PRIMARY KEY
+role            TEXT ('author', 'reader', 'super admin')
+username        TEXT UNIQUE NOT NULL
+email           TEXT UNIQUE NOT NULL
+bio             TEXT
+pen_name        TEXT
+profile_image   TEXT (URL ke Supabase Storage)
+updated_at      TIMESTAMP WITH TIME ZONE
+created_at      TIMESTAMP WITH TIME ZONE
+points          INTEGER DEFAULT 0
+password        TEXT (for testing only)
 ```
 
-### 5.2 Test Create Promotion:
-1. **Login** sebagai author
-2. **Tap FAB button** (tombol + merah di kanan bawah)
-3. **Upload cover image** (16:9 landscape)
-4. **Isi judul** (contoh: "Novel Fantasi Terbaru")
-5. **Pilih kategori** (Novel/Cerpen/Puisi/dll)
-6. **Tulis deskripsi** dengan rich editor
-7. **Tap "Publikasikan Promosi"**
-8. **Verifikasi:** Promosi muncul di feed
-
-### 5.3 Test Like/Save:
-1. **Scroll feed** di HomeAuthorScreen
-2. **Tap icon ❤️** untuk like
-3. **Verifikasi:** Counter bertambah, icon berubah merah
-4. **Tap icon 💾** untuk save
-5. **Verifikasi:** Counter bertambah, icon berubah solid
-
-### 5.4 Test Pull-to-Refresh:
-1. **Tarik ke bawah** di feed
-2. **Lepas** untuk refresh
-3. **Verifikasi:** Data ter-refresh
-
----
-
-## 🐛 Troubleshooting
-
-### Error: "relation promotion does not exist"
-❌ **Masalah:** SQL migration belum dijalankan  
-✅ **Solusi:** Jalankan `docs/promotion-schema.sql` di Supabase SQL Editor
-
-### Error: "Failed to upload image"
-❌ **Masalah:** Bucket `content-covers` belum dibuat atau tidak public  
-✅ **Solusi:** 
-1. Buat bucket di Supabase Storage
-2. Set bucket ke **Public**
-3. Tambahkan storage policy (lihat Step 2)
-
-### Error: "Permission denied for table promotion"
-❌ **Masalah:** RLS policies belum aktif  
-✅ **Solusi:** Pastikan SQL migration sudah dijalankan lengkap (policies ada di bawah)
-
-### News sidebar kosong
-❌ **Masalah:** News API key belum di-set  
-✅ **Solusi:** 
-- **Opsi 1:** Set API key dari newsapi.org (Step 4)
-- **Opsi 2:** Biarkan kosong (fallback ke dummy data)
-
-### Like/Save tidak update
-❌ **Masalah:** Trigger functions tidak jalan  
-✅ **Solusi:** 
-1. Cek trigger ada: `SELECT * FROM pg_trigger WHERE tgname LIKE 'trigger_update%';`
-2. Re-run SQL section 6 (Trigger Functions)
-
----
-
-## 📊 Database Schema Diagram
-
-```
-┌─────────────────┐
-│     users       │
-│─────────────────│
-│ user_id (PK)    │◄──┐
-│ pen_name        │   │
-│ profile_image   │   │
-└─────────────────┘   │
-                      │
-                      │
-┌─────────────────────┼───────────────────┐
-│    promotion        │                   │
-│─────────────────────│                   │
-│ id_promotion (PK)   │                   │
-│ id_author (FK)      │───────────────────┘
-│ title               │
-│ category            │
-│ description         │
-│ cover_image         │
-│ likes_count         │◄──────────┐
-│ saves_count         │◄────┐     │
-│ views_count         │     │     │
-│ created_at          │     │     │
-│ updated_at          │     │     │
-└─────────────────────┘     │     │
-         ▲                  │     │
-         │                  │     │
-         │                  │     │
-┌────────┴──────────────┐   │     │
-│  promotion_saves      │   │     │
-│───────────────────────│   │     │
-│ id (PK)               │   │     │
-│ id_promotion (FK)     │───┘     │
-│ id_user (FK)          │◄──┐     │
-│ created_at            │   │     │
-└───────────────────────┘   │     │
-                            │     │
-┌───────────────────────┐   │     │
-│  promotion_likes      │   │     │
-│───────────────────────│   │     │
-│ id (PK)               │   │     │
-│ id_promotion (FK)     │───┘     │
-│ id_user (FK)          │◄────────┘
-│ created_at            │
-└───────────────────────┘
+#### Table: content
+```sql
+id_content      UUID PRIMARY KEY
+id_author       UUID REFERENCES users(user_id)
+title           TEXT NOT NULL
+type            TEXT ('Novel', 'Cerpen', 'Puisi', 'Syair')
+genre           TEXT
+synopsis        TEXT
+content_html    TEXT (untuk single mode)
+cover_image     TEXT (URL ke Supabase Storage)
+status          TEXT ('draft', 'published', 'archived')
+writing_mode    TEXT ('chapter', 'single')
+created_at      TIMESTAMP WITH TIME ZONE
+updated_at      TIMESTAMP WITH TIME ZONE
+likes_count     INTEGER DEFAULT 0
+saves_count     INTEGER DEFAULT 0
+views_count     INTEGER DEFAULT 0
 ```
 
----
-
-## 🎨 Fitur yang Sudah Diimplementasi
-
-| Fitur | Status | File |
-|-------|--------|------|
-| Database schema | ✅ | `docs/promotion-schema.sql` |
-| Service layer | ✅ | `src/services/promotionService.ts` |
-| Home feed layout | ✅ | `src/screens/author/HomeAuthorScreen.tsx` |
-| Create promotion form | ✅ | `src/screens/author/CreatePromotionScreen.tsx` |
-| Like functionality | ✅ | Service + UI + Trigger |
-| Save functionality | ✅ | Service + UI + Trigger |
-| Views tracking | ✅ | RPC function + Service |
-| News API sidebar | ✅ | With fallback dummy data |
-| Image upload | ✅ | Supabase Storage |
-| Pull-to-refresh | ✅ | RefreshControl |
-| RLS Policies | ✅ | Author CRUD, Users like/save |
-| Auto-update counts | ✅ | PostgreSQL Triggers |
-
----
-
-## 🔮 Fitur Future (Belum Diimplementasi)
-
-- 💬 **Comment System** - Tabel `promotion_comments`
-- 🔔 **Notifications** - Real-time notif saat dapat like
-- 📈 **Analytics** - Dashboard views/likes per hari
-- 🔍 **Search & Filter** - Search by title/category
-- 🏆 **Trending** - Sort by likes_count DESC
-- 📱 **Share to Social Media** - Share ke Instagram/Twitter
-
----
-
-## 📞 Contact & Support
-
-Jika ada error atau butuh bantuan:
-1. **Cek error di VS Code "PROBLEMS" tab**
-2. **Cek console log di terminal** (`expo start`)
-3. **Cek Supabase logs** di dashboard
-
----
-
-## ✨ Selamat! Sistem Promosi Siap Digunakan! 🎉
-
--- Error Expo Go
-# 🚨 CARA MENGATASI WHITESCREEN DI HP
-
-## ❌ Masalah:
-- Whitescreen + loading biru terus di HP
-- Asset icon.png tidak ditemukan
-- Port 8081 sudah dipakai
-
----
-
-## ✅ SOLUSI LENGKAP (Step by Step):
-
-### **STEP 1: Stop Expo yang Sedang Jalan**
-
-Di terminal yang sedang jalan Expo, tekan:
-```
-Ctrl + C
+#### Table: chapters
+```sql
+id_chapter      UUID PRIMARY KEY
+id_content      UUID REFERENCES content(id_content)
+chapter_number  INTEGER NOT NULL
+title           TEXT NOT NULL
+content_html    TEXT NOT NULL
+created_at      TIMESTAMP WITH TIME ZONE
+updated_at      TIMESTAMP WITH TIME ZONE
+UNIQUE(id_content, chapter_number)
 ```
 
-Tunggu sampai proses berhenti (muncul PS prompt lagi).
-
----
-
-### **STEP 2: Clear Cache & Restart**
-
-Copy paste command ini di terminal PowerShell:
-
-```powershell
-cd "D:\KULIAH\SEMESTER 5\final-project-mobile-programming-tim-news-1-app"
-npx expo start -c --tunnel
+#### Table: promotion
+```sql
+id_promotion    UUID PRIMARY KEY
+id_author       UUID REFERENCES users(user_id)
+title           TEXT NOT NULL
+jenis           TEXT ('Novel', 'Cerpen', 'Puisi', 'Syair', 'Umum')
+description     TEXT (HTML)
+cover_image     TEXT (URL)
+created_at      TIMESTAMP WITH TIME ZONE
+updated_at      TIMESTAMP WITH TIME ZONE
+likes_count     INTEGER DEFAULT 0
+saves_count     INTEGER DEFAULT 0
+views_count     INTEGER DEFAULT 0
 ```
 
-**Penjelasan flag:**
-- `-c` atau `--clear` → Clear cache (hapus file temporary)
-- `--tunnel` → Pakai ngrok tunnel (bisa akses dari HP tanpa WiFi sama)
-
----
-
-### **STEP 3: Tunggu Setup Selesai**
-
-Terminal akan menampilkan:
-```
-Starting Metro Bundler
-› Metro waiting on exp://...
-› Scan the QR code above with Expo Go (Android) or the Camera app (iOS)
+#### Table: notifications
+```sql
+id_notification UUID PRIMARY KEY
+id_user         UUID REFERENCES users(user_id) -- recipient
+id_actor        UUID REFERENCES users(user_id) -- who triggered
+type            TEXT ('like', 'follow', 'comment')
+target_type     TEXT ('content', 'promotion')
+target_id       UUID
+message         TEXT NOT NULL
+is_read         BOOLEAN DEFAULT false
+created_at      TIMESTAMP WITH TIME ZONE
 ```
 
-**Jika muncul pertanyaan:**
-```
-? It is recommended to log in with your Expo account
-```
-**Pilih:** `Proceed anonymously` (pakai arrow keys + Enter)
-
----
-
-### **STEP 4: Scan QR Code di HP**
-
-1. **Buka Expo Go** di HP
-2. **Tap "Scan QR Code"** 
-3. **Scan QR code** yang muncul di terminal
-4. **Tunggu build** (pertama kali bisa 1-3 menit)
-
----
-
-## 🔍 TROUBLESHOOTING:
-
-### **1. Masih Whitescreen?**
-
-**Cek Error di Terminal:**
-Setelah scan QR code, lihat terminal. Apakah ada error merah?
-
-**Error Umum:**
-
-#### **A. Module Not Found**
-```
-Error: Unable to resolve module @react-navigation/native
+#### Table: follows
+```sql
+id              UUID PRIMARY KEY
+follower_id     UUID REFERENCES users(user_id)
+following_id    UUID REFERENCES users(user_id)
+created_at      TIMESTAMP WITH TIME ZONE
+UNIQUE(follower_id, following_id)
+CHECK(follower_id != following_id)
 ```
 
-**Solusi:**
-```powershell
-npm install
+#### Table: content_likes, content_saves, promotion_likes, promotion_saves
+```sql
+id              UUID PRIMARY KEY
+id_content/id_promotion  UUID REFERENCES content/promotion
+id_user         UUID REFERENCES users(user_id)
+created_at      TIMESTAMP WITH TIME ZONE
+UNIQUE(id_content/id_promotion, id_user)
 ```
 
-#### **B. Supabase Error**
-```
-Error: Invalid Supabase URL
-```
+## Dark Mode
 
-**Solusi:** Cek file `.env` ada dan isi benar:
-```
-EXPO_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-```
+### Implementation
 
-#### **C. Database Error**
-```
-Error: column 'created_at' does not exist
-```
+Aplikasi menggunakan React Context untuk dark mode management:
 
-**Solusi:** Jalankan SQL migration di Supabase (file `docs/promotion-schema.sql`)
-
----
-
-### **2. QR Code Tidak Muncul?**
-
-**Solusi 1:** Pakai URL manual
-```powershell
-npx expo start --tunnel
+```typescript
+// ThemeContext.js
+const ThemeContext = createContext({
+  isDark: false,
+  toggleTheme: () => {},
+  theme: { background, text, accent, ... }
+});
 ```
 
-Setelah muncul URL (contoh: `exp://abc-xyz.tunnel.com`), buka **Expo Go** → **Enter URL manually** → Paste URL.
+### Color Palette
 
-**Solusi 2:** Pakai LAN mode (harus WiFi sama)
-```powershell
-npx expo start --lan
+#### Light Mode
+```javascript
+background: '#F5F5F5'
+text: '#333333'
+accent: '#A53860'
+card: '#FFFFFF'
+border: '#E0E0E0'
 ```
 
----
-
-### **3. Stuck di Loading Biru?**
-
-**Penyebab:** Database belum dibuat atau RLS policies error
-
-**Solusi:**
-
-1. **Buka Supabase Dashboard**
-2. **SQL Editor** → New Query
-3. **Copy paste isi file:** `docs/promotion-schema.sql`
-4. **Run** (Ctrl+Enter)
-5. **Restart app** di HP (shake → reload)
-
----
-
-### **4. Port 8081 Sudah Dipakai?**
-
-**Pilih Y** untuk pakai port lain (8082, 8083, dll)
-
-Atau **kill process** yang pakai port 8081:
-```powershell
-# Cari process ID
-netstat -ano | findstr :8081
-
-# Kill process (ganti PID dengan angka yang muncul)
-taskkill /PID 12345 /F
+#### Dark Mode
+```javascript
+background: '#000000'
+text: '#FFFFFF'
+accent: '#FF6B9D'
+card: '#1A1A1A'
+border: '#333333'
 ```
 
----
+## Penggunaan
 
-### **5. Tunnel Tidak Work?**
+### Untuk Author
 
-**Gejala:**
+#### 1. Registrasi & Login
 ```
-Could not connect to ngrok
-Tunnel connection failed
-```
-
-**Solusi:**
-
-#### **Opsi A: Pakai LAN Mode**
-```powershell
-npx expo start --lan
-```
-- Harus WiFi yang sama antara laptop & HP
-- Lebih cepat tapi tidak fleksibel
-
-#### **Opsi B: Pakai Hotspot**
-1. Aktifkan **Mobile Hotspot** di laptop
-2. Hubungkan HP ke hotspot laptop
-3. Jalankan:
-```powershell
-npx expo start --lan
+1. Buka aplikasi
+2. Tap "Daftar" atau "Sign Up"
+3. Isi email dan password
+4. Tap "Daftar"
+5. Login dengan kredensial
 ```
 
----
-
-## 📱 CARA TEST APLIKASI:
-
-Setelah berhasil buka di HP:
-
-### **1. Test Login**
-- Username: (sesuai database Anda)
-- Password: (sesuai database Anda)
-
-### **2. Test HomeAuthorScreen**
-- Lihat apakah promosi muncul
-- Tap hamburger menu (☰) kiri atas
-- Lihat sidebar news expand/collapse
-
-### **3. Cek Console Log**
-Di terminal laptop, akan muncul log dari HP:
+#### 2. Menulis Karya Baru
 ```
-✅ News API berhasil, loaded: 8 articles
-ℹ️ Loaded promotions: 5 items
+1. Di Home Author, tap menu "Kreativitas"
+2. Tap "Tulis Karya Baru"
+3. Pilih mode penulisan
+4. Isi judul, synopsis, upload cover
+5. Pilih mode: Chapter atau Single
+6. Tulis konten dengan rich editor
+7. Save as Draft atau Publish
 ```
 
----
-
-## 🎯 QUICK FIX (Copy Paste):
-
-Jika **semua langkah di atas sudah dicoba** tapi masih error:
-
-```powershell
-# 1. Stop Expo (Ctrl+C di terminal yang jalan Expo)
-
-# 2. Reinstall dependencies
-cd "D:\KULIAH\SEMESTER 5\final-project-mobile-programming-tim-news-1-app"
-rm -rf node_modules
-npm install
-
-# 3. Clear Expo cache
-npx expo start -c --tunnel
-
-# 4. Scan QR code di HP
+#### 3. Membuat Promosi
+```
+1. Tap menu "Kreativitas"
+2. Tap "Buat Promosi"
+3. Isi title, pilih jenis promosi
+4. Tulis deskripsi menarik
+5. Upload cover (optional)
+6. Tap "Buat Promosi"
 ```
 
----
+#### 4. Monitoring Performance
+```
+1. Di Home, lihat "Top 3 Dashboard"
+2. Tap "Gamifikasi" untuk detail points
+3. Check notification untuk engagement
+4. Visit profile untuk statistik lengkap
+```
 
-## ✅ CHECKLIST:
+### Untuk Reader
 
-Sebelum test di HP, pastikan:
-- [ ] File `app.json` sudah tidak ada error icon.png
-- [ ] Expo sudah di-stop (Ctrl+C)
-- [ ] Clear cache (`-c` flag)
-- [ ] Tunnel mode aktif (`--tunnel` flag)
-- [ ] **Expo Go** terinstall di HP
-- [ ] HP punya koneksi internet stabil
+#### 1. Menemukan Karya
+```
+1. Di Homepage, scroll feed
+2. Atau tap Search icon
+3. Ketik judul/author
+4. Tap hasil search
+```
 
----
+#### 2. Membaca Karya
+```
+1. Tap karya yang ingin dibaca
+2. Di detail screen, tap "Baca"
+3. Swipe/scroll untuk membaca
+4. Tap ❤️ untuk like
+5. Tap 💾 untuk save
+```
 
-## 📞 MASIH ERROR?
+#### 3. Follow Author
+```
+1. Tap nama author di karya
+2. Di public profile, tap "Follow"
+3. Dapatkan update karya terbaru
+```
 
-**Screenshot error di:**
-1. Terminal laptop (pesan error merah)
-2. HP (screen yang muncul)
+### Untuk Super Admin
 
-Lalu tunjukkan error tersebut untuk analisis lebih lanjut.
+#### 1. Monitor Platform
+```
+1. Login dengan email @scriptomin.ac.id
+2. Di dashboard, lihat statistik
+3. Check total users, works, engagement
+```
 
----
+#### 2. Moderasi Konten
+```
+1. Tap "All Works" atau "All Promotions"
+2. Review konten yang dilaporkan
+3. Unpublish atau delete jika melanggar
+```
 
-**Selamat mencoba!** 🚀
+#### 3. Kelola Education
+```
+1. Tap "Education"
+2. Create/edit artikel
+3. Upload tutorial
+4. Manage featured resources
+```
+
+*Happy Writing! 📝✨*

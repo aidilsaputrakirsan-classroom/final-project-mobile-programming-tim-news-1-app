@@ -21,8 +21,8 @@ const KATEGORI_LIST = [
 ];
 
 const ChapterWriting1 = ({ navigation, route }) => {
-    const { theme, COLORS } = useTheme();
-    const isDark = theme.background === COLORS.darkest;
+    const { theme, COLORS, isDarkMode } = useTheme();
+    const isDark = isDarkMode;
 
     // Get mode from route params
     const writingMode = route.params?.mode || 'sekali_jadi';
@@ -132,7 +132,7 @@ const ChapterWriting1 = ({ navigation, route }) => {
             </TouchableOpacity>
 
             {/* Scripto Text */}
-            <Text style={styles.scriptoText}>Scripto</Text>
+            <Text style={[styles.scriptoText, { color: isDark ? COLORS.light : COLORS.primary }]}>Scripto</Text>
 
             <KeyboardAvoidingView 
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -156,7 +156,7 @@ const ChapterWriting1 = ({ navigation, route }) => {
                     </Text>
 
                     {/* Input Judul */}
-                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>Judul karya</Text>
+                    <Text style={[styles.sectionLabel, { color: isDark ? theme.text : COLORS.primary }]}>Judul karya</Text>
                     <TextInput 
                         style={[styles.titleInput, {
                             backgroundColor: isDark ? COLORS.dark : COLORS.white,
@@ -180,7 +180,7 @@ const ChapterWriting1 = ({ navigation, route }) => {
                     </Text>
 
                     {/* Upload Gambar Sampul */}
-                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>Gambar sampul</Text>
+                    <Text style={[styles.sectionLabel, { color: isDark ? theme.text : COLORS.primary }]}>Gambar sampul</Text>
                     <TouchableOpacity 
                         style={[styles.imagePickerButton, { 
                             borderColor: COLORS.primary,
@@ -212,7 +212,7 @@ const ChapterWriting1 = ({ navigation, route }) => {
                     </TouchableOpacity>
 
                     {/* Pilih Jenis Karya */}
-                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>Jenis karya</Text>
+                    <Text style={[styles.sectionLabel, { color: isDark ? theme.text : COLORS.primary }]}>Jenis karya</Text>
                     <View style={[styles.pickerContainer, { 
                         borderColor: COLORS.primary,
                         backgroundColor: isDark ? COLORS.dark : COLORS.white,
@@ -230,7 +230,7 @@ const ChapterWriting1 = ({ navigation, route }) => {
                     </View>
 
                     {/* Pilih Kategori */}
-                    <Text style={[styles.sectionLabel, { color: COLORS.primary }]}>Kategori</Text>
+                    <Text style={[styles.sectionLabel, { color: isDark ? theme.text : COLORS.primary }]}>Kategori</Text>
                     <Text style={[styles.helperText, { color: theme.accent }]}>Pilih 1-3 kategori</Text>
                     <View style={styles.genreContainer}>
                         {KATEGORI_LIST.map((kategori) => {
@@ -262,7 +262,7 @@ const ChapterWriting1 = ({ navigation, route }) => {
 
                     {/* Button Lanjut */}
                     <TouchableOpacity 
-                        style={[styles.nextButton, { backgroundColor: '#A53860' }]}
+                        style={[styles.nextButton, { backgroundColor: COLORS.primary }]}
                         onPress={handleNext}
                     >
                         <Text style={[styles.nextButtonText, { color: '#FFF' }]}>Lanjut</Text>
@@ -296,7 +296,6 @@ const styles = StyleSheet.create({
         right: 20,
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#A53860',
         zIndex: 10,
     },
     scrollContent: {
@@ -428,7 +427,6 @@ const styles = StyleSheet.create({
         elevation: 3,
     },
     nextButtonText: {
-        color: '#FFF',
         fontSize: 16,
         fontWeight: 'bold',
     },

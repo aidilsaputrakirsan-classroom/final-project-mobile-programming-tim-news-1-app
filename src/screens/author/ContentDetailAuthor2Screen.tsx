@@ -78,14 +78,18 @@ const ContentDetailAuthor2Screen: React.FC<ContentDetailAuthor2Props> = ({
       
       if (mode === 'bab') {
         try {
+          // Parse JSON array of chapters
           const parsed = JSON.parse(fillContent);
           if (Array.isArray(parsed) && parsed.length > 0) {
             setChapters(parsed);
+            console.log('[ContentDetailAuthor2] Loaded chapters:', parsed.length);
           } else {
+            console.log('[ContentDetailAuthor2] No chapters found in array');
             setChapters([]);
           }
         } catch (e) {
-          console.log('[ContentDetailAuthor2] Parse error for chapters:', e);
+          console.error('[ContentDetailAuthor2] Parse error:', e);
+          console.log('[ContentDetailAuthor2] Fill content:', fillContent.substring(0, 100));
           setChapters([]);
         }
       }
@@ -98,25 +102,26 @@ const ContentDetailAuthor2Screen: React.FC<ContentDetailAuthor2Props> = ({
   };
 
   const handleReadChapter = (chapterIndex: number) => {
-    if (!content) return;
+    if (!content || chapters.length === 0) return;
+    
     navigation.navigate('ChapterReaderScreen', {
+      contentId: content.id_content,
       contentTitle: content.title,
-      chapter: chapters[chapterIndex],
-      chapterIndex: chapterIndex,
-      totalChapters: chapters.length,
+      chapters: chapters,
+      initialChapterIndex: chapterIndex,
     });
   };
 
   if (loading) {
     return (
       <View style={[styles.container, { backgroundColor: COLORS_THEME.background }]}>
-        <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Isi Karya</Text>
-          <View style={{ width: 24 }} />
-        </View>
+        <TouchableOpacity 
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <Ionicons name="arrow-back" size={24} color="#FFF" />
+        </TouchableOpacity>
+        <Text style={styles.scriptoText}>Scripto</Text>
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
@@ -127,13 +132,13 @@ const ContentDetailAuthor2Screen: React.FC<ContentDetailAuthor2Props> = ({
   if (!content) {
     return (
       <View style={[styles.container, { backgroundColor: COLORS_THEME.background }]}>
-        <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Isi Karya</Text>
-          <View style={{ width: 24 }} />
-        </View>
+        <TouchableOpacity 
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <Ionicons name="arrow-back" size={24} color="#FFF" />
+        </TouchableOpacity>
+        <Text style={styles.scriptoText}>Scripto</Text>
         <View style={styles.emptyContainer}>
           <Text style={[styles.emptyText, { color: COLORS_THEME.text }]}>
             Karya tidak ditemukan
@@ -145,16 +150,22 @@ const ContentDetailAuthor2Screen: React.FC<ContentDetailAuthor2Props> = ({
 
   return (
     <View style={[styles.container, { backgroundColor: COLORS_THEME.background }]}>
-      {/* Header */}
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Isi Karya</Text>
-        <View style={{ width: 24 }} />
-      </View>
+      {/* Floating Back Button */}
+      <TouchableOpacity 
+        style={styles.backButton}
+        onPress={() => navigation.goBack()}
+      >
+        <Ionicons name="arrow-back" size={24} color="#FFF" />
+      </TouchableOpacity>
 
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+      {/* Scripto Text */}
+      <Text style={styles.scriptoText}>Scripto</Text>
+
+      <ScrollView 
+        style={styles.scrollView} 
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={[styles.contentContainer, { backgroundColor: COLORS_THEME.card }]}>
           {mode === 'sekali_jadi' ? (
             // Sekali Jadi Mode - Display content directly
@@ -167,24 +178,19 @@ const ContentDetailAuthor2Screen: React.FC<ContentDetailAuthor2Props> = ({
               </Text>
             </View>
           ) : (
-            // Bab Mode - Chapter Management
+            // Bab Mode - Display chapters list (Read-only)
             <View style={styles.chaptersSection}>
-              <View style={styles.chapterHeader}>
-                <Text style={[styles.sectionTitle, { color: COLORS_THEME.text }]}>
-                  Manajemen Bab
-                </Text>
-                <TouchableOpacity
-                  style={[styles.addChapterButton, { backgroundColor: COLORS.primary }]}
-                  onPress={() => {
-                    navigation.navigate('ChapterEditor', {
-                      contentId: content.id_content,
-                      mode: 'add',
-                    });
-                  }}
-                >
-                  <Ionicons name="add" size={20} color="#FFFFFF" />
-                  <Text style={styles.addChapterText}>Tambah Bab</Text>
-                </TouchableOpacity>
+              <View style={{ marginBottom: 20 }}>
+                <View>
+                  <Text style={[styles.sectionTitle, { color: COLORS_THEME.text }]}>
+                    Daftar Bab
+                  </Text>
+                  {chapters.length > 0 && (
+                    <Text style={[styles.chapterCount, { color: COLORS_THEME.lightText }]}>
+                      Total {chapters.length} bab
+                    </Text>
+                  )}
+                </View>
               </View>
 
               {chapters.length === 0 ? (
@@ -194,14 +200,11 @@ const ContentDetailAuthor2Screen: React.FC<ContentDetailAuthor2Props> = ({
                     Belum ada bab
                   </Text>
                   <Text style={[styles.emptyChaptersSubtext, { color: COLORS_THEME.lightText }]}>
-                    Tambahkan bab pertama untuk karya Anda
+                    Karya ini belum memiliki bab
                   </Text>
                 </View>
               ) : (
                 <>
-                  <Text style={[styles.chapterCount, { color: COLORS_THEME.lightText }]}>
-                    Total {chapters.length} bab
-                  </Text>
                   {chapters.map((chapter: any, index: number) => (
                     <TouchableOpacity
                       key={index}
@@ -216,7 +219,7 @@ const ContentDetailAuthor2Screen: React.FC<ContentDetailAuthor2Props> = ({
                     >
                       <View style={styles.chapterInfo}>
                         <Text style={[styles.chapterNumber, { color: COLORS.primary }]}>
-                          Bab {index + 1}
+                          BAB {index + 1}
                         </Text>
                         <Text style={[styles.chapterTitle, { color: COLORS_THEME.text }]}>
                           {chapter.title}
@@ -227,55 +230,7 @@ const ContentDetailAuthor2Screen: React.FC<ContentDetailAuthor2Props> = ({
                           </Text>
                         )}
                       </View>
-                      <View style={styles.chapterActions}>
-                        <TouchableOpacity
-                          style={styles.chapterActionButton}
-                          onPress={(e) => {
-                            e.stopPropagation();
-                            navigation.navigate('ChapterEditor', {
-                              contentId: content.id_content,
-                              chapterIndex: index,
-                              mode: 'edit',
-                            });
-                          }}
-                        >
-                          <Ionicons name="create-outline" size={20} color={COLORS.primary} />
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          style={styles.chapterActionButton}
-                          onPress={(e) => {
-                            e.stopPropagation();
-                            Alert.alert(
-                              'Hapus Bab',
-                              `Apakah Anda yakin ingin menghapus "${chapter.title}"?`,
-                              [
-                                { text: 'Batal', style: 'cancel' },
-                                {
-                                  text: 'Hapus',
-                                  style: 'destructive',
-                                  onPress: async () => {
-                                    try {
-                                      const updatedChapters = chapters.filter(
-                                        (_, i) => i !== index
-                                      );
-                                      await supabase
-                                        .from('content')
-                                        .update({ fill: JSON.stringify(updatedChapters) })
-                                        .eq('id_content', contentId);
-                                      setChapters(updatedChapters);
-                                      Alert.alert('Berhasil', 'Bab berhasil dihapus');
-                                    } catch (error) {
-                                      Alert.alert('Error', 'Gagal menghapus bab');
-                                    }
-                                  },
-                                },
-                              ]
-                            );
-                          }}
-                        >
-                          <Ionicons name="trash-outline" size={20} color="#FF3B30" />
-                        </TouchableOpacity>
-                      </View>
+                      <Ionicons name="chevron-forward" size={24} color={COLORS_THEME.lightText} />
                     </TouchableOpacity>
                   ))}
                 </>
@@ -292,21 +247,34 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    paddingTop: 48,
-  },
   backButton: {
-    padding: 4,
+    position: 'absolute',
+    top: 50,
+    left: 20,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(165, 56, 96, 0.9)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+    elevation: 5,
   },
-  headerTitle: {
-    fontSize: 20,
+  scriptoText: {
+    position: 'absolute',
+    top: 55,
+    right: 20,
+    fontSize: 18,
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: '#A53860',
+    zIndex: 10,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: 20,
+    paddingTop: 100,
   },
   loadingContainer: {
     flex: 1,
@@ -321,9 +289,6 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 16,
     fontWeight: '500',
-  },
-  scrollView: {
-    flex: 1,
   },
   contentContainer: {
     padding: 20,
