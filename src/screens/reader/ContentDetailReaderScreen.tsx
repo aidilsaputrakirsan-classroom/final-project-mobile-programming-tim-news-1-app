@@ -1,18 +1,22 @@
 import React, { useState, useEffect, useContext } from 'react';
 import {View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, ActivityIndicator, Alert,} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { ThemeContext } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
+
 const COLORS = {
   primary: '#A53860',
   white: '#FFFFFF',
   dark: '#1a1a1a',
   light: '#f5f5f5',
 };
+
 interface ContentDetailProps {
   route: any;
   navigation: any;
 }
+
 interface ContentData {
   id: string;
   title: string;
@@ -32,20 +36,22 @@ interface ContentData {
   is_liked: boolean;
   is_saved: boolean;
 }
+
 const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, navigation }) => {
   const { contentId } = route.params;
-  const { theme, isDark } = useContext(ThemeContext);
+  const { theme, isDarkMode } = useContext(ThemeContext);
   const [content, setContent] = useState<ContentData | null>(null);
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const COLORS_THEME = {
-    background: isDark ? COLORS.dark : COLORS.light,
-    card: isDark ? '#2a2a2a' : COLORS.white,
+    background: isDarkMode ? COLORS.dark : COLORS.light,
+    card: isDarkMode ? '#2a2a2a' : COLORS.white,
     text: theme.text,
     lightText: theme.accent,
-    border: isDark ? '#444' : '#e0e0e0',
+    border: isDarkMode ? '#444' : '#e0e0e0',
     primary: COLORS.primary,
   };
+
   useEffect(() => {
     loadContent();
   }, []);
@@ -60,6 +66,7 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
       .replace(/&quot;/g, '"') 
       .trim();
   };
+
   const loadContent = async () => {
     try {
       setLoading(true);
@@ -74,10 +81,12 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
         .eq('id_content', contentId)
         .single();
       if (error) throw error;
+
       const { count: likesCount } = await supabase
         .from('content_likes')
         .select('*', { count: 'exact', head: true })
         .eq('id_content', contentId);
+
       const { count: savesCount } = await supabase
         .from('content_saves')
         .select('*', { count: 'exact', head: true })
@@ -85,12 +94,14 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
       let isLiked = false;
       let isSaved = false;
       if (user?.id) {
+
         const { data: likeData } = await supabase
           .from('content_likes')
           .select('id')
           .eq('id_content', contentId)
           .eq('id_user', user.id)
           .single();
+
         const { data: saveData } = await supabase
           .from('content_saves')
           .select('id')
@@ -100,6 +111,7 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
         isLiked = !!likeData;
         isSaved = !!saveData;
       }
+
       let chapters: any[] = [];
       let singleContent = '';
       const fillContent = contentData.fill || '';
@@ -115,11 +127,13 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
           console.log('[ContentDetailReader] Not an array, using as single content');
           singleContent = stripHtmlTags(fillContent);
         }
+
       } catch (e) {
         console.log('[ContentDetailReader] Parse error, using as single content:', e);
         chapters = [];
         singleContent = stripHtmlTags(fillContent);
       }
+
       setContent({
         id: contentData.id_content,
         title: contentData.title,
@@ -139,6 +153,7 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
         is_liked: isLiked,
         is_saved: isSaved,
       });
+
     } catch (error) {
       console.error('[ContentDetailReader] Error loading content:', error);
       Alert.alert('Error', 'Gagal memuat detail karya');
@@ -146,6 +161,7 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
       setLoading(false);
     }
   };
+
   const getCategoryColor = (category: string): string => {
     const colors: { [key: string]: string } = {
       'Novel': '#FFE4E1',
@@ -158,6 +174,7 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
     };
     return colors[category] || '#F0F0F0';
   };
+
   const handleLike = async () => {
     // Selalu tampilkan alert login required untuk reader role
     Alert.alert(
@@ -169,6 +186,7 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
       ]
     );
   };
+
   const handleSave = async () => {
     // Selalu tampilkan alert login required untuk reader role
     Alert.alert(
@@ -180,6 +198,7 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
       ]
     );
   };
+
   const handleReadChapter = (chapterIndex: number) => {
     // Selalu tampilkan alert login required untuk reader role
     Alert.alert(
@@ -194,13 +213,6 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
   if (loading) {
     return (
       <View style={[styles.container, { backgroundColor: COLORS_THEME.background }]}>
-        <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Detail Karya</Text>
-          <View style={{ width: 24 }} />
-        </View>
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
@@ -210,13 +222,6 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
   if (!content) {
     return (
       <View style={[styles.container, { backgroundColor: COLORS_THEME.background }]}>
-        <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Detail Karya</Text>
-          <View style={{ width: 24 }} />
-        </View>
         <View style={styles.emptyContainer}>
           <Text style={[styles.emptyText, { color: COLORS_THEME.text }]}>Karya tidak ditemukan</Text>
         </View>
@@ -225,14 +230,6 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
   }
   return (
     <View style={[styles.container, { backgroundColor: COLORS_THEME.background }]}>
-      {}
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Detail Karya</Text>
-        <View style={{ width: 24 }} />
-      </View>
       <ScrollView style={styles.scrollView}>
         {}
         {content.cover_image_url ? (
@@ -362,58 +359,27 @@ const ContentDetailReaderScreen: React.FC<ContentDetailProps> = ({ route, naviga
             <Text style={styles.readButtonText}>Baca Karya</Text>
           </TouchableOpacity>
 
-          {/* Action Row */}
-          <View style={styles.actionRow}>
-            <TouchableOpacity
-              style={[
-                styles.actionButton,
-                content.is_liked && styles.actionButtonActive,
-                { borderColor: COLORS.primary },
-              ]}
-              onPress={handleLike}
-            >
-              <Ionicons
-                name={content.is_liked ? 'heart' : 'heart-outline'}
-                size={24}
-                color={content.is_liked ? '#FF6B6B' : COLORS_THEME.text}
-              />
-              <Text
-                style={[
-                  styles.actionButtonText,
-                  { color: content.is_liked ? '#FF6B6B' : COLORS_THEME.text },
-                ]}
-              >
-                {content.is_liked ? 'Disukai' : 'Suka'}
+          {/* Action Row - Hanya tampilan stats, tidak ada tombol */}
+          <View style={styles.statsOnlyRow}>
+            <View style={styles.statDisplay}>
+              <Ionicons name="heart" size={24} color="#FF6B6B" />
+              <Text style={[styles.statCount, { color: COLORS_THEME.text }]}>
+                {content.likes}
               </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.actionButton,
-                content.is_saved && styles.actionButtonActive,
-                { borderColor: COLORS.primary },
-              ]}
-              onPress={handleSave}
-            >
-              <Ionicons
-                name={content.is_saved ? 'bookmark' : 'bookmark-outline'}
-                size={24}
-                color={content.is_saved ? COLORS.primary : COLORS_THEME.text}
-              />
-              <Text
-                style={[
-                  styles.actionButtonText,
-                  { color: content.is_saved ? COLORS.primary : COLORS_THEME.text },
-                ]}
-              >
-                {content.is_saved ? 'Tersimpan' : 'Simpan'}
+            </View>
+            <View style={styles.statDisplay}>
+              <Ionicons name="bookmark" size={24} color={COLORS.primary} />
+              <Text style={[styles.statCount, { color: COLORS_THEME.text }]}>
+                {content.saves}
               </Text>
-            </TouchableOpacity>
+            </View>
           </View>
         </View>
       </ScrollView>
     </View>
   );
 };
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -424,7 +390,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 16,
     paddingHorizontal: 16,
-    paddingTop: 48,
+    paddingTop: 50,
   },
   backButton: {
     padding: 4,
@@ -650,6 +616,21 @@ const styles = StyleSheet.create({
   },
   actionButtonText: {
     fontSize: 16,
+    fontWeight: '600',
+  },
+  statsOnlyRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 32,
+    marginTop: 8,
+  },
+  statDisplay: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  statCount: {
+    fontSize: 18,
     fontWeight: '600',
   },
 });

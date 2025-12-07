@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { Alert } from 'react-native';
 
 /**
  * Create notification for content/promotion like
@@ -64,10 +65,76 @@ export const createLikeNotification = async (
 };
 
 /**
+ * Create notification for follow
+ */
+export const createFollowNotification = async (
+  followedUserId: string,
+  followerUserId: string
+) => {
+  try {
+    console.log('🔔 Creating follow notification:', { followedUserId, followerUserId });
+    
+    // Don't create notification if user follows themselves
+    if (followedUserId === followerUserId) {
+      console.log('❌ Cannot follow yourself, skipping notification');
+      return;
+    }
+
+    // LANGSUNG INSERT TANPA CEK EXISTING (skip RLS check yang sering error)
+    console.log('✅ Inserting notification to database...');
+    const { data, error } = await supabase
+      .from('notifications')
+      .insert({
+        id_user: followedUserId,
+        id_actor: followerUserId,
+        type: 'follow',
+        target_type: null,
+        target_id: null,
+        message: 'mulai mengikuti Anda',
+        is_read: false,
+      })
+      .select()
+      .maybeSingle();
+
+    if (error) {
+      console.error('❌ Error inserting notification:', error);
+      console.error('Full error details:', JSON.stringify(error, null, 2));
+      
+      // Kalau duplicate, skip saja (sudah ada notifikasi)
+      if (error.code === '23505') {
+        console.log('ℹ️ Notification already exists (duplicate), skipping');
+        return null;
+      }
+      
+      if (error.code === '42501') {
+        console.error('🚨 RLS POLICY ERROR!');
+        console.error('SOLUSI: Jalankan SQL di file TEST-TANPA-RLS.sql dulu!');
+        Alert.alert(
+          'Database RLS Error',
+          'RLS Policy bermasalah! Buka file TEST-TANPA-RLS.sql dan jalankan SQL-nya di Supabase.',
+          [{ text: 'OK' }]
+        );
+      }
+      
+      return null; // Jangan throw error, biar follow tetap berhasil
+    }
+
+    console.log('✅ Notification created successfully:', data);
+    return data;
+  } catch (error) {
+    console.error('💥 Error creating follow notification:', error);
+    return null;
+  }
+};
+
+
+/**
  * Fetch user notifications
  */
 export const fetchNotifications = async (userId: string) => {
   try {
+    console.log('📥 Fetching notifications for user:', userId);
+    
     const { data, error } = await supabase
       .from('notifications')
       .select(`
@@ -83,11 +150,17 @@ export const fetchNotifications = async (userId: string) => {
       .order('created_at', { ascending: false })
       .limit(50);
 
-    if (error) throw error;
+    if (error) {
+      console.error('❌ Error fetching notifications:', error);
+      // Jangan throw error, return empty array saja
+      return [];
+    }
+    
+    console.log('✅ Notifications fetched:', data?.length || 0, 'items');
     return data || [];
   } catch (error) {
-    console.error('Error fetching notifications:', error);
-    throw error;
+    console.error('💥 Error fetching notifications:', error);
+    return []; // Return empty array instead of throwing
   }
 };
 

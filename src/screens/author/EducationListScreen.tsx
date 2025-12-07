@@ -52,7 +52,7 @@ const EducationListScreen = ({ navigation }) => {
     return (
       <TouchableOpacity
         style={[styles.eduCard, { borderLeftColor: color }]}
-        onPress={() => navigation.navigate('EducationDetail', { education: item })}
+        onPress={() => console.log('Education detail:', item.title)}
       >
         <View style={styles.eduHeader}>
           <View style={[styles.jenisTag, { backgroundColor: color }]}>
@@ -87,7 +87,7 @@ const EducationListScreen = ({ navigation }) => {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={28} color="#A53860" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>📖 Edukasi Kepenulisan</Text>
+        <Text style={styles.headerTitle}>Edukasi Kepenulisan</Text>
         <View style={{ width: 28 }} />
       </View>
 

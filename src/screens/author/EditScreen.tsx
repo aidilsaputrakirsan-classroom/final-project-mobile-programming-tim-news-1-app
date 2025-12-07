@@ -9,8 +9,6 @@ import { updateContent } from '../../services/dataService';
 import { supabase } from '../../services/supabase';
 import { addPointsForUpdate } from '../../services/gamificationService';
 
-
-
 // Daftar jenis konten
 const JENIS_LIST = ['Novel', 'Cerpen', 'Prosa', 'Puisi', 'Pantun', 'Syair', 'Umum'];
 

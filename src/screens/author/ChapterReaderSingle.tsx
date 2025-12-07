@@ -2,16 +2,19 @@ import React, { useContext } from 'react';
 import {View, Text, StyleSheet, ScrollView, TouchableOpacity,} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeContext } from '../../context/ThemeContext';
+
 const COLORS = {
   primary: '#A53860',
   white: '#FFFFFF',
   dark: '#1a1a1a',
   light: '#f5f5f5',
 };
+
 interface ChapterReaderProps {
   route: any;
   navigation: any;
 }
+
 const ChapterReaderScreen: React.FC<ChapterReaderProps> = ({ route, navigation }) => {
   const { contentTitle, chapter, chapterIndex, totalChapters } = route.params;
   const { theme, isDark } = useContext(ThemeContext);
@@ -23,6 +26,7 @@ const ChapterReaderScreen: React.FC<ChapterReaderProps> = ({ route, navigation }
     border: isDark ? '#444' : '#e0e0e0',
     primary: COLORS.primary,
   };
+
   const stripHtmlTags = (html: string): string => {
     if (!html) return '';
     return html
@@ -34,6 +38,7 @@ const ChapterReaderScreen: React.FC<ChapterReaderProps> = ({ route, navigation }
       .replace(/&quot;/g, '"')
       .trim();
   };
+  
   const cleanContent = stripHtmlTags(chapter.content || '');
   return (
     <View style={[styles.container, { backgroundColor: COLORS_THEME.background }]}>
@@ -76,6 +81,7 @@ const ChapterReaderScreen: React.FC<ChapterReaderProps> = ({ route, navigation }
     </View>
   );
 };
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,

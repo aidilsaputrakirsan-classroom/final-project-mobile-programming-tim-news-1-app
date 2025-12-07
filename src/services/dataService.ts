@@ -19,13 +19,13 @@ export const createContent = async (title, fill, author_id, jenis, status = 'pub
     .from('content') 
     .insert([
       { 
-        title,           // Judul konten
-        fill,            // Isi konten (HTML)
-        id_author: author_id,  // ID penulis
-          jenis,          // Jenis (Novel, Cerpen, dll)
-        status,          // Status (published, draft, archived)
-        cover_image,     // URL gambar cover
-        mode             // Mode penulisan (sekali_jadi/bab)
+        title,          
+        fill,           
+        id_author: author_id,  
+          jenis,          
+        status,          
+        cover_image,     
+        mode             
       }
     ])
     .select();

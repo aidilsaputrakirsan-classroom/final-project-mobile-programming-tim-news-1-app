@@ -1,19 +1,54 @@
 import React, { useContext } from 'react';
-import {View, Text, StyleSheet, TouchableOpacity, Switch, ScrollView, Alert, Button,} from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Switch,
+  ScrollView,
+  Alert,
+  Linking,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeContext } from '../../context/ThemeContext';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+
 type RootStackParamList = {
   Landing: undefined;
   Login: undefined;
 };
+
 type SettingsNavigationProp = NativeStackNavigationProp<RootStackParamList>;
+
 interface SettingsReaderScreenProps {
   navigation: SettingsNavigationProp;
 }
+
 const SettingsReaderScreen: React.FC<SettingsReaderScreenProps> = ({ navigation }) => {
-  const { theme, COLORS, toggleTheme } = useContext(ThemeContext);
-  const isDarkMode = theme.background === COLORS.darkest;
+  const { theme, COLORS, toggleTheme, isDarkMode } = useContext(ThemeContext);
+
+  const handleReportBug = () => {
+    const emailUrl = 'mailto:support@scripto.com?subject=Laporan Kendala & Saran Aplikasi Scripto';
+    Linking.openURL(emailUrl).catch(err => 
+      Alert.alert('Error', 'Tidak dapat membuka email: ' + err.message)
+    );
+  };
+
+  const handleLogout = () => {
+    Alert.alert(
+      'Keluar',
+      'Apakah Anda yakin ingin keluar?',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Keluar',
+          style: 'destructive',
+          onPress: () => navigation.replace('Login'),
+        },
+      ]
+    );
+  };
+
   const dynamicStyles = {
     container: { backgroundColor: theme.background },
     sectionTitle: { color: theme.accent },
@@ -23,70 +58,20 @@ const SettingsReaderScreen: React.FC<SettingsReaderScreenProps> = ({ navigation 
       borderBottomColor: isDarkMode ? COLORS.dark : COLORS.light,
     },
   };
-  const handleDeleteAccount = () => {
-    Alert.alert(
-      'Delete Account',
-      'Account deletion is not available for Guest mode.',
-      [{ text: 'OK' }]
-    );
-  };
-  const handleLogout = () => {
-    Alert.alert(
-      'Logout',
-      'You will be logged out from guest mode. Continue?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Logout',
-          style: 'destructive',
-          onPress: () => {
-            navigation.navigate('Login');
-          },
-        },
-      ]
-    );
-  };
-  const handleHelp = () => {
-    Alert.alert(
-      'Report Issues & Suggestions',
-      'Please send an email to support@scripto.com to report issues or provide suggestions.',
-      [{ text: 'OK' }]
-    );
-  };
-  const handlePrivacy = () => {
-    Alert.alert(
-      'Privacy Policy',
-      'Scripto respects your privacy. For more information, visit our website.',
-      [{ text: 'OK' }]
-    );
-  };
+
   return (
     <View style={[styles.container, dynamicStyles.container]}>
-      {}
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        <View style={{ width: 28 }} />
-        <Text style={styles.headerTitle}>Settings</Text>
-        <View style={{ width: 28 }} />
-      </View>
-      <ScrollView contentContainerStyle={styles.content}>
-        {}
+      {/* Scripto Header Text */}
+      <Text style={styles.scriptoText}>Scripto</Text>
+
+      <ScrollView
+        style={styles.scrollContent}
+        contentContainerStyle={styles.scrollContentContainer}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* SECTION: Tampilan */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>ACCOUNT STATUS</Text>
-          <View style={styles.statusContainer}>
-            <Text style={[styles.settingLabel, dynamicStyles.settingLabel]}>
-              Logged in as:{' '}
-              <Text style={{ color: COLORS.primary, fontWeight: 'bold' }}>Guest</Text>
-            </Text>
-            <Text style={[styles.settingLabel, dynamicStyles.settingLabel]}>
-              Role: Reader
-            </Text>
-          </View>
-        </View>
-        {}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>
-            APPEARANCE & SECURITY
-          </Text>
+          <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>TAMPILAN</Text>
           <View style={[styles.settingRow, dynamicStyles.settingRow]}>
             <View style={styles.settingLeft}>
               <Ionicons
@@ -95,7 +80,7 @@ const SettingsReaderScreen: React.FC<SettingsReaderScreenProps> = ({ navigation 
                 color={COLORS.primary}
               />
               <Text style={[styles.settingLabel, dynamicStyles.settingLabel]}>
-                Dark Mode
+                Mode Gelap
               </Text>
             </View>
             <Switch
@@ -106,101 +91,89 @@ const SettingsReaderScreen: React.FC<SettingsReaderScreenProps> = ({ navigation 
             />
           </View>
         </View>
-        {}
+
+        {/* SECTION: Bantuan */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>HELP & INFO</Text>
+          <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>BANTUAN</Text>
           <TouchableOpacity
             style={[styles.settingRow, dynamicStyles.settingRow]}
-            onPress={handleHelp}
+            onPress={handleReportBug}
           >
             <View style={styles.settingLeft}>
-              <Ionicons name="mail" size={22} color={COLORS.primary} />
+              <Ionicons name="mail-outline" size={22} color={COLORS.primary} />
               <Text style={[styles.settingLabel, dynamicStyles.settingLabel]}>
-                Report Issues & Suggestions
+                Laporkan Kendala & Saran
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color={COLORS.primary} />
           </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.settingRow, dynamicStyles.settingRow]}
-            onPress={handlePrivacy}
-          >
+        </View>
+
+        {/* SECTION: Tentang */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>TENTANG</Text>
+          <View style={[styles.settingRow, { borderBottomWidth: 0 }]}>
             <View style={styles.settingLeft}>
-              <Ionicons name="document-text" size={22} color={COLORS.primary} />
+              <Ionicons name="information-circle-outline" size={22} color={COLORS.primary} />
               <Text style={[styles.settingLabel, dynamicStyles.settingLabel]}>
-                Privacy Policy
+                Versi Aplikasi
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color={COLORS.primary} />
-          </TouchableOpacity>
-          <View style={styles.settingRow}>
-            <Text style={[styles.settingLabel, dynamicStyles.settingLabel]}>
-              App Version: 1.0.0
-            </Text>
+            <Text style={[styles.versionText, { color: theme.accent }]}>1.0.0</Text>
           </View>
         </View>
-        {}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, dynamicStyles.sectionTitle]}>ACCOUNT DELETION</Text>
-          <TouchableOpacity
-            style={[styles.settingRow, dynamicStyles.settingRow]}
-            onPress={handleDeleteAccount}
-          >
-            <View style={styles.settingLeft}>
-              <Ionicons name="trash-outline" size={22} color="#FF3B30" />
-              <Text style={[styles.settingLabel, { color: '#FF3B30' }]}>
-                Delete Account Permanently
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#FF3B30" />
-          </TouchableOpacity>
-        </View>
-        {}
-        <View style={styles.logoutButtonContainer}>
-          <Button title="Logout" onPress={handleLogout} color={COLORS.primary} />
-        </View>
+
+        {/* TOMBOL KELUAR */}
+        <TouchableOpacity
+          style={[styles.logoutButton, { backgroundColor: COLORS.primary }]}
+          onPress={handleLogout}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="log-out-outline" size={24} color="#FFF" />
+          <Text style={styles.logoutButtonText}>Keluar</Text>
+        </TouchableOpacity>
       </ScrollView>
     </View>
   );
 };
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 50,
-    paddingBottom: 15,
-  },
-  headerTitle: {
-    fontSize: 20,
+  scriptoText: {
+    position: 'absolute',
+    top: 50,
+    left: 0,
+    right: 0,
+    textAlign: 'center',
+    fontSize: 24,
     fontWeight: 'bold',
-    color: '#FFF',
+    color: '#A53860',
+    zIndex: 10,
   },
-  content: {
-    padding: 16,
-    paddingBottom: 100,
+  scrollContent: {
+    flex: 1,
+  },
+  scrollContentContainer: {
+    paddingTop: 100,
+    paddingHorizontal: 20,
+    paddingBottom: 40,
   },
   section: {
-    marginBottom: 24,
+    marginBottom: 28,
   },
   sectionTitle: {
     fontSize: 13,
     fontWeight: 'bold',
     marginBottom: 12,
-    letterSpacing: 0.5,
-  },
-  statusContainer: {
-    paddingVertical: 8,
+    letterSpacing: 0.8,
   },
   settingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 16,
-    paddingHorizontal: 0,
     borderBottomWidth: 1,
   },
   settingLeft: {
@@ -213,9 +186,29 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '500',
   },
-  logoutButtonContainer: {
+  versionText: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  logoutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingVertical: 16,
+    borderRadius: 12,
     marginTop: 20,
-    marginBottom: 40,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  logoutButtonText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#FFF',
   },
 });
+
 export default SettingsReaderScreen;

@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { createFollowNotification } from './notificationService';
 
 /**
  * Follow a user
@@ -15,6 +16,9 @@ export const followUser = async (followingId: string) => {
         });
     
     if (error) throw error;
+
+    // Create notification for the followed user
+    await createFollowNotification(followingId, user.id);
 };
 
 /**

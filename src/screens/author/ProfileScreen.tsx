@@ -4,7 +4,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
-
 import { fetchAuthorContent } from '../../services/dataService';
 import { fetchAuthorPromotions } from '../../services/promotionService';
 import { getFollowersCount, getFollowingCount, getFollowersList, getFollowingList } from '../../services/followService';

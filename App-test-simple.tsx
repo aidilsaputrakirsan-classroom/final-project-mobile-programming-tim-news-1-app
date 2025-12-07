@@ -1,4 +1,4 @@
-// Solusi kalau whitescreen - Error Handling
+// Error Handling WhiteScreen
 
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';

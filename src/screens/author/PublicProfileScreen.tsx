@@ -180,7 +180,7 @@ const PublicProfileScreen = ({ route, navigation }) => {
                     </View>
 
                     {/* Username */}
-                    <Text style={[styles.username, { color: theme.text }]}>>
+                    <Text style={[styles.username, { color: theme.text }]}>
                         {userData.username || 'User'}
                     </Text>
 

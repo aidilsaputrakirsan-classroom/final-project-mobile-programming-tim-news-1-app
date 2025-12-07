@@ -23,7 +23,6 @@ export type ReaderTabParamList = {
 const Tab = createBottomTabNavigator<ReaderTabParamList>();
 const ReaderTabNavigator: React.FC = () => {
   return (
-    // @ts-ignore
     <Tab.Navigator
       id={undefined}
       initialRouteName="Homepage"

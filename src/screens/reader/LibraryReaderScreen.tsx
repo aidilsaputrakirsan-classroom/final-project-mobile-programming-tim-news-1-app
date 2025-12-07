@@ -2,6 +2,7 @@ import React, { useState, useContext, useEffect, useRef } from 'react';
 import { Animated } from 'react-native';
 import {View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, Alert, ActivityIndicator, Image} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { supabase } from '../../services/supabase';
 import { ThemeContext } from '../../context/ThemeContext';
 import SearchWithHistory from '../../components/SearchWithHistory';
@@ -41,7 +42,7 @@ interface LibraryReaderScreenProps {
 }
 
 const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation }) => {
-  const { theme, COLORS } = useContext(ThemeContext) || {};
+  const { theme, COLORS, isDarkMode } = useContext(ThemeContext) || {};
   const [selectedJenis, setSelectedJenis] = useState<string>('Semua');
   const [selectedKategori, setSelectedKategori] = useState<string[]>(['Semua']);
   const [showFilter, setShowFilter] = useState(false);
@@ -88,10 +89,9 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
   const fetchAllContent = async () => {
     setLoading(true);
     try {
-      // Get current user
+      // Get current user - tapi JANGAN ambil counts untuk reader screen
       const { data: { user } } = await supabase.auth.getUser();
       
-      // Fetch user's liked and saved counts + role
       if (user) {
         setUserId(user.id);
         
@@ -104,18 +104,14 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
         
         setUserRole(userData?.role || null);
         
-        const { count: likedCount } = await supabase
-          .from('content_likes')
-          .select('*', { count: 'exact', head: true })
-          .eq('id_user', user.id);
-        
-        const { count: savedCount } = await supabase
-          .from('content_saves')
-          .select('*', { count: 'exact', head: true })
-          .eq('id_user', user.id);
-        
-        setUserLikedCount(likedCount || 0);
-        setUserSavedCount(savedCount || 0);
+        // JANGAN fetch counts di reader screen - selalu set 0
+        setUserLikedCount(0);
+        setUserSavedCount(0);
+      } else {
+        setUserId(null);
+        setUserRole(null);
+        setUserLikedCount(0);
+        setUserSavedCount(0);
       }
       
       // Fetch all published content with complete fields
@@ -418,37 +414,57 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}> 
-      {/* Header Simple */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={toggleSidebar} style={styles.hamburgerButton}>
-          <Ionicons name="menu" size={28} color="#A53860" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Scripto</Text>
-        <View style={styles.headerIcons}>
-          <TouchableOpacity
-            style={styles.headerIconButton}
-            onPress={() => navigation.navigate('LibraryLiked')}
-          >
-            <Ionicons name="heart" size={24} color="#A53860" />
-            {userLikedCount > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{userLikedCount > 99 ? '99+' : userLikedCount}</Text>
-              </View>
-            )}
+      {/* Modern Header with Gradient */}
+      <LinearGradient
+        colors={isDarkMode ? ['#A53860', '#7A2848'] : ['#A53860', '#C44569']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.header}
+      >
+        <View style={styles.headerContent}>
+          <TouchableOpacity onPress={toggleSidebar} style={styles.hamburgerButton}>
+            <Ionicons name="menu" size={28} color="#FFF" />
           </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.headerIconButton}
-            onPress={() => navigation.navigate('LibrarySaved')}
-          >
-            <Ionicons name="bookmark" size={24} color="#A53860" />
-            {userSavedCount > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{userSavedCount > 99 ? '99+' : userSavedCount}</Text>
-              </View>
-            )}
-          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Perpustakaan</Text>
+          <View style={styles.headerIcons}>
+            <TouchableOpacity
+              style={styles.headerIconButton}
+              onPress={() => {
+                if (userId) {
+                  navigation.navigate('LibraryLiked');
+                } else {
+                  Alert.alert('Login Required', 'Silakan login untuk melihat karya yang disukai');
+                }
+              }}
+            >
+              <Ionicons name="heart" size={24} color="#FFF" />
+              {userId && userLikedCount > 0 && (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{userLikedCount > 99 ? '99+' : userLikedCount}</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.headerIconButton}
+              onPress={() => {
+                if (userId) {
+                  navigation.navigate('LibrarySaved');
+                } else {
+                  Alert.alert('Login Required', 'Silakan login untuk melihat karya yang disimpan');
+                }
+              }}
+            >
+              <Ionicons name="bookmark" size={24} color="#FFF" />
+              {userId && userSavedCount > 0 && (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{userSavedCount > 99 ? '99+' : userSavedCount}</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
+      </LinearGradient>
+
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Search Bar */}
         <View style={styles.searchSection}>
@@ -580,7 +596,9 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
                       <Text style={styles.bookAuthor} numberOfLines={1}>
                         {item.id_author?.pen_name || item.id_author?.username || 'Unknown'}
                       </Text>
-                      <Text style={styles.bookStats}>📚 {item.bookmarkCount || 0} simpan</Text>
+                      {userId && (
+                        <Text style={styles.bookStats}>📚 {item.bookmarkCount || 0} simpan</Text>
+                      )}
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -713,9 +731,11 @@ const LibraryReaderScreen: React.FC<LibraryReaderScreenProps> = ({ navigation })
                           <Text style={styles.bookAuthor} numberOfLines={1}>
                             {item.id_author?.pen_name || item.id_author?.username || 'Unknown'}
                           </Text>
-                          <Text style={styles.bookStats}>
-                            📚 {item.bookmarkCount || 0} simpan • ❤️ {item.likeCount || 0} suka
-                          </Text>
+                          {userId && (
+                            <Text style={styles.bookStats}>
+                              📚 {item.bookmarkCount || 0} simpan • ❤️ {item.likeCount || 0} suka
+                            </Text>
+                          )}
                         </TouchableOpacity>
                       ))}
                   </View>
@@ -902,20 +922,19 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
+    paddingTop: 50,
+    paddingBottom: 20,
+    paddingHorizontal: 20,
+  },
+  headerContent: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 50,
-    paddingBottom: 15,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(165, 56, 96, 0.1)',
   },
   headerTitle: {
-    fontSize: 26,
+    fontSize: 22,
     fontWeight: 'bold',
-    color: '#A53860',
+    color: '#FFF',
     letterSpacing: 0.5,
   },
   hamburgerButton: {
@@ -927,6 +946,7 @@ const styles = StyleSheet.create({
   },
   headerIconButton: {
     padding: 5,
+    position: 'relative',
   },
   scrollContent: {
     padding: 16,

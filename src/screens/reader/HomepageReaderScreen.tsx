@@ -1,5 +1,16 @@
 import React, { useEffect, useState, useContext } from 'react';
-import {View, Text, ScrollView, StyleSheet, Image, TouchableOpacity, RefreshControl, Alert, ActivityIndicator, Dimensions,} from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  Image,
+  TouchableOpacity,
+  RefreshControl,
+  Alert,
+  ActivityIndicator,
+  Dimensions,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeContext } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
@@ -243,13 +254,6 @@ const HomepageReaderScreen: React.FC<HomepageReaderScreenProps> = ({ navigation 
   }
   return (
     <View style={[styles.container, { backgroundColor: COLORS.background }]}>
-      {}
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        <View style={{ width: 28 }} />
-        <Text style={styles.headerTitle}>Homepage</Text>
-        <View style={{ width: 28 }} />
-      </View>
-      {}
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -310,7 +314,10 @@ const HomepageReaderScreen: React.FC<HomepageReaderScreenProps> = ({ navigation 
                     style={styles.authorContainer}
                     onPress={() => {
                       if (promotion.author_id) {
-                        navigation.navigate('PublicProfile', { userId: promotion.author_id });
+                        const rootNavigation = navigation.getParent();
+                        if (rootNavigation) {
+                          rootNavigation.navigate('PublicProfile', { userId: promotion.author_id });
+                        }
                       }
                     }}
                   >
@@ -351,7 +358,6 @@ const HomepageReaderScreen: React.FC<HomepageReaderScreenProps> = ({ navigation 
                 </Text>
                 {}
                 <View style={[styles.footer, { borderTopColor: COLORS.border }]}>
-                  {}
                   <View style={styles.stats}>
                     <View style={styles.statItem}>
                       <Ionicons name="heart" size={16} color="#FF6B6B" />
@@ -362,28 +368,7 @@ const HomepageReaderScreen: React.FC<HomepageReaderScreenProps> = ({ navigation 
                       <Text style={[styles.statText, { color: COLORS.lightText }]}>{promotion.saves}</Text>
                     </View>
                   </View>
-                  {}
                   <View style={styles.actions}>
-                    <TouchableOpacity
-                      style={[styles.actionBtn, { backgroundColor: COLORS.card }, !userId && styles.actionBtnDisabled]}
-                      onPress={() => handleLike(promotion.id, promotion.is_liked || false)}
-                    >
-                      <Ionicons
-                        name={promotion.is_liked ? 'heart' : 'heart-outline'}
-                        size={22}
-                        color={promotion.is_liked ? '#FF6B6B' : COLORS.lightText}
-                      />
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[styles.actionBtn, { backgroundColor: COLORS.card }, !userId && styles.actionBtnDisabled]}
-                      onPress={() => handleSave(promotion.id, promotion.is_saved || false)}
-                    >
-                      <Ionicons
-                        name={promotion.is_saved ? 'bookmark' : 'bookmark-outline'}
-                        size={22}
-                        color={promotion.is_saved ? COLORS.primary : COLORS.lightText}
-                      />
-                    </TouchableOpacity>
                   </View>
                 </View>
               </View>

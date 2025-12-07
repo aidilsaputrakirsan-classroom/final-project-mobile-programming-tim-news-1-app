@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../../context/ThemeContext';
 import { supabase } from '../../services/supabase';
+
 const EditProfileScreen = ({ navigation }) => {
     const { theme, COLORS, isDarkMode } = useTheme();
     const isDark = isDarkMode;
@@ -13,6 +14,7 @@ const EditProfileScreen = ({ navigation }) => {
     const [bio, setBio] = useState('');
     const [loading, setLoading] = useState(false);
     const [userData, setUserData] = useState(null);
+
     useEffect(() => {
         const loadProfile = async () => {
             try {
@@ -37,12 +39,14 @@ const EditProfileScreen = ({ navigation }) => {
         };
         loadProfile();
     }, []);
+
     const pickImage = async () => {
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (status !== 'granted') {
             Alert.alert('Permission Denied', 'Kami membutuhkan akses ke galeri.');
             return;
         }
+
     const result = await ImagePicker.launchImageLibraryAsync({
             mediaTypes: ['images'], 
             allowsEditing: true,
@@ -53,6 +57,7 @@ const EditProfileScreen = ({ navigation }) => {
             setProfileImage(result.assets[0].uri);
         }
     };
+
     const uploadImage = async (imageUri) => {
         try {
             const fileName = `profile_${Date.now()}.jpg`;
@@ -75,6 +80,7 @@ const EditProfileScreen = ({ navigation }) => {
             throw new Error('Gagal upload gambar: ' + error.message);
         }
     };
+
     const handleSave = async () => {
         if (!penName.trim()) {
             Alert.alert("Error", "Nama pena wajib diisi!");
@@ -111,6 +117,7 @@ const EditProfileScreen = ({ navigation }) => {
             setLoading(false);
         }
     };
+
     const handleRemoveImage = () => {
         Alert.alert(
             "Hapus Foto Profil",
@@ -121,6 +128,7 @@ const EditProfileScreen = ({ navigation }) => {
             ]
         );
     };
+
     return (
         <View style={[styles.container, { backgroundColor: theme.background }]}>
             {/* Header sederhana tanpa background */}
@@ -220,6 +228,7 @@ const EditProfileScreen = ({ navigation }) => {
         </View>
     );
 };
+
 const styles = StyleSheet.create({
     container: {
         flex: 1,

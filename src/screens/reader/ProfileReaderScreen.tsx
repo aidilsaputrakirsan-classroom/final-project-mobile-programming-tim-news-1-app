@@ -18,13 +18,6 @@ const ProfileReaderScreen: React.FC<ProfileReaderScreenProps> = ({ navigation })
   };
   return (
     <View style={[styles.container, { backgroundColor: COLORS.background }]}>
-      {}
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        <View style={{ width: 28 }} />
-        <Text style={styles.headerTitle}>Akun</Text>
-        <View style={{ width: 28 }} />
-      </View>
-      {}
       <View style={styles.content}>
         {}
         <View style={[styles.lockCircle, { backgroundColor: COLORS.primary + '20' }]}>

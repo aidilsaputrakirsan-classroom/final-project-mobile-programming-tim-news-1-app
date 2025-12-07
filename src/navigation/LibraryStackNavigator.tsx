@@ -23,8 +23,6 @@ export type LibraryStackParamList = {
 const Stack = createNativeStackNavigator<LibraryStackParamList>();
 const LibraryStackNavigator: React.FC = () => {
   return (
-
-    // @ts-ignore
     <Stack.Navigator
       id={undefined}
       initialRouteName="LibraryHome"

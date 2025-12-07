@@ -1217,8 +1217,8 @@ CREATE TABLE notifications (
   id_user UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
   id_actor UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
   type TEXT NOT NULL,
-  target_type TEXT NOT NULL,
-  target_id UUID NOT NULL,
+  target_type TEXT,
+  target_id UUID,
   message TEXT NOT NULL,
   is_read BOOLEAN DEFAULT FALSE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -1228,6 +1228,39 @@ CREATE TABLE notifications (
 CREATE INDEX idx_notifications_user ON notifications(id_user);
 CREATE INDEX idx_notifications_read ON notifications(is_read);
 CREATE INDEX idx_notifications_created ON notifications(created_at DESC);
+
+-- Enable RLS
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+
+-- RLS Policies untuk Notifications
+-- Policy: User bisa melihat notifikasi mereka sendiri
+CREATE POLICY "Users can view own notifications"
+ON public.notifications
+FOR SELECT
+TO authenticated
+USING (auth.uid() = id_user);
+
+-- Policy: Semua authenticated user bisa membuat notifikasi (untuk follow/like)
+CREATE POLICY "Users can create notifications"
+ON public.notifications
+FOR INSERT
+TO authenticated
+WITH CHECK (true);
+
+-- Policy: User bisa update notifikasi mereka sendiri (mark as read)
+CREATE POLICY "Users can update own notifications"
+ON public.notifications
+FOR UPDATE
+TO authenticated
+USING (auth.uid() = id_user)
+WITH CHECK (auth.uid() = id_user);
+
+-- Policy: User bisa delete notifikasi mereka sendiri
+CREATE POLICY "Users can delete own notifications"
+ON public.notifications
+FOR DELETE
+TO authenticated
+USING (auth.uid() = id_user);
 ```
 
 <!-- Buat Follow dan Following -->

@@ -22,7 +22,6 @@ import SuperAdminAllAuthorsScreen from '../screens/super_admin/SuperAdminAllAuth
 import SuperAdminEducationScreen from '../screens/super_admin/SuperAdminEducationScreen';
 import GamificationScreen from '../screens/author/GamificationScreen';
 import EducationListScreen from '../screens/author/EducationListScreen';
-import EducationDetailScreen from '../screens/author/EducationDetailScreen';
 import PromotionWriting1 from '../screens/author/PromotionWriting1';
 import PromotionWriting2 from '../screens/author/PromotionWriting2';
 import ChatScreen from '../screens/author/ChatScreen';
@@ -45,7 +44,6 @@ export type RootStackParamList = {
   SuperAdminEducationScreen: undefined;
   Gamification: { userPoints: number; userLevel: number };
   EducationList: undefined;
-  EducationDetail: { education: any };
   PublicProfile: { userId: string };
 
   ChapterWriting1: undefined;
@@ -97,9 +95,9 @@ export type RootStackParamList = {
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
+
 const AppNavigator: React.FC = () => (
   <NavigationContainer>
-    {/* @ts-ignore */}
     <Stack.Navigator
       id={undefined}
       initialRouteName="Landing"
@@ -134,7 +132,6 @@ const AppNavigator: React.FC = () => (
       <Stack.Screen name="SuperAdminEducationScreen" component={SuperAdminEducationScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Gamification" component={GamificationScreen} options={{ headerShown: false }} />
       <Stack.Screen name="EducationList" component={EducationListScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="EducationDetail" component={EducationDetailScreen} options={{ headerShown: false }} />
       <Stack.Screen name="PromotionWriting1" component={PromotionWriting1} options={{ headerShown: false }} />
       <Stack.Screen name="PromotionWriting2" component={PromotionWriting2} options={{ headerShown: false }} />
       <Stack.Screen name="ChatScreen" component={ChatScreen} options={{ headerShown: false }} />
