@@ -522,108 +522,116 @@ users (author/reader/super admin)
 ## Lampiran Screenshot
 
 ### Autentikasi & Landing
-<img src="./LandingScreen.png" width="200" alt="Landing Screen">
 
-<img src="./AutentikasiScreen.png" width="200" alt="Autentikasi">
+<img src="./LandingScreen.png" width="200">
+
+<img src="./AutentikasiScreen.png" width="200">
 
 ---
 
 ### Home & Dashboard
 
-<img src="./HomeAuthorScreen.jpg" width="200" alt="Home Author">
+<img src="./HomeAuthorScreen.jpg" width="200">
 
-<img src="./Gamifikasi.jpg" width="200" alt="Gamifikasi">
+<img src="./Gamifikasi.jpg" width="200">
 
-<img src="./BIDashboard.jpg" width="200" alt="BI Dashboard">
+<img src="./BIDashboard.jpg" width="200">
 
-<img src="./HomeReaderScreen.jpg" width="200" alt="Home Reader">
+<img src="./HomeReaderScreen.jpg" width="200">
 
 ---
 
 ### Library & Perpustakaan
 
-<img src="./LibraryAuthorScreen.jpg" width="200" alt="Library Author">
+<img src="./LibraryAuthorScreen.jpg" width="200">
 
-<img src="./AllContentScreen.jpg" width="200" alt="All Content">
+<img src="./AllContentScreen.jpg" width="200">
 
-<img src="./FilteringLikeSaveScreen.jpg" width="200" alt="Filtering Like/Save">
+<img src="./FilteringLikeSaveScreen.jpg" width="200">
 
-<img src="./FilterringAuthorScreen.jpg" width="200" alt="Filtering Author">
+<img src="./FilterringAuthorScreen.jpg" width="200">
 
 ---
 
 ### Writing & Creative
 
-<img src="./CreativeScreen.jpg" width="200" alt="Creative Screen">
+<img src="./CreativeScreen.jpg" width="200">
 
-<img src="./WritingScreen.jpg" width="200" alt="Writing Screen">
+<img src="./WritingScreen.jpg" width="200">
 
-<img src="./WritingModePopUp.jpg" width="200" alt="Writing Mode PopUp">
+<img src="./WritingModePopUp.jpg" width="200">
 
 ---
 
 ### Content Management
 
-<img src="./DraftScreen.jpg" width="200" alt="Draft Screen">
+<img src="./DraftScreen.jpg" width="200">
 
-<img src="./ArchiveScreen.jpg" width="200" alt="Archive Screen">
+<img src="./ArchiveScreen.jpg" width="200">
 
 ---
 
 ###  Profile & Settings
 
-<img src="./ProfileScreen.jpg" width="200" alt="Profile Screen">
+<img src="./ProfileScreen.jpg" width="200">
 
-<img src="./SettingScreen.jpg" width="200" alt="Setting Screen">
+<img src="./SettingScreen.jpg" width="200">
 
-<img src="./DarkMode.jpg" width="200" alt="Dark Mode">
+<img src="./DarkMode.jpg" width="200">
 
 ## Screenshots Role Reader
 
 ### Homepage Reader
-<img src="./HomeReaderScreen.jpg" width="200" alt="Homepage Reader">
 
+<img src="./HomeReaderScreen.jpg" width="200">
 
 ### Perpustakaan Reader
-<img src="./Perpustakaan Reader.jpg" width="200" alt="Perpustakaan Reader">
-*
+
+<img src="./Perpustakaan Reader.jpg" width="200">
 
 ### Filter Perpustakaan
-<img src="./Filter Perpustakaan Reader.jpg" width="200" alt="Filter Perpustakaan Reader">
 
+<img src="./Filter Perpustakaan Reader.jpg" width="200">
 
 ### Profil Reader
-<img src="./Profil Reader.jpg" width="200" alt="Profil Reader">
 
+<img src="./Profil Reader.jpg" width="200">
 
 ### Pengaturan Reader
-<img src="./Pengaturan Reader.jpg" width="200" alt="Pengaturan Reader">
+
+<img src="./Pengaturan Reader.jpg" width="200">
 
 ---
 
 ## Screenshots Role Super Admin
 
 ### Dashboard Super Admin (Light Mode)
-<img src="./Dashboard Super Admin.jpg" width="200" alt="Dashboard Super Admin">
+
+<img src="./Dashboard Super Admin.jpg" width="200">
 
 ### Dashboard Super Admin (Dark Mode)
-<img src="./Mode Gelap Super Admin.jpg" width="200" alt="Mode Gelap Super Admin">
+
+<img src="./Mode Gelap Super Admin.jpg" width="200">
 
 ### All Authors Management
-<img src="./All Authors.jpg" width="200" alt="All Authors">
+
+<img src="./All Authors.jpg" width="200">
 
 ### All Works Management
-<img src="./All Works.jpg" width="200" alt="All Works">
+
+<img src="./All Works.jpg" width="200">
 
 ### All Promotions Management
-<img src="./All Promotions.jpg" width="200" alt="All Promotions">
+
+<img src="./All Promotions.jpg" width="200">
 
 ### Education Management
-<img src="./Edukasi Admin.jpg" width="200" alt="Edukasi Admin">
 
+<img src="./Edukasi Admin.jpg" width="200">
 
 ### Profil Super Admin
-<img src="./Profil Admin.jpg" width="200" alt="Profil Admin">
+
+<img src="./Profil Admin.jpg" width="200">
 
 ---
 
