@@ -1,11 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, Button, Alert, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { Entypo, Ionicons } from '@expo/vector-icons'; 
-
-// Mengimpor storage lokal untuk menyimpan kredensial
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-// Mengimpor fungsi layanan otentikasi (login, daftar, reset password)
 import { signIn, signUp, resetPassword } from '../../services/AuthService'; 
 
 // Komponen utama untuk Layar Login dan Pendaftaran
@@ -81,7 +77,7 @@ const LoginScreen = ({ navigation }) => {
         } else if (role === 'author') { 
             navigation.replace('AuthorStack'); 
         } else {
-            navigation.replace('Home'); // Diasumsikan 'Home' adalah rute default pembaca
+            navigation.replace('Home'); 
         }
     };
 

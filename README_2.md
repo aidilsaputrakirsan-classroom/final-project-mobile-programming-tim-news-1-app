@@ -5,7 +5,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=flat&logo=typescript&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-2.39-3ECF8E?style=flat&logo=supabase&logoColor=white)
 
-## 📖 Deskripsi Proyek
+## Deskripsi Proyek
 
 **Scripto** adalah platform mobile berbasis React Native yang dirancang untuk:
 - **Author**: Menulis, mempublikasikan, dan mempromosikan karya sastra
@@ -16,99 +16,99 @@ Platform ini mendukung berbagai jenis karya seperti Novel, Cerpen, Puisi, Pantun
 
 ---
 
-## 🎯 Fitur Utama (Yang Benar-Benar Ada)
+## Fitur Utama (Yang Benar-Benar Ada)
 
-### 🖊️ Untuk Author
+### Untuk Author
 
 #### Manajemen Konten
-- ✅ **Menulis Karya** dengan rich text editor (HTML)
-- ✅ **Dual Writing Mode**: 
+- **Menulis Karya** dengan rich text editor (HTML)
+- **Dual Writing Mode**: 
   - **Chapter Mode**: Karya dibagi per bab (untuk Novel, Cerpen panjang)
   - **Single Mode**: Satu halaman penuh (untuk Puisi, Pantun, Syair)
-- ✅ **Draft & Publish**: Simpan draft atau publish langsung
-- ✅ **Edit & Archive**: Edit karya melalui arsip
-- ✅ **Cover Upload**: Upload gambar cover dari galeri/kamera
-- ✅ **Kategori & Genre**: Pilih jenis (Novel/Cerpen/dll) dan kategori (Horor, Romansa, dll)
+- **Draft & Publish**: Simpan draft atau publish langsung
+- **Edit & Archive**: Edit karya melalui arsip
+- **Cover Upload**: Upload gambar cover dari galeri/kamera
+- **Kategori & Genre**: Pilih jenis (Novel/Cerpen/dll) dan kategori (Horor, Romansa, dll)
 
 #### Promosi
-- ✅ **Create Promotion**: Buat promosi untuk karya dengan cover dan deskripsi HTML
-- ✅ **Promotion Dashboard**: Lihat promosi dengan likes dan saves terbanyak per jenis
+- **Create Promotion**: Buat promosi untuk karya dengan cover dan deskripsi HTML
+- **Promotion Dashboard**: Lihat promosi dengan likes dan saves terbanyak per jenis
 
 #### Library Author
-- ✅ **Perpustakaan**: Lihat semua karya published dengan filter jenis dan kategori
-- ✅ **Stats Count**: Badge ❤️ (liked) dan 📚 (saved) di header menampilkan jumlah karya yang user like/save
+- **Perpustakaan**: Lihat semua karya published dengan filter jenis dan kategori
+- **Stats Count**: Badge ❤️ (liked) dan 📚 (saved) di header menampilkan jumlah karya yang user like/save
 
 #### Gamification
-- ✅ **Point System**:
+- **Point System**:
   - +5 poin untuk Unggah Karya Baru
   - +5 poin untuk Buat Draft
   - +5 poin untuk Perbaiki Draft (edit)
   - +5 poin untuk Buat Promosi
-- ✅ **Level System**: Level up setiap 50 poin
-- ✅ **Progress Bar**: Visualisasi progress menuju level berikutnya
+- **Level System**: Level up setiap 50 poin
+- **Progress Bar**: Visualisasi progress menuju level berikutnya
 
 #### Interaksi Sosial
-- ✅ **Follow System**: Follow author lain
-- ✅ **Follower/Following List**: Lihat daftar followers dan following
-- ✅ **Public Profile**: Profile author dengan statistik dan karya
-- ✅ **Notifications**: Notifikasi saat ada yang follow dengan badge counter
+- **Follow System**: Follow author lain
+- **Follower/Following List**: Lihat daftar followers dan following
+- **Public Profile**: Profile author dengan statistik dan karya
+- **Notifications**: Notifikasi saat ada yang follow dengan badge counter
 
 #### Profile & Settings
-- ✅ **Edit Profile**: Ubah username, pen name, bio, foto profil
-- ✅ **Dark Mode**: Toggle tema gelap/terang
-- ✅ **Change Password**: Ubah password
-- ✅ **Logout**: Keluar dari akun
+- **Edit Profile**: Ubah username, pen name, bio, foto profil
+- **Dark Mode**: Toggle tema gelap/terang
+- **Change Password**: Ubah password
+- **Logout**: Keluar dari akun
 
 ---
 
-### 👀 Untuk Reader (Guest/Tanpa Login)
+### Untuk Reader (Guest/Tanpa Login)
 
 #### Homepage
-- ✅ **Promotion Feed**: Lihat semua promosi karya terbaru
-- ✅ **Like & Save Stats**: Hanya melihat jumlah, tidak bisa like/save
-- ✅ **Author Profile**: Klik nama author untuk lihat profil (tanpa bisa follow)
+- **Promotion Feed**: Lihat semua promosi karya terbaru
+- **Like & Save Stats**: Hanya melihat jumlah, tidak bisa like/save
+- **Author Profile**: Klik nama author untuk lihat profil (tanpa bisa follow)
 
 #### Library
-- ✅ **Perpustakaan**: Browse karya dengan filter jenis dan kategori
-- ✅ **Search**: Cari karya berdasarkan keyword
-- ✅ **Recommended & Popular**: Lihat karya berdasarkan saves dan likes
-- ✅ **Icon ❤️ dan 📚**: Ada di header tapi tanpa badge count
+- **Perpustakaan**: Browse karya dengan filter jenis dan kategori
+- **Search**: Cari karya berdasarkan keyword
+- **Recommended & Popular**: Lihat karya berdasarkan saves dan likes
+- **Icon ❤️ dan 📚**: Ada di header tapi tanpa badge count
 
 #### Content Detail
-- ✅ **View Content**: Lihat detail karya dan deskripsi
-- ✅ **Stats Display**: Melihat jumlah likes dan saves (tanpa tombol aksi)
-- ✅ **Read Restriction**: Alert "Login Required" saat coba baca
+- **View Content**: Lihat detail karya dan deskripsi
+- **Stats Display**: Melihat jumlah likes dan saves (tanpa tombol aksi)
+- **Read Restriction**: Alert "Login Required" saat coba baca
 
 #### Profile & Settings
-- ✅ **Profile Screen**: Menampilkan icon lock dan tombol "Login Sekarang"
-- ✅ **Settings**: Dark mode, laporkan kendala, versi app, logout
+- **Profile Screen**: Menampilkan icon lock dan tombol "Login Sekarang"
+- **Settings**: Dark mode, laporkan kendala, versi app, logout
 
 ---
 
-### 🛡️ Untuk Super Admin
+### Untuk Super Admin
 
 #### Dashboard & Analytics
-- ✅ **Super Admin Dashboard**: Overview statistik platform
-- ✅ **All Works**: Monitoring semua karya published
-- ✅ **All Promotions**: Monitoring semua promosi
-- ✅ **All Authors**: Daftar semua author dengan statistik
+- **Super Admin Dashboard**: Overview statistik platform
+- **All Works**: Monitoring semua karya published
+- **All Promotions**: Monitoring semua promosi
+- **All Authors**: Daftar semua author dengan statistik
 
 #### Education Management
-- ✅ **Education Screen**: Kelola konten edukasi dan artikel
-- ✅ **Create/Edit Education**: Buat atau edit materi pembelajaran
+- **Education Screen**: Kelola konten edukasi dan artikel
+- **Create/Edit Education**: Buat atau edit materi pembelajaran
 
 ---
 
-## 🏗️ Tech Stack
+## Tech Stack
 
 ### Frontend
 - **React Native 0.76** - Framework mobile
-- **Expo 52.0** - Development platform
+- **Expo 54.0** - Development platform
 - **TypeScript 5.3** - Type safety
 - **React Navigation 7.x** - Navigation (Stack, Tab, Native Stack)
 
 ### Backend & Database
-- **Supabase 2.39** - Backend as a Service
+- **Supabase** - Backend as a Service
   - PostgreSQL Database
   - Authentication (Email/Password)
   - Row Level Security (RLS)
@@ -128,7 +128,7 @@ Platform ini mendukung berbagai jenis karya seperti Novel, Cerpen, Puisi, Pantun
 
 ---
 
-## 📦 Instalasi & Setup
+## Instalasi & Setup
 
 ### 1. Clone Repository
 ```bash
@@ -388,7 +388,7 @@ Scan QR code dengan Expo Go app di smartphone Anda.
 
 ---
 
-## 📱 Struktur Navigasi
+## Struktur Navigasi
 
 ### Author Tab Navigator
 ```
@@ -460,7 +460,7 @@ CREATE POLICY "ins_notif" ON notifications FOR INSERT WITH CHECK (true);
 
 ---
 
-## 📊 Database Schema ERD
+## Database Schema ERD
 
 ```
 users (author/reader/super admin)
@@ -478,11 +478,11 @@ users (author/reader/super admin)
   └─ follows (follower & following)
 ```
 
-## 🚀 Best Practices
+## Best Practices
 
 ---
 
-## 📝 Testing Checklist
+## Testing Checklist
 
 ### Author Flow
 - [ ] Register & Login
@@ -519,83 +519,119 @@ users (author/reader/super admin)
 
 ---
 
-## 📸 Lampiran Screenshot
+## Lampiran Screenshot
 
-### 🔐 Autentikasi & Landing
-![Landing Screen](./LandingScreen.png)
-*Halaman awal aplikasi dengan pilihan role (Author/Reader)*
+### Autentikasi & Landing
+<img src="./LandingScreen.png" width="200" alt="Landing Screen">
 
-![Autentikasi](./AutentikasiScreen.png)
-*Screen login dan register untuk akses aplikasi*
+<img src="./AutentikasiScreen.png" width="200" alt="Autentikasi">
 
 ---
 
-### 🏠 Home & Dashboard
+### Home & Dashboard
 
-![Home Author](./HomeAuthorScreen.jpg)
-*Dashboard author dengan top 3 promotions per jenis dan notification badge*
+<img src="./HomeAuthorScreen.jpg" width="200" alt="Home Author">
 
-![Home Reader](./HomeReaderScreen.jpg)
-*Homepage reader menampilkan daftar promotions (read-only mode)*
+<img src="./Gamifikasi.jpg" width="200" alt="Gamifikasi">
 
----
+<img src="./BIDashboard.jpg" width="200" alt="BI Dashboard">
 
-### 📚 Library & Perpustakaan
-
-![Library Author](./LibraryAuthorScreen.jpg)
-*Perpustakaan author dengan badge count liked/saved di header*
-
-![All Content](./AllContentScreen.jpg)
-*Tampilan semua konten dengan search dan filtering*
-
-![Filtering Like/Save](./FilteringLikeSaveScreen.jpg)
-*Filter konten berdasarkan status like dan save*
-
-![Filtering Author](./FilterringAuthorScreen.jpg)
-*Filter konten berdasarkan author tertentu*
+<img src="./HomeReaderScreen.jpg" width="200" alt="Home Reader">
 
 ---
 
-### ✍️ Writing & Creative
+### Library & Perpustakaan
 
-![Creative Screen](./CreativeScreen.jpg)
-*Hub kreativitas dengan menu tulis karya dan buat promosi*
+<img src="./LibraryAuthorScreen.jpg" width="200" alt="Library Author">
 
-![Writing Screen](./WritingScreen.jpg)
-*Rich text editor untuk menulis konten dengan formatting*
+<img src="./AllContentScreen.jpg" width="200" alt="All Content">
 
-![Writing Mode PopUp](./WritingModePopUp.jpg)
-*Pilihan mode penulisan: Chapter atau Single*
+<img src="./FilteringLikeSaveScreen.jpg" width="200" alt="Filtering Like/Save">
 
----
-
-### 📋 Content Management
-
-![Draft Screen](./DraftScreen.jpg)
-*Manajemen draft karya yang belum dipublish*
-
-![Archive Screen](./ArchiveScreen.jpg)
-*Arsip karya untuk edit atau restore konten*
+<img src="./FilterringAuthorScreen.jpg" width="200" alt="Filtering Author">
 
 ---
 
-### 👤 Profile & Settings
+### Writing & Creative
 
-![Profile Screen](./ProfileScreen.jpg)
-*Profile author dengan stats followers, following, works, points, dan level*
+<img src="./CreativeScreen.jpg" width="200" alt="Creative Screen">
 
-![Setting Screen](./SettingScreen.jpg)
-*Pengaturan aplikasi dengan dark mode, change password, dan report bug*
+<img src="./WritingScreen.jpg" width="200" alt="Writing Screen">
 
-![Dark Mode](./DarkMode.jpg)
-*Tampilan dark mode di seluruh aplikasi (global theme)*
+<img src="./WritingModePopUp.jpg" width="200" alt="Writing Mode PopUp">
 
 ---
 
-### 🗄️ Database Schema
+### Content Management
+
+<img src="./DraftScreen.jpg" width="200" alt="Draft Screen">
+
+<img src="./ArchiveScreen.jpg" width="200" alt="Archive Screen">
+
+---
+
+###  Profile & Settings
+
+<img src="./ProfileScreen.jpg" width="200" alt="Profile Screen">
+
+<img src="./SettingScreen.jpg" width="200" alt="Setting Screen">
+
+<img src="./DarkMode.jpg" width="200" alt="Dark Mode">
+
+## Screenshots Role Reader
+
+### Homepage Reader
+<img src="./HomeReaderScreen.jpg" width="200" alt="Homepage Reader">
+
+
+### Perpustakaan Reader
+<img src="./Perpustakaan Reader.jpg" width="200" alt="Perpustakaan Reader">
+*
+
+### Filter Perpustakaan
+<img src="./Filter Perpustakaan Reader.jpg" width="200" alt="Filter Perpustakaan Reader">
+
+
+### Profil Reader
+<img src="./Profil Reader.jpg" width="200" alt="Profil Reader">
+
+
+### Pengaturan Reader
+<img src="./Pengaturan Reader.jpg" width="200" alt="Pengaturan Reader">
+
+---
+
+## Screenshots Role Super Admin
+
+### Dashboard Super Admin (Light Mode)
+<img src="./Dashboard Super Admin.jpg" width="200" alt="Dashboard Super Admin">
+
+### Dashboard Super Admin (Dark Mode)
+<img src="./Mode Gelap Super Admin.jpg" width="200" alt="Mode Gelap Super Admin">
+
+### All Authors Management
+<img src="./All Authors.jpg" width="200" alt="All Authors">
+
+### All Works Management
+<img src="./All Works.jpg" width="200" alt="All Works">
+
+### All Promotions Management
+<img src="./All Promotions.jpg" width="200" alt="All Promotions">
+
+### Education Management
+<img src="./Edukasi Admin.jpg" width="200" alt="Edukasi Admin">
+
+
+### Profil Super Admin
+<img src="./Profil Admin.jpg" width="200" alt="Profil Admin">
+
+---
+
+### Database Schema
 
 ![Database Schema](./Database.png)
-*ERD (Entity Relationship Diagram) database Supabase*
+
+---
 
 ---
 

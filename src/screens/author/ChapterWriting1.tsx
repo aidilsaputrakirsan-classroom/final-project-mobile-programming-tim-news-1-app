@@ -8,7 +8,7 @@ import { useTheme } from '../../context/ThemeContext';
 // Daftar jenis konten
 const JENIS_LIST = ['Novel', 'Cerpen', 'Prosa', 'Puisi', 'Pantun', 'Syair', 'Umum'];
 
-// Daftar kategori dengan warna (konsisten dengan Library)
+// Daftar kategori dengan warna 
 const KATEGORI_LIST = [
     { name: 'Horor', color: '#fb2727ff' },
     { name: 'Romansa', color: '#ff1db4ff' },

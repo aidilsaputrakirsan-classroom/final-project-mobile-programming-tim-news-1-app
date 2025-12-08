@@ -65,12 +65,10 @@ const ContentDetailAuthor2Screen: React.FC<ContentDetailAuthor2Props> = ({
 
       setContent(contentData);
 
-      // Parse content based on mode
       const fillContent = contentData.fill || '';
       
       if (mode === 'bab') {
         try {
-          // Parse JSON array of chapters
           const parsed = JSON.parse(fillContent);
           if (Array.isArray(parsed) && parsed.length > 0) {
             setChapters(parsed);
