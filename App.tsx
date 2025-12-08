@@ -42,6 +42,7 @@ class ErrorBoundary extends React.Component<
 }
 
 export default function App() {
+  console.log('App component rendering...');
   return (
     <ErrorBoundary>
       <GestureHandlerRootView style={{ flex: 1 }}>

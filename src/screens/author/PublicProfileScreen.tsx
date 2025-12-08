@@ -177,14 +177,12 @@ const PublicProfileScreen = ({ route, navigation }) => {
                                 <Ionicons name="person" size={60} color="#ccc" />
                             </View>
                         )}
-                    </View>
+                </View>
 
-                    {/* Username */}
-                    <Text style={[styles.username, { color: theme.text }]}>>
-                        {userData.username || 'User'}
-                    </Text>
-
-                    {/* Pen Name (Nama Pena) */}
+                {/* Username */}
+                <Text style={[styles.username, { color: theme.text }]}>
+                    {userData.username || 'User'}
+                </Text>                    {/* Pen Name (Nama Pena) */}
                     {userData.pen_name && (
                         <View style={styles.penNameBadge}>
                             <Ionicons name="create" size={16} color={COLORS.primary} />

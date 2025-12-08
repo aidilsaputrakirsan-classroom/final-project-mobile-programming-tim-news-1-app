@@ -306,13 +306,9 @@ const HomepageReaderScreen: React.FC<HomepageReaderScreenProps> = ({ navigation 
                 </Text>
                 {/* Author & Category */}
                 <View style={styles.metaRow}>
-                  <TouchableOpacity 
+                  <TouchableOpacity
                     style={styles.authorContainer}
-                    onPress={() => {
-                      if (promotion.author_id) {
-                        navigation.navigate('PublicProfile', { userId: promotion.author_id });
-                      }
-                    }}
+                    activeOpacity={0.7}
                   >
                     {promotion.author_profile_image ? (
                       <Image
