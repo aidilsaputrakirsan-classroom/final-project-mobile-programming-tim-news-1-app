@@ -575,7 +575,7 @@ users (author/reader/super admin)
 
 <img src="./ProfileScreen.jpg" width="200">
 
-<img src="./SettingScreen.jpg" width="200">
+<img src="././SettingScreen.jpg" width="200">
 
 <img src="./DarkMode.jpg" width="200">
 
